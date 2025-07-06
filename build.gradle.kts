@@ -21,6 +21,36 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.kover)
+    alias(libs.plugins.sonar)
+}
+
+sonar {
+    properties {
+        property("sonar.projectKey", "nackko_findmybikes_b73c424a-9108-4f91-a605-51d001e15abb")
+        property("sonar.projectName", "findmybikes")
+        property("sonar.qualitygate.wait", true)
+
+        property("sonar.coverage.exclusions", "**/di/**," +
+                "**/city/ludos/findmybikes/App.kt," +
+                "**/city/ludos/findmybikes/main.kt,")
+
+        // no wildcard support, let's generate the report names dynamically
+        property("sonar.androidLint.reportPaths", subprojects.flatMap { subproject ->
+            fileTree(subproject.layout.buildDirectory.dir("reports").get().asFile) {
+                include("lint-*.xml")
+            }.files.map { it.absolutePath }
+        }.joinToString(","))
+        property("sonar.kotlin.ktlint.reportPaths", subprojects.flatMap { subproject ->
+            fileTree(subproject.layout.buildDirectory.dir("reports/ktlint").get().asFile) {
+                include("**/*.xml") /* */
+            }.files.map { it.absolutePath }
+        }.joinToString(","))
+        property("sonar.coverage.jacoco.xmlReportPaths", subprojects.flatMap { subproject ->
+            fileTree(subproject.layout.buildDirectory.dir("reports/kover").get().asFile) {
+                include("report.xml")
+            }.files.map { it.absolutePath }
+        }.joinToString(","))
+    }
 }
 
 subprojects {

@@ -9,7 +9,9 @@ package city.ludos.findmybikes
 
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import city.ludos.findmybikes.core.annotation.KoverExclude
 
+@KoverExclude
 fun main() =
     application {
         Window(

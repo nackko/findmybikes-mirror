@@ -17,6 +17,38 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.compose.hotReload)
+    alias(libs.plugins.kover)
+}
+
+kover {
+    currentProject {
+        instrumentation {
+            // so that the commonMain compose tests don't run against the android platform
+            // task desktopTest handles them
+            disabledForTestTasks.add("testDebugUnitTest")
+            disabledForTestTasks.add("testReleaseUnitTest")
+        }
+    }
+
+    reports {
+        filters {
+            excludes {
+                annotatedBy(
+                    "city.ludos.findmybikes.core.annotation.KoverExclude",
+                    "org.jetbrains.compose.resources.ExperimentalResourceApi",
+                    "org.jetbrains.compose.resources.InternalResourceApi",
+                    "org.jetbrains.compose.ui.tooling.preview.Preview",
+                    "androidx.compose.ui.tooling.preview.Preview",
+                )
+                classes(
+                    "*ComposableSingletons*",
+                    "*CommonMainDrawable*",
+                    "*CommonMainFont*",
+                    "*Res*",
+                )
+            }
+        }
+    }
 }
 
 kotlin {
@@ -85,7 +117,7 @@ kotlin {
         }
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)
-            implementation(libs.kotlinx.coroutinesSwing)
+            implementation(libs.kotlinx.coroutines.swing)
         }
     }
 }

@@ -20,19 +20,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.bikesystem.domain.usecase.GetBikeSystemStatusUseCase
+import co.touchlab.kermit.Logger
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.compose_multiplatform
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
+import org.koin.compose.koinInject
 
 @KoverExclude
 @Composable
 @Preview
 fun App() {
+    val bikeSystemStatusUseCase: GetBikeSystemStatusUseCase = koinInject()
+    val scope = rememberCoroutineScope()
+
     MaterialTheme {
         var showContent by remember { mutableStateOf(false) }
         Column(
@@ -42,7 +50,12 @@ fun App() {
                     .fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Button(onClick = { showContent = !showContent }) {
+            Button(onClick = {
+                scope.launch {
+                    Logger.e { "UseCase says: ${bikeSystemStatusUseCase()}" }
+                }
+                showContent = !showContent
+            }) {
                 Text("Click me!")
             }
             AnimatedVisibility(showContent) {

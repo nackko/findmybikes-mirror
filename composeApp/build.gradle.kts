@@ -112,6 +112,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.kermit)
+            implementation(libs.koin.compose)
             implementation(libs.koin.core)
             implementation(projects.shared)
         }

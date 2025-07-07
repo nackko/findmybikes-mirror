@@ -1,0 +1,113 @@
+    # SPDX-License-Identifier: GPL-3.0-or-later
+    # Copyright (c) 2025 ludos.city Inc.
+    #
+    # Created on July 06, 2025 by nackko.
+
+# Define the workflow
+workflow:
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# Define stages
+stages:
+  - lint
+  - test
+  - analyze
+
+# Cache configuration
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - .gradle/
+  policy: pull-push
+
+before_script:
+  - |
+    mkdir -p composeApp/src/commonMain/composeResources/files/config
+    # Add Gradle optimizations to existing properties file
+    echo "# Gradle optimizations added by CI" >> gradle.properties
+    echo "org.gradle.daemon=false" >> gradle.properties
+    echo "org.gradle.parallel=true" >> gradle.properties
+    echo "org.gradle.caching=true" >> gradle.properties
+    echo "org.gradle.configureondemand=true" >> gradle.properties
+
+# Variables
+variables:
+  # Lint
+  KTLINT_REPORTS_PATH: "**/build/reports/ktlint/**/*.xml"
+  ANDROID_LINT_REPORTS_PATH: "**/build/reports/lint-*.xml"
+  KOVER_REPORTS_PATH: "**/build/reports/kover/report.xml"
+  # Sonar
+  SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"  # Defines the location of the analysis task cache
+  GIT_DEPTH: "0"  # Tells git to fetch all the branches of the project, required by the analysis task
+  # Gradle - memory-efficient settings
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8"
+
+# Jobs
+ktlint:
+  stage: lint
+  image: runmymind/docker-android-sdk:alpine-standalone
+  tags:
+    - linux
+  interruptible: true
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew --build-cache ktlintCheck
+  artifacts:
+    when: always
+    paths:
+      - $KTLINT_REPORTS_PATH
+    expire_in: 17 minutes
+  allow_failure: true # we want sonarqube to have the reports
+
+android-lint:
+  image: runmymind/docker-android-sdk:ubuntu-standalone
+  stage: lint
+  tags:
+    - linux
+  interruptible: true
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew --build-cache lint
+  artifacts:
+    when: always
+    paths:
+      - $ANDROID_LINT_REPORTS_PATH
+    expire_in: 17 minutes
+  allow_failure: true # we want sonarqube to have the reports
+
+kover:
+  image: runmymind/docker-android-sdk:ubuntu-standalone
+  stage: test
+  tags:
+    - linux
+  interruptible: true
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew --build-cache koverXmlReport
+  artifacts:
+    when: always
+    paths:
+      - $KOVER_REPORTS_PATH
+    expire_in: 17 minutes
+
+sonarqube:
+  image: runmymind/docker-android-sdk:alpine-standalone
+  stage: analyze
+  tags:
+    - linux
+  interruptible: true
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew --build-cache sonar
+  needs:
+    - job: ktlint
+      artifacts: true
+    - job: android-lint
+      artifacts: true
+    - job: kover
+      artifacts: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

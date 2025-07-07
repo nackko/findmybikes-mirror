@@ -11,14 +11,13 @@ import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
-    alias(libs.plugins.kover)
     alias(libs.plugins.android.multiplatform.library)
 }
 
 kotlin {
     androidLibrary {
-        namespace = "city.ludos.findmybikes"
-        compileSdk = 33
+        namespace = "city.ludos.findmybikes.shared"
+        compileSdk = 35
         minSdk = 24
 
         withHostTestBuilder {}.configure {}
@@ -51,13 +50,13 @@ kotlin {
             }
         }
     }
-    
+
     iosX64()
     iosArm64()
     iosSimulatorArm64()
-    
+
     jvm()
-    
+
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser {
@@ -74,7 +73,7 @@ kotlin {
             }
         }
     }
-    
+
     sourceSets {
         commonMain.dependencies {
             // put your Multiplatform dependencies here

@@ -22,6 +22,7 @@ plugins {
 
 kover {
     currentProject {
+
         instrumentation {
             // so that the commonMain compose tests don't run against the android platform
             // task desktopTest handles them

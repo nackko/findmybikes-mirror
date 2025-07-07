@@ -16,7 +16,6 @@ group = "city.ludos.findmybikes"
 version = "1.0.0"
 application {
     mainClass.set("city.ludos.findmybikes.ApplicationKt")
-    
     val isDevelopment: Boolean = project.ext.has("development")
     applicationDefaultJvmArgs = listOf("-Dio.ktor.development=$isDevelopment")
 }

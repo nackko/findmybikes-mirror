@@ -9,10 +9,12 @@ package city.ludos.findmybikes
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
+import city.ludos.findmybikes.di.initializeKoin
 import kotlinx.browser.document
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    initializeKoin()
     ComposeViewport(document.body!!) {
         App()
     }

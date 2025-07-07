@@ -10,10 +10,12 @@ package city.ludos.findmybikes
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.di.initializeKoin
 
 @KoverExclude
 fun main() =
     application {
+        initializeKoin()
         Window(
             onCloseRequest = ::exitApplication,
             title = "findmybikes",

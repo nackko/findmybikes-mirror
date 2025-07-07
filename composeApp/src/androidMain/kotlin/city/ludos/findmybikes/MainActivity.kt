@@ -14,6 +14,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.di.initializeKoin
 
 @KoverExclude
 class MainActivity : ComponentActivity() {
@@ -21,6 +22,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        initializeKoin()
         setContent {
             App()
         }

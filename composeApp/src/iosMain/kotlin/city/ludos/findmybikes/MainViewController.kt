@@ -9,6 +9,11 @@ package city.ludos.findmybikes
 
 import androidx.compose.ui.window.ComposeUIViewController
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.di.initializeKoin
 
 @KoverExclude
-fun MainViewController() = ComposeUIViewController { App() }
+fun MainViewController() =
+    ComposeUIViewController {
+        initializeKoin()
+        App()
+    }

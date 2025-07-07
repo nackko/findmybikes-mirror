@@ -8,5 +8,7 @@
 package city.ludos.findmybikes
 
 import androidx.compose.ui.window.ComposeUIViewController
+import city.ludos.findmybikes.core.annotation.KoverExclude
 
+@KoverExclude
 fun MainViewController() = ComposeUIViewController { App() }

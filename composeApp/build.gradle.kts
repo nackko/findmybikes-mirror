@@ -18,6 +18,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.compose.hotReload)
     alias(libs.plugins.kover)
+    alias(libs.plugins.serialization)
 }
 
 kover {
@@ -101,6 +102,7 @@ kotlin {
         androidMain.dependencies {
             implementation(compose.preview)
             implementation(libs.androidx.activity.compose)
+            implementation(libs.ktor.client.android)
         }
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -114,15 +116,29 @@ kotlin {
             implementation(libs.kermit)
             implementation(libs.koin.compose)
             implementation(libs.koin.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.logging)
+            implementation(libs.ktor.client.resources)
+            implementation(libs.ktor.serialization.json)
             implementation(projects.shared)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.koin.test)
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
         }
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
+            implementation(libs.ktor.client.desktop)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.wasmjs)
+        }
+        appleMain.dependencies {
+            implementation(libs.ktor.client.apple)
         }
     }
 }

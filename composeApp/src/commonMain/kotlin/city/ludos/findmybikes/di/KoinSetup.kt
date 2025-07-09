@@ -9,10 +9,11 @@ package city.ludos.findmybikes.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.di.coreModules
+import city.ludos.findmybikes.framework.di.frameworkModules
 import org.koin.core.context.startKoin
 
 @KoverExclude
 fun initializeKoin() =
     startKoin {
-        modules(modules = coreModules())
+        modules(modules = coreModules() + frameworkModules())
     }

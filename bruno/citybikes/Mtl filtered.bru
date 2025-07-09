@@ -1,0 +1,15 @@
+meta {
+  name: Mtl filtered
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/v2/networks/bixi-montreal?fields=stations,href
+  body: none
+  auth: inherit
+}
+
+params:query {
+  fields: stations,href
+}

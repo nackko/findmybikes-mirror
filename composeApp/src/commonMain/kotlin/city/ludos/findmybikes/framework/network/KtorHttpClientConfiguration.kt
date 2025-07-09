@@ -7,6 +7,7 @@
 
 package city.ludos.findmybikes.framework.network
 
+import city.ludos.findmybikes.BuildKonfig
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.ClientRequestException
@@ -17,7 +18,8 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.ServerResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.LogLevel.ALL
+import io.ktor.client.plugins.logging.LogLevel.NONE
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.resources.Resources
@@ -40,7 +42,7 @@ fun HttpClientConfig<*>.configure() {
                 ignoreUnknownKeys = true
                 isLenient = true
                 coerceInputValues = true
-                prettyPrint = true // todo: FMB-25 -- use buildKonfig. Pretty in debug
+                prettyPrint = BuildKonfig.DEBUG
             },
         )
     }
@@ -52,10 +54,9 @@ fun HttpClientConfig<*>.configure() {
         }
     }
     install(plugin = HttpTimeout) {
-        // todo: FMB-25 -- use buildKonfig to retrieve those values
-        connectTimeoutMillis = 10_000
-        requestTimeoutMillis = 20_000
-        socketTimeoutMillis = 20_000
+        connectTimeoutMillis = BuildKonfig.CONNECT_TIMEOUT_MILLIS
+        requestTimeoutMillis = BuildKonfig.REQUEST_TIMEOUT_MILLIS
+        socketTimeoutMillis = BuildKonfig.SOCKET_TIMEOUT_MILLIS
     }
     install(plugin = Logging) {
         logger = @KoverExclude object : Logger {
@@ -64,7 +65,7 @@ fun HttpClientConfig<*>.configure() {
                     .d(messageString = message)
             }
         }
-        level = LogLevel.NONE // todo: FMB-25 -- use buildKonfig (if debug, ALL else NONE)
+        level = if (BuildKonfig.DEBUG) ALL else NONE
     }
     install(plugin = HttpRequestRetry) {
         maxRetries = MAX_RETRY_COUNT

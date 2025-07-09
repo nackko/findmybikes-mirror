@@ -7,9 +7,10 @@
 
 package city.ludos.findmybikes.framework.network
 
+import city.ludos.findmybikes.BuildKonfig.CITYBIK_ES_BASE_URL
 import kotlin.concurrent.Volatile
 
 object BaseUrlHolder {
     @Volatile
-    var baseUrl: String = "https://api.citybik.es/v2" // todo: FMB-25 -- use buildKonfig to retrieve this value
+    var baseUrl: String = CITYBIK_ES_BASE_URL
 }

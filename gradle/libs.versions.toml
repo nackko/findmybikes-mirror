@@ -1,6 +1,6 @@
 [versions]
-agp = "8.10.0"
 android-compileSdk = "35"
+android-gradle-plugin = "8.10.0"
 android-minSdk = "24"
 android-targetSdk = "35"
 androidx-activity = "1.10.1"
@@ -10,6 +10,7 @@ androidx-core = "1.16.0"
 androidx-espresso = "3.6.1"
 androidx-lifecycle = "2.9.1"
 androidx-testExt = "1.2.1"
+buildkonfig-plugin = "0.17.1"
 compose-hotReload = "1.0.0-alpha11"
 compose-multiplatform = "1.8.2"
 junit = "4.13.2"
@@ -56,8 +57,9 @@ ktor-server-netty = { module = "io.ktor:ktor-server-netty-jvm", version.ref = "k
 ktor-server-test-host = { module = "io.ktor:ktor-server-test-host-jvm", version.ref = "ktor" }
 
 [plugins]
-android-application = { id = "com.android.application", version.ref = "agp" }
-android-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+android-application = { id = "com.android.application", version.ref = "android-gradle-plugin" }
+android-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "android-gradle-plugin" }
+buildKonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig-plugin" }
 compose-hotReload = { id = "org.jetbrains.compose.hot-reload", version.ref = "compose-hotReload" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

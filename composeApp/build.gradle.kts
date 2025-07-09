@@ -5,6 +5,9 @@
  * Created on July 06, 2025 by nackko.
  */
 
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.BOOLEAN
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.LONG
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
@@ -14,6 +17,7 @@ import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.application)
+    alias(libs.plugins.buildKonfig)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.compose.hotReload)
@@ -46,6 +50,7 @@ kover {
                     "*ComposableSingletons*",
                     "*CommonMainDrawable*",
                     "*CommonMainFont*",
+                    "city.ludos.findmybikes.BuildKonfig",
                     "*Res*",
                 )
             }
@@ -139,6 +144,77 @@ kotlin {
         }
         appleMain.dependencies {
             implementation(libs.ktor.client.apple)
+        }
+    }
+}
+
+fun getEnvVar(key: String): String? = System.getenv(key) ?: System.getProperty(key)
+
+loadEnvironment()
+
+buildkonfig {
+
+    println("💡 BuildKonfig setup...")
+    val citybikEsBaseUrl = getEnvVar("CITYBIK_ES_BASE_URL")
+    val connectTimeoutMillis = getEnvVar("CONNECT_TIMEOUT_MILLIS")
+    val requestTimeoutMillis = getEnvVar("REQUEST_TIMEOUT_MILLIS")
+    val socketTimeoutMillis = getEnvVar("SOCKET_TIMEOUT_MILLIS")
+
+    println("ℹ️ Citybik.es Base Url")
+    println("   ↳ found CITYBIK_ES_BASE_URL: $citybikEsBaseUrl")
+    println("ℹ️ Network Timeout Configuration")
+    println("   ↳ found CONNECT_TIMEOUT_MILLIS: $connectTimeoutMillis")
+    println("   ↳ found REQUEST_TIMEOUT_MILLIS: $requestTimeoutMillis")
+    println("   ↳ found SOCKET_TIMEOUT_MILLIS: $socketTimeoutMillis")
+
+    packageName = "city.ludos.findmybikes"
+
+    defaultConfigs {
+        buildConfigField(type = BOOLEAN, name = "DEBUG", value = "false")
+        buildConfigField(type = STRING, name = "CITYBIK_ES_BASE_URL", value = citybikEsBaseUrl.orEmpty())
+        buildConfigField(type = LONG, name = "CONNECT_TIMEOUT_MILLIS", value = connectTimeoutMillis)
+        buildConfigField(type = LONG, name = "REQUEST_TIMEOUT_MILLIS", value = requestTimeoutMillis)
+        buildConfigField(type = LONG, name = "SOCKET_TIMEOUT_MILLIS", value = socketTimeoutMillis)
+    }
+
+    defaultConfigs(flavor = "debug") {
+        buildConfigField(type = BOOLEAN, name = "DEBUG", value = "true")
+    }
+
+    defaultConfigs(flavor = "release") {
+        buildConfigField(type = BOOLEAN, name = "DEBUG", value = "false")
+    }
+
+    println("✅ BuildKonfig configured successfully 🎉")
+}
+
+fun loadEnvironment() {
+    val isCI = System.getenv("CI") == "true"
+
+    println("🤖 I am a CI bot: $isCI")
+
+    val whitelist =
+        setOf(
+            "CITYBIK_ES_BASE_URL",
+            "CONNECT_TIMEOUT_MILLIS",
+            "REQUEST_TIMEOUT_MILLIS",
+            "SOCKET_TIMEOUT_MILLIS",
+        )
+
+    if (!isCI) {
+        val envFile = rootProject.file(".env")
+        println("🔔🔍 Looking for .env file at: ${envFile.absolutePath}")
+        if (envFile.exists()) {
+            println("💡 Found. Loading only whitelisted values…")
+            envFile.readLines().forEach { line ->
+                if (!line.contains(other = "=")) return@forEach
+                val (key, value) = line.split("=", limit = 2).map(transform = String::trim)
+                if (key in whitelist) {
+                    println("   ↳ setting system property for $key")
+                    System.setProperty(key, value)
+                }
+            }
+            println("✅ Whitelist complete")
         }
     }
 }

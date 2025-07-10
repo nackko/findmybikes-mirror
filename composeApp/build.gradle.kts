@@ -8,6 +8,7 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.BOOLEAN
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.LONG
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
+import com.github.triplet.gradle.androidpublisher.ReleaseStatus.DRAFT
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
@@ -25,6 +26,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.compose.hotReload)
     alias(libs.plugins.kover)
+    alias(libs.plugins.playPublisher)
     alias(libs.plugins.serialization)
 }
 
@@ -202,6 +204,8 @@ fun loadEnvironment() {
             "ANDROID_KEYSTORE_DECRYPTION_INITIAL_VECTOR",
             "ANDROID_UPLOAD_KEY_ALIAS",
             "ANDROID_KEYSTORE_AND_KEY_PASSWORD",
+            "PLAY_STORE_SERVICE_ACCOUNT_DECRYPTION_SECRET_KEY",
+            "PLAY_STORE_SERVICE_ACCOUNT_DECRYPTION_INITIAL_VECTOR",
         )
 
     if (!isCI) {
@@ -227,6 +231,8 @@ val keystoreDecryptIv = getEnvVar("ANDROID_KEYSTORE_DECRYPTION_INITIAL_VECTOR")
 val androidKeyAlias = getEnvVar("ANDROID_UPLOAD_KEY_ALIAS")
 val androidKeyPassword = getEnvVar("ANDROID_KEYSTORE_AND_KEY_PASSWORD")
 val androidKeystorePassword = getEnvVar("ANDROID_KEYSTORE_AND_KEY_PASSWORD")
+val serviceAccountDecryptKey = getEnvVar("PLAY_STORE_SERVICE_ACCOUNT_DECRYPTION_SECRET_KEY")
+val serviceAccountDecryptIv = getEnvVar("PLAY_STORE_SERVICE_ACCOUNT_DECRYPTION_INITIAL_VECTOR")
 
 println("💡 Encryption setup...")
 println("ℹ️ Key Alias")
@@ -236,6 +242,9 @@ println("   ↳ found ${keystoreDecryptKey != null}")
 println("ℹ️ Keystore Decrypt Initial Vector")
 println("   ↳ found ${keystoreDecryptIv != null}")
 println("ℹ️ Service Account Decrypt Key")
+println("   ↳ found: ${serviceAccountDecryptKey != null}")
+println("ℹ️ Service Account Decrypt Initial Vector")
+println("   ↳ found: ${serviceAccountDecryptIv != null}")
 
 fun decryptFile(
     encryptedFilePath: String,
@@ -300,6 +309,23 @@ fun performRequiredDecryption() {
 
     if (isRelease || isPublish) {
         println("🔔 Starting decryption...")
+    }
+
+    if (isPublishRelease()) {
+        println("🔐 Decrypting service account key...")
+        val serviceAccountFile =
+            decryptFile(
+                encryptedFilePath = "play-store-service-account-key.json.enc",
+                decryptedFilePath = "play-store-service-account-key.json",
+                decryptKey = serviceAccountDecryptKey,
+                decryptInitialVector = serviceAccountDecryptIv,
+            )
+
+        if (serviceAccountFile != null) {
+            println("   ↳✅ success! 🎉")
+        } else {
+            println("   ↳❌ Failure")
+        }
     }
 
     // Decrypt keystore only for release builds
@@ -400,6 +426,14 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+}
+
+play {
+    serviceAccountCredentials.set(file("play-store-service-account-key.json"))
+    releaseName.set(getEnvVar("VERSION_NAME") ?: "0.0.0")
+    artifactDir.set(file("build/outputs/bundle-final/release"))
+    defaultToAppBundles.set(true)
+    releaseStatus.set(DRAFT)
 }
 
 tasks.register<Copy>("copyFinalBundle") {

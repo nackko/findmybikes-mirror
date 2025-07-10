@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,7 +43,7 @@ fun App() {
     val bikeSystemStatusUseCase: GetMobilityNetworkStatusUseCase = koinInject()
     val scope = rememberCoroutineScope()
 
-    var systemStatus by remember { mutableStateOf<String?>(null) }
+    var systemStatus by remember { mutableStateOf<String?>("loading...") }
 
     MaterialTheme {
         var showContent by remember { mutableStateOf(false) }
@@ -49,7 +51,8 @@ fun App() {
             modifier =
                 Modifier
                     .safeContentPadding()
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Button(onClick = {
@@ -68,7 +71,10 @@ fun App() {
                     Image(painterResource(Res.drawable.compose_multiplatform), null)
                     Text("Compose: $greeting")
                     systemStatus?.let { status ->
-                        Text(text = status)
+                        Text(
+                            text = status,
+                            style = MaterialTheme.typography.titleLarge,
+                        )
                     }
                 }
             }

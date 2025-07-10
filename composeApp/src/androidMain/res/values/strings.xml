@@ -6,5 +6,5 @@
   -->
 
 <resources>
-    <string name="app_name">findmybikes</string>
+    <string name="app_name">#findmybikes</string>
 </resources>

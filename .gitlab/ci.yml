@@ -14,6 +14,7 @@ stages:
   - lint
   - test
   - analyze
+  - release
 
 # Cache configuration
 cache:
@@ -111,3 +112,54 @@ sonarqube:
   rules:
     - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+semantic-release:
+  stage: release
+  image: node:20-alpine
+
+  script:
+    # 1) setup ssh
+    - apk update && apk add openssh-client openssl
+    - openssl aes-256-cbc -d -in .gitlab/semantic_release_ssh_key.enc -out /tmp/git_deploy_key -K "${REPOSITORY_CI_SSH_KEY_DECRYPTION_SECRET_KEY}" -iv "${REPOSITORY_CI_SSH_KEY_DECRYPTION_INITIAL_VECTOR}"
+    - chmod 600 /tmp/git_deploy_key
+    - |
+      cat > /tmp/askpass << 'EOF'
+      #!/bin/sh
+      echo "$SSH_PASSPHRASE"
+      EOF
+    - chmod +x /tmp/askpass
+    - eval "$(ssh-agent -s)"
+    - DISPLAY=":0.0" SSH_ASKPASS="/tmp/askpass" setsid ssh-add /tmp/git_deploy_key </dev/null
+    - - mkdir -p ~/.ssh
+    - ssh-keyscan -p 2201 gitlab.ludos.city >> ~/.ssh/known_hosts
+    - |
+      cat >> ~/.ssh/config << 'EOF'
+      Host gitlab.ludos.city
+      Port 2201
+      StrictHostKeyChecking yes
+      EOF
+    - chmod 600 ~/.ssh/config
+    # 2) Install Git so semantic‑release can run Git commands
+    - apk add --no-cache git
+
+    # 3) Install semantic-release core + all referenced plugins + remark CLI + strip-markdown
+    - |
+      npm install -g semantic-release \
+        @semantic-release/gitlab \
+        @semantic-release/commit-analyzer \
+        @semantic-release/release-notes-generator \
+        @semantic-release/changelog \
+        @semantic-release/exec \
+        @semantic-release/git \
+        remark-cli \
+        strip-markdown  \
+        conventional-changelog-conventionalcommits
+
+    # 4) Run semantic-release
+    - npx semantic-release --config .gitlab/release.config.js
+
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: true # make it optional
+    - when: never  # Skip this job for all other cases

@@ -8,10 +8,10 @@
 package city.ludos.findmybikes.core.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.bikesystem.di.bikeSystemModule
+import city.ludos.findmybikes.core.mobility.di.mobilityModule
 
 @KoverExclude
 fun coreModules() =
     listOf(
-        bikeSystemModule(),
+        mobilityModule(),
     )

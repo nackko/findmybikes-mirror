@@ -71,7 +71,7 @@ fun HttpClientConfig<*>.configure() {
         maxRetries = MAX_RETRY_COUNT
         exponentialDelay()
         retryIf { request, response ->
-            request.method == HttpMethod.Get && !response.status.isSuccess()
+            request.method == HttpMethod.Get && response.status.value in 500..599
         }
         retryOnExceptionIf { request, cause ->
             request.method == HttpMethod.Get && cause is IOException

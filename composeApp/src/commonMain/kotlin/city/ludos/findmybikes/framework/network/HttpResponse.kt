@@ -51,10 +51,10 @@ sealed class HttpResponse<out T> {
 fun <T> HttpResponse<T>.toResult(): Result<T> =
     when (this) {
         is Success -> success(value = value)
-        is Error -> failure(exception = Exception(error ?: "Unknown error"))
-        is NotFound -> failure(exception = ResultException.NotFound(errorResponse = error))
-        is BadRequest -> failure(exception = ResultException.BadRequest(errorResponse = error))
-        is InternalServerError -> failure(exception = ResultException.InternalServerError(errorResponse = error))
-        is ServiceUnavailable -> failure(exception = ResultException.ServiceUnavailable(errorResponse = error))
-        is RequestTimeout -> failure(exception = ResultException.RequestTimeout(message = message))
+        is Error -> failure(Exception(error ?: "Unknown error"))
+        is NotFound -> failure(ResultException.NotFound(errorResponseBody = error))
+        is BadRequest -> failure(ResultException.BadRequest(errorResponseBody = error))
+        is InternalServerError -> failure(ResultException.InternalServerError(errorResponseBody = error))
+        is ServiceUnavailable -> failure(ResultException.ServiceUnavailable(errorResponseBody = error))
+        is RequestTimeout -> failure(ResultException.RequestTimeout(message = message))
     }

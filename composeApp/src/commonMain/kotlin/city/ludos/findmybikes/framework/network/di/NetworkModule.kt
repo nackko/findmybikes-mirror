@@ -13,7 +13,7 @@ import io.ktor.client.HttpClient
 import org.koin.dsl.module
 
 @KoverExclude
-fun httpClientModule() =
+fun networkModule() =
     module {
         single {
             HttpClient {

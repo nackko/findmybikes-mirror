@@ -25,7 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.bikesystem.domain.usecase.GetBikeSystemStatusUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusUseCase
 import co.touchlab.kermit.Logger
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.compose_multiplatform
@@ -38,8 +38,10 @@ import org.koin.compose.koinInject
 @Composable
 @Preview
 fun App() {
-    val bikeSystemStatusUseCase: GetBikeSystemStatusUseCase = koinInject()
+    val bikeSystemStatusUseCase: GetMobilityNetworkStatusUseCase = koinInject()
     val scope = rememberCoroutineScope()
+
+    var systemStatus by remember { mutableStateOf<String?>(null) }
 
     MaterialTheme {
         var showContent by remember { mutableStateOf(false) }
@@ -52,7 +54,9 @@ fun App() {
         ) {
             Button(onClick = {
                 scope.launch {
-                    Logger.e { "UseCase says: ${bikeSystemStatusUseCase()}" }
+                    val result = bikeSystemStatusUseCase()
+                    Logger.e { "UseCase says: $result" }
+                    systemStatus = result.toString()
                 }
                 showContent = !showContent
             }) {
@@ -63,6 +67,9 @@ fun App() {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Image(painterResource(Res.drawable.compose_multiplatform), null)
                     Text("Compose: $greeting")
+                    systemStatus?.let { status ->
+                        Text(text = status)
+                    }
                 }
             }
         }

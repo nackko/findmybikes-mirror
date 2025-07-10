@@ -12,11 +12,11 @@ sealed class ResultException(
     cause: Throwable? = null,
 ) : Exception(message, cause) {
     data class NotFound(
-        val errorResponse: String?,
+        val errorResponseBody: String?,
     ) : ResultException()
 
     data class BadRequest(
-        val errorResponse: String?,
+        val errorResponseBody: String?,
     ) : ResultException()
 
     data class RequestTimeout(
@@ -24,10 +24,10 @@ sealed class ResultException(
     ) : ResultException(message)
 
     data class InternalServerError(
-        val errorResponse: String?,
+        val errorResponseBody: String?,
     ) : ResultException()
 
     data class ServiceUnavailable(
-        val errorResponse: String?,
+        val errorResponseBody: String?,
     ) : ResultException()
 }

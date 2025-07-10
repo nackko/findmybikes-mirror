@@ -290,7 +290,7 @@ class HttpClientExtensionsTest : KoinTest {
 
             val exception = result.exceptionOrNull()
             assertTrue(actual = exception is BadRequest)
-            assertEquals(expected = "bad request error", actual = exception.errorResponse)
+            assertEquals(expected = "bad request error", actual = exception.errorResponseBody)
         }
 
     @Test
@@ -318,7 +318,7 @@ class HttpClientExtensionsTest : KoinTest {
             assertTrue(actual = exception is city.ludos.findmybikes.core.common.ResultException.NotFound)
             assertEquals(
                 expected = "resource not found",
-                actual = exception.errorResponse,
+                actual = exception.errorResponseBody,
             )
         }
 
@@ -495,7 +495,7 @@ class HttpClientExtensionsTest : KoinTest {
             assertTrue(actual = notFoundResult.isFailure)
             val notFoundEx = notFoundResult.exceptionOrNull() as? city.ludos.findmybikes.core.common.ResultException.NotFound
             assertNotNull(actual = notFoundEx)
-            assertEquals(expected = "not found", actual = notFoundEx.errorResponse)
+            assertEquals(expected = "not found", actual = notFoundEx.errorResponseBody)
 
             // Test RequestTimeout
             val timeoutResponse = RequestTimeout(message = "timeout")

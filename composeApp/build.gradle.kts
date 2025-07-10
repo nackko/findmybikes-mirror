@@ -13,6 +13,9 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
+import javax.crypto.Cipher
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -150,6 +153,10 @@ kotlin {
 
 fun getEnvVar(key: String): String? = System.getenv(key) ?: System.getProperty(key)
 
+fun isRelease(): Boolean = gradle.startParameter.taskNames.any { it.contains("Release") }
+
+fun isPublishRelease(): Boolean = gradle.startParameter.taskNames.any { it.contains("publish") }
+
 loadEnvironment()
 
 buildkonfig {
@@ -170,19 +177,11 @@ buildkonfig {
     packageName = "city.ludos.findmybikes"
 
     defaultConfigs {
-        buildConfigField(type = BOOLEAN, name = "DEBUG", value = "false")
+        buildConfigField(type = BOOLEAN, name = "DEBUG", value = (!isRelease()).toString())
         buildConfigField(type = STRING, name = "CITYBIK_ES_BASE_URL", value = citybikEsBaseUrl.orEmpty())
         buildConfigField(type = LONG, name = "CONNECT_TIMEOUT_MILLIS", value = connectTimeoutMillis)
         buildConfigField(type = LONG, name = "REQUEST_TIMEOUT_MILLIS", value = requestTimeoutMillis)
         buildConfigField(type = LONG, name = "SOCKET_TIMEOUT_MILLIS", value = socketTimeoutMillis)
-    }
-
-    defaultConfigs(flavor = "debug") {
-        buildConfigField(type = BOOLEAN, name = "DEBUG", value = "true")
-    }
-
-    defaultConfigs(flavor = "release") {
-        buildConfigField(type = BOOLEAN, name = "DEBUG", value = "false")
     }
 
     println("✅ BuildKonfig configured successfully 🎉")
@@ -191,7 +190,7 @@ buildkonfig {
 fun loadEnvironment() {
     val isCI = System.getenv("CI") == "true"
 
-    println("🤖 I am a CI bot: $isCI")
+    println("🤖 I am a CIborg: $isCI")
 
     val whitelist =
         setOf(
@@ -199,6 +198,10 @@ fun loadEnvironment() {
             "CONNECT_TIMEOUT_MILLIS",
             "REQUEST_TIMEOUT_MILLIS",
             "SOCKET_TIMEOUT_MILLIS",
+            "ANDROID_KEYSTORE_DECRYPTION_SECRET_KEY",
+            "ANDROID_KEYSTORE_DECRYPTION_INITIAL_VECTOR",
+            "ANDROID_UPLOAD_KEY_ALIAS",
+            "ANDROID_KEYSTORE_AND_KEY_PASSWORD",
         )
 
     if (!isCI) {
@@ -219,6 +222,107 @@ fun loadEnvironment() {
     }
 }
 
+val keystoreDecryptKey = getEnvVar("ANDROID_KEYSTORE_DECRYPTION_SECRET_KEY")
+val keystoreDecryptIv = getEnvVar("ANDROID_KEYSTORE_DECRYPTION_INITIAL_VECTOR")
+val androidKeyAlias = getEnvVar("ANDROID_UPLOAD_KEY_ALIAS")
+val androidKeyPassword = getEnvVar("ANDROID_KEYSTORE_AND_KEY_PASSWORD")
+val androidKeystorePassword = getEnvVar("ANDROID_KEYSTORE_AND_KEY_PASSWORD")
+
+println("💡 Encryption setup...")
+println("ℹ️ Key Alias")
+println("   ↳ found: ${androidKeyAlias != null}")
+println("ℹ️ Keystore Decrypt Key")
+println("   ↳ found ${keystoreDecryptKey != null}")
+println("ℹ️ Keystore Decrypt Initial Vector")
+println("   ↳ found ${keystoreDecryptIv != null}")
+println("ℹ️ Service Account Decrypt Key")
+
+fun decryptFile(
+    encryptedFilePath: String,
+    decryptedFilePath: String,
+    decryptKey: String?,
+    decryptInitialVector: String?,
+): File? {
+    val encryptedFile = file(encryptedFilePath)
+    val decryptedFile = file(decryptedFilePath)
+
+    println("🔍 Looking for encrypted file at: ${encryptedFile.absolutePath}")
+    println("   ↳ found: ${encryptedFile.exists()}")
+
+    if (encryptedFile.exists() && (!decryptedFile.exists() || encryptedFile.lastModified() > decryptedFile.lastModified())) {
+        if (decryptKey != null && decryptInitialVector != null) {
+            try {
+                println("🧠 Decrypting file...")
+
+                // Convert hex strings to byte arrays
+                val keyBytes = decryptKey.chunked(size = 2).map { it.toInt(radix = 16).toByte() }.toByteArray()
+                val ivBytes = decryptInitialVector.chunked(size = 2).map { it.toInt(radix = 16).toByte() }.toByteArray()
+
+                // Initialize cipher
+                val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+                val secretKey = SecretKeySpec(keyBytes, "AES")
+                val ivSpec = IvParameterSpec(ivBytes)
+                cipher.init(Cipher.DECRYPT_MODE, secretKey, ivSpec)
+
+                // Decrypt
+                val encryptedData = encryptedFile.readBytes()
+                val decryptedData = cipher.doFinal(encryptedData)
+
+                // Write decrypted data
+                decryptedFile.writeBytes(array = decryptedData)
+                return decryptedFile
+            } catch (e: Exception) {
+                println("❌ File decryption failure: ${e.message}")
+                e.printStackTrace()
+            }
+        } else {
+            println("⁉️ Encryption key or IV not found")
+        }
+    } else if (decryptedFile.exists()) {
+        // Already decrypted, nothing to do
+        println("⁉️⁉️⁉️ Decrypted file exists. That should not happen")
+    }
+
+    return if (decryptedFile.exists()) decryptedFile else null
+}
+
+fun performRequiredDecryption() {
+    val isRelease = isRelease()
+    val isPublish = isPublishRelease()
+
+    if (isRelease) {
+        println("ℹ️ Release job - keystore required")
+    }
+
+    if (isPublish) {
+        println("ℹ️ Publish job - service account key required")
+    }
+
+    if (isRelease || isPublish) {
+        println("🔔 Starting decryption...")
+    }
+
+    // Decrypt keystore only for release builds
+    if (isRelease()) {
+        println("🔐 Decrypting release keystore...")
+        val keystoreFile =
+            decryptFile(
+                encryptedFilePath = "release.keystore.enc",
+                decryptedFilePath = "release.keystore",
+                decryptKey = keystoreDecryptKey,
+                decryptInitialVector = keystoreDecryptIv,
+            )
+
+        if (keystoreFile != null) {
+            println("   ↳✅ success! 🎉")
+        } else {
+            println("   ↳❌ Failure")
+        }
+    }
+}
+
+performRequiredDecryption()
+
 android {
     namespace = "city.ludos.findmybikes"
     compileSdk =
@@ -236,22 +340,100 @@ android {
             libs.versions.android.targetSdk
                 .get()
                 .toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionName = getEnvVar("VERSION_NAME") ?: "local_build"
+        versionCode = getEnvVar("VERSION_CODE")?.toIntOrNull() ?: 1
     }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+        create("release") {
+            println("🔔 Creating release signing config...")
+            if (isRelease()) {
+                val keystoreFile = file("release.keystore")
+                println("🔍 Looking for decrypted keystore at: ${keystoreFile.absolutePath}")
+                println("   ↳ found: ${keystoreFile.exists()}")
+
+                if (keystoreFile.exists()) {
+                    println("⚙️ Setting up release signing with decrypted keystore")
+                    keyAlias = androidKeyAlias
+                    keyPassword = androidKeyPassword
+                    storeFile = keystoreFile
+                    storePassword = androidKeystorePassword
+                    println("✅ Release signing config created 🎉")
+                } else {
+                    println("⚠️ No decrypted keystore found, release signing not configured")
+                }
+            } else {
+                println("ℹ️ Not a release build - will be unsigned")
+            }
+        }
+    }
     buildTypes {
-        getByName("release") {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        release {
             isMinifyEnabled = true
+            println("🔔 Configuring release build type...")
+            val keystoreFile = file("release.keystore")
+            signingConfig = signingConfigs.getByName("release")
+            if (keystoreFile.exists()) {
+                println("⚙️ Setting release signing config...")
+                signingConfig = signingConfigs.getByName("release")
+
+                println("✅ Signed release build type configured 🎉")
+            } else {
+                println("ℹ️ Unsigned release build type configured")
+            }
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+tasks.register<Copy>("copyFinalBundle") {
+    description = "Copies the output aab to rename it"
+    group = "distribution"
+
+    val versionName = android.defaultConfig.versionName
+    val versionCode = android.defaultConfig.versionCode
+
+    doFirst {
+        println("🔔 Finalizing aab path and name...")
+    }
+
+    from(layout.buildDirectory.dir("outputs/bundle/release"))
+    include("*.aab")
+
+    into(layout.buildDirectory.dir("outputs/bundle-final/release"))
+
+    rename { _ ->
+        val newName = "tempo-v$versionName-$versionCode.aab"
+
+        println("📦 Final name is $newName")
+        newName
+    }
+
+    doLast {
+        println("✅ 🎉🎉🎉 Success! 🎉🎉🎉")
+        println("   ↳ℹ️ final aab placed in outputs/bundle-final/release")
+    }
+}
+
+afterEvaluate {
+    tasks.named("bundleRelease").configure {
+        finalizedBy("copyFinalBundle")
     }
 }
 

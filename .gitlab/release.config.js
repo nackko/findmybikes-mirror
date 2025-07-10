@@ -21,7 +21,34 @@ module.exports = {
             preset: 'conventionalcommits'
         }],
 
-        // 3) Publish a GitLab Release
+        // 3) Create internal.txt with only current release notes for play store
+        ['@semantic-release/exec', {
+            prepareCmd: `
+                # Create markdown file with just the current release notes
+                echo "<%= nextRelease.notes %>" > release-notes.md
+                
+                # Convert to plain text
+                remark -u strip-markdown release-notes.md > internal.txt
+                
+                # Notes de version
+                mkdir -p composeApp/src/main/play/release-notes/fr-CA/
+                cp internal.txt composeApp/src/main/play/release-notes/fr-CA/internal.txt
+                
+                # release notes
+                mkdir -p composeApp/src/main/play/release-notes/en-CA/
+                cp internal.txt composeApp/src/main/play/release-notes/en-CA/internal.txt
+                `.trim()
+        }],
+
+        // 4) version name and code to environment file
+        ['@semantic-release/exec', {
+            verifyReleaseCmd : `
+                echo VERSION_NAME=<%= nextRelease.version %> >> version.env
+                echo VERSION_CODE=$(date +%y%m%d)$(printf '%03d' $CI_PIPELINE_IID) >> version.env
+                `.trim()
+        }],
+
+        // 5) Publish a GitLab Release
         ['@semantic-release/gitlab', {
             gitlabUrl: 'https://gitlab.ludos.city',
             gitlabApiPathPrefix: '/api/v4',

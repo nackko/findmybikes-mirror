@@ -18,7 +18,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.ServerResponseException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.logging.LogLevel.ALL
+import io.ktor.client.plugins.logging.LogLevel.INFO
 import io.ktor.client.plugins.logging.LogLevel.NONE
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
@@ -65,7 +65,7 @@ fun HttpClientConfig<*>.configure() {
                     .d(messageString = message)
             }
         }
-        level = if (BuildKonfig.DEBUG) ALL else NONE
+        level = if (BuildKonfig.DEBUG) INFO else NONE
     }
     install(plugin = HttpRequestRetry) {
         maxRetries = MAX_RETRY_COUNT

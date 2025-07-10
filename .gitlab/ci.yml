@@ -139,10 +139,12 @@ semantic-release:
       StrictHostKeyChecking yes
       EOF
     - chmod 600 ~/.ssh/config
-    # 2) Install Git so semantic‑release can run Git commands
+    # 2) Prepare environment file to pass down version code and version name
+    - touch version.env
+    # 3) Install Git so semantic‑release can run Git commands
     - apk add --no-cache git
 
-    # 3) Install semantic-release core + all referenced plugins + remark CLI + strip-markdown
+    # 4) Install semantic-release core + all referenced plugins + remark CLI + strip-markdown
     - |
       npm install -g semantic-release \
         @semantic-release/gitlab \
@@ -155,11 +157,46 @@ semantic-release:
         strip-markdown  \
         conventional-changelog-conventionalcommits
 
-    # 4) Run semantic-release
+    # 5) Run semantic-release
     - npx semantic-release --config .gitlab/release.config.js
+
+  artifacts:
+    paths:
+      - composeApp/src/main/play/release-notes/fr-CA/internal.txt
+      - composeApp/src/main/play/release-notes/en-CA/internal.txt
+    reports:
+      dotenv: version.env
+    expire_in: 1 hour
 
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual
       allow_failure: true # make it optional
     - when: never  # Skip this job for all other cases
+
+build-release-aab:
+  image: runmymind/docker-android-sdk:ubuntu-standalone
+  stage: release
+  interruptible: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      allow_failure: true
+    - when: never
+  needs:
+    - job: semantic-release
+  script:
+    - echo "🛠️ Building version $VERSION_NAME with code $VERSION_CODE"
+    - chmod +x ./gradlew
+    - ./gradlew bundleRelease
+  after_script:
+    - |
+      if [ -f composeApp/release.keystore ]; then
+        echo "🔔 Cleaning decrypted keystore..."
+        rm composeApp/release.keystore
+        echo "✅ Cleaned up decrypted keystore 🧹"
+      else
+        echo "ℹ️ No keystore to clean up"
+      fi
+  artifacts:
+    paths:
+      - composeApp/build/outputs/bundle-final/release

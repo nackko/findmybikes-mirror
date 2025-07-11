@@ -15,6 +15,7 @@ stages:
   - test
   - analyze
   - release
+  - publish
 
 # Cache configuration
 cache:
@@ -200,3 +201,30 @@ build-release-aab:
   artifacts:
     paths:
       - composeApp/build/outputs/bundle-final/release
+
+publish-release-aab:
+  image: runmymind/docker-android-sdk:alpine-standalone
+  stage: publish
+  interruptible: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: true # make it optional
+    - when: never  # Skip this job for all other cases
+  needs:
+    - job: semantic-release
+      artifacts: true
+    - job: build-release-aab
+      artifacts: true
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew --build-cache publishReleaseApps
+  after_script:
+    - |
+      if [ -f composeApp/publish-service-account-key.json ]; then
+       echo "🔔 Cleaning decrypted service account key..."
+       rm composeApp/publish-service-account-key.json
+       echo "✅ Cleaned up decrypted service account key 🧹"
+      else
+       echo "ℹ️ No service account key to clean up"
+      fi

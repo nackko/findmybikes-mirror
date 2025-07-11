@@ -158,7 +158,7 @@ semantic-release:
         conventional-changelog-conventionalcommits
 
     # 5) Run semantic-release
-    - npx semantic-release --config .gitlab/release.config.js
+    - npx semantic-release --config ./.gitlab/release.config.js
 
   artifacts:
     paths:

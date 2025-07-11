@@ -133,6 +133,7 @@ kotlin {
             implementation(libs.ktor.client.logging)
             implementation(libs.ktor.client.resources)
             implementation(libs.ktor.serialization.json)
+            implementation(libs.navigation.compose)
             implementation(libs.viewmodel.compose)
             implementation(projects.shared)
         }

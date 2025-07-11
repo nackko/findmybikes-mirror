@@ -155,9 +155,9 @@ kotlin {
 
 fun getEnvVar(key: String): String? = System.getenv(key) ?: System.getProperty(key)
 
-fun isRelease(): Boolean = gradle.startParameter.taskNames.any { it.contains("Release") }
+fun isBundleRelease(): Boolean = gradle.startParameter.taskNames.any { it.contains("bundleRelease") }
 
-fun isPublishRelease(): Boolean = gradle.startParameter.taskNames.any { it.contains("publish") }
+fun isPublishRelease(): Boolean = gradle.startParameter.taskNames.any { it.contains("publishReleaseApps") }
 
 loadEnvironment()
 
@@ -179,7 +179,7 @@ buildkonfig {
     packageName = "city.ludos.findmybikes"
 
     defaultConfigs {
-        buildConfigField(type = BOOLEAN, name = "DEBUG", value = (!isRelease()).toString())
+        buildConfigField(type = BOOLEAN, name = "DEBUG", value = (!isBundleRelease()).toString())
         buildConfigField(type = STRING, name = "CITYBIK_ES_BASE_URL", value = citybikEsBaseUrl.orEmpty())
         buildConfigField(type = LONG, name = "CONNECT_TIMEOUT_MILLIS", value = connectTimeoutMillis)
         buildConfigField(type = LONG, name = "REQUEST_TIMEOUT_MILLIS", value = requestTimeoutMillis)
@@ -296,22 +296,22 @@ fun decryptFile(
 }
 
 fun performRequiredDecryption() {
-    val isRelease = isRelease()
+    val isBundle = isBundleRelease()
     val isPublish = isPublishRelease()
 
-    if (isRelease) {
-        println("ℹ️ Release job - keystore required")
+    if (isBundle) {
+        println("ℹ️ Release bundle job - keystore required")
     }
 
     if (isPublish) {
         println("ℹ️ Publish job - service account key required")
     }
 
-    if (isRelease || isPublish) {
+    if (isBundle || isPublish) {
         println("🔔 Starting decryption...")
     }
 
-    if (isPublishRelease()) {
+    if (isPublish) {
         println("🔐 Decrypting service account key...")
         val serviceAccountFile =
             decryptFile(
@@ -329,7 +329,7 @@ fun performRequiredDecryption() {
     }
 
     // Decrypt keystore only for release builds
-    if (isRelease()) {
+    if (isBundle) {
         println("🔐 Decrypting release keystore...")
         val keystoreFile =
             decryptFile(
@@ -383,7 +383,7 @@ android {
         }
         create("release") {
             println("🔔 Creating release signing config...")
-            if (isRelease()) {
+            if (isBundleRelease()) {
                 val keystoreFile = file("release.keystore")
                 println("🔍 Looking for decrypted keystore at: ${keystoreFile.absolutePath}")
                 println("   ↳ found: ${keystoreFile.exists()}")
@@ -412,7 +412,7 @@ android {
             println("🔔 Configuring release build type...")
             val keystoreFile = file("release.keystore")
             signingConfig = signingConfigs.getByName("release")
-            if (keystoreFile.exists()) {
+            if (isBundleRelease() && keystoreFile.exists()) {
                 println("⚙️ Setting release signing config...")
                 signingConfig = signingConfigs.getByName("release")
 

@@ -120,7 +120,7 @@ semantic-release:
   script:
     # 1) setup ssh
     - apk update && apk add openssh-client openssl
-    - openssl aes-256-cbc -d -in .gitlab/semantic_release_ssh_key.enc -out /tmp/git_deploy_key -K "${REPOSITORY_CI_SSH_KEY_DECRYPTION_SECRET_KEY}" -iv "${REPOSITORY_CI_SSH_KEY_DECRYPTION_INITIAL_VECTOR}"
+    - openssl aes-256-cbc -d -in semantic_release_ssh_key.enc -out /tmp/git_deploy_key -K "${REPOSITORY_CI_SSH_KEY_DECRYPTION_SECRET_KEY}" -iv "${REPOSITORY_CI_SSH_KEY_DECRYPTION_INITIAL_VECTOR}"
     - chmod 600 /tmp/git_deploy_key
     - |
       cat > /tmp/askpass << 'EOF'
@@ -158,7 +158,7 @@ semantic-release:
         conventional-changelog-conventionalcommits
 
     # 5) Run semantic-release
-    - npx semantic-release --config ./.gitlab/release.config.js
+    - npx semantic-release --config ./release.config.js
 
   artifacts:
     paths:

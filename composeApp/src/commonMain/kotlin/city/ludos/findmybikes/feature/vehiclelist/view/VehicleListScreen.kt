@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusUseCase
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -114,7 +115,7 @@ fun VehicleListScreen(
 @Preview
 @Composable
 private fun VehicleListScreenPreview() {
-    MaterialTheme {
+    FindMyBikesTheme {
         VehicleListScreen(
             isProgressIndicatorVisible = false,
             mobilityNetworkStatusRawString = "no vehicle",

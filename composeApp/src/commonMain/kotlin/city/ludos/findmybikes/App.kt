@@ -10,6 +10,7 @@ package city.ludos.findmybikes
 import androidx.compose.runtime.Composable
 import androidx.navigation.compose.rememberNavController
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
 import city.ludos.findmybikes.navigation.SetupNavHost
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
@@ -17,6 +18,8 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 @Composable
 @Preview
 fun App() {
-    val navController = rememberNavController()
-    SetupNavHost(navController = navController)
+    FindMyBikesTheme {
+        val navController = rememberNavController()
+        SetupNavHost(navController = navController)
+    }
 }

@@ -164,31 +164,52 @@ fun isBundleRelease(): Boolean = gradle.startParameter.taskNames.any { it.contai
 
 fun isPublishRelease(): Boolean = gradle.startParameter.taskNames.any { it.contains("publishReleaseApps") }
 
+fun isDebug(): Boolean = gradle.startParameter.taskNames.any { it.contains("Debug") }
+
+println("ℹ️ Build type")
+
+if (isDebug()) {
+    println("   ↳ 🐛 Debug")
+}
+
+if (isBundleRelease()) {
+    println("   ↳ 📦 Bundle release")
+}
+
+if (isPublishRelease()) {
+    println("   ↳ 🌐 Publish release")
+}
+
+fun getConnectTimeoutMillisEnvKey() = if (isDebug())"CONNECT_TIMEOUT_MILLIS_DEBUG" else "CONNECT_TIMEOUT_MILLIS"
+
+fun getRequestTimeoutMillisEnvKey() = if (isDebug())"REQUEST_TIMEOUT_MILLIS_DEBUG" else "REQUEST_TIMEOUT_MILLIS"
+
+fun getSocketTimeoutMillisEnvKey() = if (isDebug())"SOCKET_TIMEOUT_MILLIS_DEBUG" else "SOCKET_TIMEOUT_MILLIS"
+
 loadEnvironment()
 
 buildkonfig {
 
     println("💡 BuildKonfig setup...")
-    val citybikEsBaseUrl = getEnvVar("CITYBIK_ES_BASE_URL")
-    val connectTimeoutMillis = getEnvVar("CONNECT_TIMEOUT_MILLIS")
-    val requestTimeoutMillis = getEnvVar("REQUEST_TIMEOUT_MILLIS")
-    val socketTimeoutMillis = getEnvVar("SOCKET_TIMEOUT_MILLIS")
-
-    println("ℹ️ Citybik.es Base Url")
-    println("   ↳ found CITYBIK_ES_BASE_URL: $citybikEsBaseUrl")
-    println("ℹ️ Network Timeout Configuration")
-    println("   ↳ found CONNECT_TIMEOUT_MILLIS: $connectTimeoutMillis")
-    println("   ↳ found REQUEST_TIMEOUT_MILLIS: $requestTimeoutMillis")
-    println("   ↳ found SOCKET_TIMEOUT_MILLIS: $socketTimeoutMillis")
+    val citybikEsBaseUrl = getEnvVar(key = "CITYBIK_ES_BASE_URL")
+    val connectTimeoutMillis = getEnvVar(key = getConnectTimeoutMillisEnvKey())
+    val requestTimeoutMillis = getEnvVar(key = getRequestTimeoutMillisEnvKey())
+    val socketTimeoutMillis = getEnvVar(key = getSocketTimeoutMillisEnvKey())
 
     packageName = "city.ludos.findmybikes"
 
     defaultConfigs {
-        buildConfigField(type = BOOLEAN, name = "DEBUG", value = (!isBundleRelease()).toString())
+        buildConfigField(type = BOOLEAN, name = "DEBUG", value = isDebug().toString())
+        println("ℹ️ Citybik.es Base Url")
         buildConfigField(type = STRING, name = "CITYBIK_ES_BASE_URL", value = citybikEsBaseUrl.orEmpty())
+        println("   ↳ set CITYBIK_ES_BASE_URL as $citybikEsBaseUrl")
+        println("ℹ️ Network Timeout Configuration")
         buildConfigField(type = LONG, name = "CONNECT_TIMEOUT_MILLIS", value = connectTimeoutMillis)
+        println("   ↳ set CONNECT_TIMEOUT_MILLIS as $connectTimeoutMillis")
         buildConfigField(type = LONG, name = "REQUEST_TIMEOUT_MILLIS", value = requestTimeoutMillis)
+        println("   ↳ set REQUEST_TIMEOUT_MILLIS as $requestTimeoutMillis")
         buildConfigField(type = LONG, name = "SOCKET_TIMEOUT_MILLIS", value = socketTimeoutMillis)
+        println("   ↳ set SOCKET_TIMEOUT_MILLIS as $socketTimeoutMillis")
     }
 
     println("✅ BuildKonfig configured successfully 🎉")
@@ -202,9 +223,9 @@ fun loadEnvironment() {
     val whitelist =
         setOf(
             "CITYBIK_ES_BASE_URL",
-            "CONNECT_TIMEOUT_MILLIS",
-            "REQUEST_TIMEOUT_MILLIS",
-            "SOCKET_TIMEOUT_MILLIS",
+            getConnectTimeoutMillisEnvKey(),
+            getRequestTimeoutMillisEnvKey(),
+            getSocketTimeoutMillisEnvKey(),
             "ANDROID_KEYSTORE_DECRYPTION_SECRET_KEY",
             "ANDROID_KEYSTORE_DECRYPTION_INITIAL_VECTOR",
             "ANDROID_UPLOAD_KEY_ALIAS",

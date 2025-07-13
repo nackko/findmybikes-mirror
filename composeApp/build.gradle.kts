@@ -8,7 +8,7 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.BOOLEAN
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.LONG
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
-import com.github.triplet.gradle.androidpublisher.ReleaseStatus.DRAFT
+import com.github.triplet.gradle.androidpublisher.ReleaseStatus.COMPLETED
 import org.jetbrains.compose.ExperimentalComposeLibrary
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
@@ -438,7 +438,7 @@ play {
     releaseName.set(getEnvVar("VERSION_NAME") ?: "0.0.0")
     artifactDir.set(file("build/outputs/bundle-final/release"))
     defaultToAppBundles.set(true)
-    releaseStatus.set(DRAFT)
+    releaseStatus.set(COMPLETED)
 }
 
 tasks.register<Copy>("copyFinalBundle") {

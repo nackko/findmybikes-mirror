@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <!-- Displayed in the interface on top of the vehicle list -->
+  <string name="availability_count_header">#vélos</string>
+  <!-- Displayed in the ui on the opening screen -->
+  <string name="main_topbar_title">#vélocalisebixi</string>
+  <!-- displayed in the ui when an error is of unknown origin -->
+  <string name="unknown_error">Erreur indéterminée</string>
+  <!-- Used in lists when a walk icon is displayed as header -->
+  <string name="walk_duration_header_content_description">temps de marche</string>
+</resources>

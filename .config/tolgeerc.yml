@@ -1,0 +1,22 @@
+{
+  "$schema": "https://tolgee.io/cli-schema.json",
+  "apiUrl": "https://tolgee.ludos.city",
+  "projectId": 4,
+  "format": "ANDROID_XML",
+  "push": {
+    "files": [
+      {
+        "path": "./composeApp/src/commonMain/composeResources/values/strings.xml",
+        "language": "fr-CA"
+      },
+      {
+        "path": "./composeApp/src/commonMain/composeResources/values-en-rCA/strings.xml",
+        "language": "en-CA"
+      }
+    ],
+    "forceMode": "KEEP",
+  },
+  "pull": {
+    "path": "./composeApp/src/commonMain/composeResources",
+  }
+}

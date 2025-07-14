@@ -10,6 +10,7 @@ package city.ludos.findmybikes.feature.vehiclelist.view
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.feature.vehiclelist.ui.VehicleListView
 import city.ludos.findmybikes.navigation.Destination.VehicleList
 
 @KoverExclude

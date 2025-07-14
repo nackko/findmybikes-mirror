@@ -31,6 +31,7 @@ object Size {
 
     @KoverExclude
     object Large {
+        val Xs = 56.dp
         val S = 64.dp
         val M = 88.dp
         val L = 120.dp

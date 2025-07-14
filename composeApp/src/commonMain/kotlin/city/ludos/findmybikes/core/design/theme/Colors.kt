@@ -109,4 +109,11 @@ object Colors {
     val surfaceContainerDark = surfaceDark
     val surfaceContainerHighDark = surfaceDark
     val surfaceContainerHighestDark = surfaceDark
+
+    // list backgrounds
+    val selectedRowBackgroundGreen = Color(0xFF81C784)
+    val selectedRowBackgroundYellow = Color(0xFFFFF176)
+    val selectedRowBackgroundRed = Color(0xFFE57373)
+    val unselectedRowBackgroundYellow = Color(0xFFFFFDE7)
+    val unselectedRowBackgroundRed = Color(0xFFFFEBEE)
 }

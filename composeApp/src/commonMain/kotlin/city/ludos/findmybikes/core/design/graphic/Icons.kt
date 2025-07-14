@@ -9,10 +9,10 @@ package city.ludos.findmybikes.core.design.graphic
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import findmybikes.composeapp.generated.resources.Res
-import findmybikes.composeapp.generated.resources.icon_directions
+import findmybikes.composeapp.generated.resources.icon_walk
 
 @KoverExclude
 object Icons {
     @KoverExclude
-    val directions = Res.drawable.icon_directions
+    val walk = Res.drawable.icon_walk
 }

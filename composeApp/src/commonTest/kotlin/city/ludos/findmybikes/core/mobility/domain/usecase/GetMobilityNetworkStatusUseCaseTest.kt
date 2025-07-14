@@ -9,7 +9,7 @@ package city.ludos.findmybikes.core.mobility.domain.usecase
 
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetwork
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
-import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetwork
+import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,7 +20,7 @@ class GetMobilityNetworkStatusUseCaseTest {
     @Test
     fun `invoke returns success when repository returns success`() =
         runTest {
-            val expected = dummyMobilityNetwork()
+            val expected = dummyMobilityNetworkSingleStation()
             val repo =
                 object : MobilityRepositoryInterface {
                     override suspend fun getMontreal(): Result<MobilityNetwork> = Result.success(expected)

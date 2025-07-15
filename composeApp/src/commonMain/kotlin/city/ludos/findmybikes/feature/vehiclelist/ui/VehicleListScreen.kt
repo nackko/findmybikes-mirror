@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment.Companion.Center
@@ -42,6 +43,12 @@ import city.ludos.findmybikes.feature.vehiclelist.domain.usecase.Surface
 import city.ludos.findmybikes.feature.vehiclelist.ui.component.StationId
 import city.ludos.findmybikes.feature.vehiclelist.ui.component.StationList
 import city.ludos.findmybikes.feature.vehiclelist.view.VehicleListViewModel
+import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
+import com.mohamedrejeb.calf.permissions.Permission.FineLocation
+import com.mohamedrejeb.calf.permissions.PermissionState
+import com.mohamedrejeb.calf.permissions.isGranted
+import com.mohamedrejeb.calf.permissions.isNotGranted
+import com.mohamedrejeb.calf.permissions.rememberPermissionState
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.main_topbar_title
 import findmybikes.composeapp.generated.resources.unknown_error
@@ -49,6 +56,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.mp.KoinPlatform.getKoin
 
+@OptIn(ExperimentalPermissionsApi::class)
 @KoverExclude
 @Composable
 internal fun VehicleListView(modifier: Modifier = Modifier) {
@@ -74,6 +82,7 @@ internal fun VehicleListView(modifier: Modifier = Modifier) {
             onRowClick = viewModel::onRowClick,
             getRowStyling = viewModel::getRowStyling,
             onPullToRefresh = viewModel::onPullToRefresh,
+            permissionState = rememberPermissionState(permission = FineLocation),
             modifier =
                 modifier
                     .fillMaxSize(),
@@ -81,7 +90,7 @@ internal fun VehicleListView(modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
 fun VehicleListScreen(
     isProgressIndicatorVisible: Boolean,
@@ -99,10 +108,20 @@ fun VehicleListScreen(
         OnSurface,
         InverseOnSurface,
     ) -> RowStyling,
+    permissionState: PermissionState,
     onPullToRefresh: () -> Unit,
     onRowClick: (StationId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    LaunchedEffect(permissionState.status) {
+        if (permissionState.status.isNotGranted) {
+            permissionState.launchPermissionRequest()
+        }
+        if (permissionState.status.isGranted) {
+            onPullToRefresh()
+        }
+    }
+
     Scaffold(
         modifier =
             modifier
@@ -173,6 +192,7 @@ fun VehicleListScreen(
     }
 }
 
+@OptIn(ExperimentalPermissionsApi::class)
 @KoverExclude
 @Preview
 @Composable
@@ -188,6 +208,7 @@ private fun VehicleListScreenPreview() {
             isRefreshing = false,
             onPullToRefresh = {},
             isSystemInDarkTheme = false,
+            permissionState = rememberPermissionState(FineLocation),
             getRowStyling = { _, _, _, _, _, _ ->
                 RowStyling(
                     backgroundColor = Colors.selectedRowBackgroundRed,

@@ -479,7 +479,7 @@ tasks.register<Copy>("copyFinalBundle") {
     into(layout.buildDirectory.dir("outputs/bundle-final/release"))
 
     rename { _ ->
-        val newName = "tempo-v$versionName-$versionCode.aab"
+        val newName = "#findmybikes-v$versionName-$versionCode.aab"
 
         println("📦 Final name is $newName")
         newName

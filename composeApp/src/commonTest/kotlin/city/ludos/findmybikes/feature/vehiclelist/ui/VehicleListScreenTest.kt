@@ -14,22 +14,23 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.test.swipeDown
-import city.ludos.findmybikes.fake.feature.vehiclelist.ui.deniedPermState
 import city.ludos.findmybikes.fake.feature.vehiclelist.ui.dummyStationList
-import city.ludos.findmybikes.fake.feature.vehiclelist.ui.grantedPermState
 import city.ludos.findmybikes.fake.feature.vehiclelist.ui.rowStylingLambda
 import city.ludos.findmybikes.feature.vehiclelist.ui.component.StationId
+import city.ludos.findmybikes.feature.vehiclelist.view.VehicleListUiEvent
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
-import com.mohamedrejeb.calf.permissions.Permission.FineLocation
-import com.mohamedrejeb.calf.permissions.rememberPermissionState
+import com.mohamedrejeb.calf.permissions.PermissionStatus
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class, ExperimentalPermissionsApi::class)
 class VehicleListScreenTest {
-    private val dummyOnRowClick: (StationId) -> Unit = { }
-    private val dummyOnPullToRefresh: () -> Unit = { }
+    private var didRequestPermission = false
+    private var didRefresh = false
+    private var clickedStationId: StationId? = null
 
     @Test
     fun `loading state shows only progress indicator`() =
@@ -40,13 +41,21 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = false,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = null,
                     stationList = emptyList(),
                     selectedStationId = "",
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = dummyOnPullToRefresh,
-                    onRowClick = dummyOnRowClick,
-                    permissionState = rememberPermissionState(FineLocation),
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
@@ -66,13 +75,21 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = true,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = "Oops, something went wrong",
                     stationList = emptyList(),
                     selectedStationId = "",
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = dummyOnPullToRefresh,
-                    onRowClick = dummyOnRowClick,
-                    permissionState = rememberPermissionState(FineLocation),
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
@@ -92,13 +109,21 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = true,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = null,
                     stationList = emptyList(),
                     selectedStationId = "",
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = dummyOnPullToRefresh,
-                    onRowClick = dummyOnRowClick,
-                    permissionState = rememberPermissionState(FineLocation),
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
@@ -116,13 +141,21 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = false,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = null,
                     stationList = emptyList(),
                     selectedStationId = "",
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = dummyOnPullToRefresh,
-                    onRowClick = dummyOnRowClick,
-                    permissionState = rememberPermissionState(FineLocation),
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
@@ -142,13 +175,21 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = false,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = null,
                     stationList = dummyStationList(),
                     selectedStationId = "id1",
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = dummyOnPullToRefresh,
-                    onRowClick = dummyOnRowClick,
-                    permissionState = rememberPermissionState(FineLocation),
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
@@ -168,13 +209,21 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = false,
                     isRefreshing = true,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = null,
                     stationList = dummyStationList(),
                     selectedStationId = "id2",
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = dummyOnPullToRefresh,
-                    onRowClick = dummyOnRowClick,
-                    permissionState = rememberPermissionState(FineLocation),
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
@@ -194,13 +243,21 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = false,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = null,
                     stationList = emptyList(),
                     selectedStationId = "",
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = dummyOnPullToRefresh,
-                    onRowClick = dummyOnRowClick,
-                    permissionState = rememberPermissionState(FineLocation),
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
@@ -217,13 +274,21 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = true,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = "Error message",
                     stationList = dummyStationList(),
                     selectedStationId = "id1",
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = dummyOnPullToRefresh,
-                    onRowClick = dummyOnRowClick,
-                    permissionState = rememberPermissionState(FineLocation),
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
@@ -241,13 +306,21 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = true,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = "Error message",
                     stationList = dummyStationList(),
                     selectedStationId = "id1",
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = dummyOnPullToRefresh,
-                    onRowClick = dummyOnRowClick,
-                    permissionState = rememberPermissionState(FineLocation),
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
@@ -256,14 +329,10 @@ class VehicleListScreenTest {
             onNodeWithTag(STATION_LIST_TAG).assertDoesNotExist()
         }
 
-    private var didRequestPermission = false
-    private var didRefresh = false
-    private var clickedStationId: StationId? = null
-
     @Test
-    fun `when permission not granted triggers request`() =
+    fun `when permission not granted triggers onPermissionNotGranted`() =
         runComposeUiTest {
-            didRequestPermission = false
+            var onPermissionNotGrantedCalled = false
 
             setContent {
                 VehicleListScreen(
@@ -271,25 +340,33 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = false,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = null,
                     stationList = emptyList(),
                     selectedStationId = "",
                     getRowStyling = rowStylingLambda,
+                    permissionStatus = PermissionStatus.Denied(shouldShowRationale = false),
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = { onPermissionNotGrantedCalled = true },
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
                     onPullToRefresh = { },
                     onRowClick = { },
-                    permissionState = deniedPermState { didRequestPermission = true },
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
             // allow the LaunchedEffect to run
             waitForIdle()
-            assertTrue(didRequestPermission, "Expected launchPermissionRequest() to be called")
+            assertTrue(onPermissionNotGrantedCalled, "Expected onPermissionNotGranted() to be called")
         }
 
     @Test
-    fun `when permission granted triggers refresh`() =
+    fun `when permission granted triggers onPermissionGranted`() =
         runComposeUiTest {
-            didRefresh = false
+            var onPermissionGrantedCalled = false
 
             setContent {
                 VehicleListScreen(
@@ -297,24 +374,32 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = false,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = null,
                     stationList = emptyList(),
                     selectedStationId = "",
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = { didRefresh = true },
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = { onPermissionGrantedCalled = true },
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
                     onRowClick = { },
-                    permissionState = grantedPermState,
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
             waitForIdle()
-            assertTrue(didRefresh, "Expected onPullToRefresh() to be called when permission is granted")
+            assertTrue(onPermissionGrantedCalled, "Expected onPermissionGranted() to be called when permission is granted")
         }
 
     @Test
     fun `swipe down invokes pullToRefresh`() =
         runComposeUiTest {
-            didRefresh = false
+            var refreshCalled = false
 
             setContent {
                 VehicleListScreen(
@@ -322,20 +407,37 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = false,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = null,
                     stationList = dummyStationList(),
                     selectedStationId = "id1",
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = { didRefresh = true },
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = { refreshCalled = true },
                     onRowClick = { },
-                    permissionState = grantedPermState,
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
-            onNodeWithTag(STATION_LIST_TAG)
-                .performTouchInput { swipeDown() }
+            waitForIdle()
 
-            assertTrue(didRefresh, "Expected swipe-down gesture to invoke onPullToRefresh()")
+            onNodeWithTag(STATION_LIST_TAG)
+                .assertIsDisplayed()
+                .performTouchInput {
+                    swipeDown(
+                        startY = top,
+                        endY = bottom,
+                    )
+                }
+
+            waitForIdle()
+            assertTrue(refreshCalled, "Expected swipe-down gesture to invoke onPullToRefresh()")
         }
 
     @Test
@@ -349,13 +451,21 @@ class VehicleListScreenTest {
                     isErrorMessageVisible = false,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
                     errorMessage = null,
                     stationList = dummyStationList(),
                     selectedStationId = "",
                     getRowStyling = rowStylingLambda,
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
                     onPullToRefresh = { },
                     onRowClick = { clickedStationId = it },
-                    permissionState = grantedPermState,
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
                 )
             }
 
@@ -364,5 +474,170 @@ class VehicleListScreenTest {
                 .performClick()
 
             assertEquals("id2", clickedStationId, "Expected onRowClick to be called with the station's id")
+        }
+
+    @Test
+    fun `permission denied status triggers onPermissionNotGranted due to condition order`() =
+        runComposeUiTest {
+            var onPermissionNotGrantedCalled = false
+
+            setContent {
+                VehicleListScreen(
+                    isProgressIndicatorVisible = false,
+                    isErrorMessageVisible = false,
+                    isRefreshing = false,
+                    isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
+                    errorMessage = null,
+                    stationList = emptyList(),
+                    selectedStationId = "",
+                    getRowStyling = rowStylingLambda,
+                    permissionStatus = PermissionStatus.Denied(shouldShowRationale = true),
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = { onPermissionNotGrantedCalled = true },
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
+                )
+            }
+
+            waitForIdle()
+            assertTrue(onPermissionNotGrantedCalled, "Expected onPermissionNotGranted() to be called due to condition order")
+        }
+
+    @Test
+    fun `UI event flow with LaunchLocationPermissionRequest calls launchLocationPermissionRequest`() =
+        runComposeUiTest {
+            var launchLocationPermissionRequestCalled = false
+
+            setContent {
+                VehicleListScreen(
+                    isProgressIndicatorVisible = false,
+                    isErrorMessageVisible = false,
+                    isRefreshing = false,
+                    isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
+                    errorMessage = null,
+                    stationList = emptyList(),
+                    selectedStationId = "",
+                    getRowStyling = rowStylingLambda,
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = flowOf(VehicleListUiEvent.LaunchLocationPermissionRequest),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = { launchLocationPermissionRequestCalled = true },
+                    openAppSettings = {},
+                )
+            }
+
+            waitForIdle()
+            assertTrue(launchLocationPermissionRequestCalled, "Expected launchLocationPermissionRequest() to be called")
+        }
+
+    @Test
+    fun `UI event flow with OpenAppSettings calls openAppSettings`() =
+        runComposeUiTest {
+            var openAppSettingsCalled = false
+
+            setContent {
+                VehicleListScreen(
+                    isProgressIndicatorVisible = false,
+                    isErrorMessageVisible = false,
+                    isRefreshing = false,
+                    isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = false,
+                    errorMessage = null,
+                    stationList = emptyList(),
+                    selectedStationId = "",
+                    getRowStyling = rowStylingLambda,
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = flowOf(VehicleListUiEvent.OpenAppSettings),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = { openAppSettingsCalled = true },
+                )
+            }
+
+            waitForIdle()
+            assertTrue(openAppSettingsCalled, "Expected openAppSettings() to be called")
+        }
+
+    @Test
+    fun `naughty button state shows button with correct tag`() =
+        runComposeUiTest {
+            setContent {
+                VehicleListScreen(
+                    isProgressIndicatorVisible = false,
+                    isErrorMessageVisible = false,
+                    isRefreshing = false,
+                    isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = true,
+                    errorMessage = null,
+                    stationList = emptyList(),
+                    selectedStationId = "",
+                    getRowStyling = rowStylingLambda,
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = {},
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
+                )
+            }
+
+            onNodeWithTag(NAUGHTY_BUTTON_TAG).assertIsDisplayed()
+        }
+
+    @Test
+    fun `naughty button click calls onNaughtyButtonClick`() =
+        runComposeUiTest {
+            var naughtyButtonClickCalled = false
+
+            setContent {
+                VehicleListScreen(
+                    isProgressIndicatorVisible = false,
+                    isErrorMessageVisible = false,
+                    isRefreshing = false,
+                    isSystemInDarkTheme = false,
+                    isNaughtyButtonVisible = true,
+                    errorMessage = null,
+                    stationList = emptyList(),
+                    selectedStationId = "",
+                    getRowStyling = rowStylingLambda,
+                    permissionStatus = PermissionStatus.Granted,
+                    uiEventFlow = emptyFlow(),
+                    onPermissionGranted = {},
+                    onPermissionNotGranted = {},
+                    onPermissionDenied = {},
+                    onNaughtyButtonClick = { naughtyButtonClickCalled = true },
+                    onPullToRefresh = {},
+                    onRowClick = {},
+                    launchLocationPermissionRequest = {},
+                    openAppSettings = {},
+                )
+            }
+
+            onNodeWithTag(NAUGHTY_BUTTON_TAG)
+                .assertIsDisplayed()
+                .performClick()
+
+            assertTrue(naughtyButtonClickCalled, "Expected onNaughtyButtonClick() to be called")
         }
 }

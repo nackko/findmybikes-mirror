@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.framework.network
 
-import city.ludos.findmybikes.core.common.ResultException.BadRequest
+import city.ludos.findmybikes.core.common.HttpException.BadRequest
 import city.ludos.findmybikes.fake.framework.network.fakeNetworkModule
 import city.ludos.findmybikes.framework.network.HttpResponse.Error
 import city.ludos.findmybikes.framework.network.HttpResponse.NotFound
@@ -315,7 +315,7 @@ class HttpClientExtensionsTest : KoinTest {
             assertTrue(actual = result.isFailure, message = "Expected Result.failure, got $result")
 
             val exception = result.exceptionOrNull()
-            assertTrue(actual = exception is city.ludos.findmybikes.core.common.ResultException.NotFound)
+            assertTrue(actual = exception is city.ludos.findmybikes.core.common.HttpException.NotFound)
             assertEquals(
                 expected = "resource not found",
                 actual = exception.errorResponseBody,
@@ -493,7 +493,7 @@ class HttpClientExtensionsTest : KoinTest {
             val notFoundResponse = NotFound(error = "not found")
             val notFoundResult = notFoundResponse.toResult()
             assertTrue(actual = notFoundResult.isFailure)
-            val notFoundEx = notFoundResult.exceptionOrNull() as? city.ludos.findmybikes.core.common.ResultException.NotFound
+            val notFoundEx = notFoundResult.exceptionOrNull() as? city.ludos.findmybikes.core.common.HttpException.NotFound
             assertNotNull(actual = notFoundEx)
             assertEquals(expected = "not found", actual = notFoundEx.errorResponseBody)
 
@@ -501,7 +501,7 @@ class HttpClientExtensionsTest : KoinTest {
             val timeoutResponse = RequestTimeout(message = "timeout")
             val timeoutResult = timeoutResponse.toResult()
             assertTrue(actual = timeoutResult.isFailure)
-            val timeoutEx = timeoutResult.exceptionOrNull() as? city.ludos.findmybikes.core.common.ResultException.RequestTimeout
+            val timeoutEx = timeoutResult.exceptionOrNull() as? city.ludos.findmybikes.core.common.HttpException.RequestTimeout
             assertNotNull(actual = timeoutEx)
             assertEquals(expected = "timeout", actual = timeoutEx.message)
         }

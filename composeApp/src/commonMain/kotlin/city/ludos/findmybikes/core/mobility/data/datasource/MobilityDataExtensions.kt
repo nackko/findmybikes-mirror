@@ -7,12 +7,12 @@
 
 package city.ludos.findmybikes.core.mobility.data.datasource
 
+import city.ludos.findmybikes.core.common.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.LocationDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.StationDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.VehicleDto
-import city.ludos.findmybikes.core.mobility.domain.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.domain.entity.Location
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetwork
 import city.ludos.findmybikes.core.mobility.domain.entity.PaymentMethod

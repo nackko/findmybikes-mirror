@@ -2,8 +2,12 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <!-- Displayed in the interface on top of the vehicle list -->
   <string name="availability_count_header">#vélos</string>
+  <!-- Displayed in the ui next to the open settings button -->
+  <string name="location_permission_required">Permission de geolocation requise</string>
   <!-- Displayed in the ui on the opening screen -->
   <string name="main_topbar_title">#vélocalisebixi</string>
+  <!-- Label on the open settings button for location permission -->
+  <string name="open_settings">Aller aux paramètres</string>
   <!-- displayed in the ui when an error is of unknown origin -->
   <string name="unknown_error">Erreur indéterminée</string>
   <!-- Used in lists when a walk icon is displayed as header -->

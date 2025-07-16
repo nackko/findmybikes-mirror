@@ -7,27 +7,47 @@
 
 package city.ludos.findmybikes.core.common
 
-sealed class ResultException(
+import city.ludos.findmybikes.core.annotation.KoverExclude
+
+@KoverExclude
+sealed class HttpException(
     message: String? = null,
     cause: Throwable? = null,
 ) : Exception(message, cause) {
     data class NotFound(
         val errorResponseBody: String?,
-    ) : ResultException()
+    ) : HttpException()
 
     data class BadRequest(
         val errorResponseBody: String?,
-    ) : ResultException()
+    ) : HttpException()
 
     data class RequestTimeout(
         override val message: String?,
-    ) : ResultException(message)
+    ) : HttpException(message)
 
     data class InternalServerError(
         val errorResponseBody: String?,
-    ) : ResultException()
+    ) : HttpException()
 
     data class ServiceUnavailable(
         val errorResponseBody: String?,
-    ) : ResultException()
+    ) : HttpException()
+}
+
+@KoverExclude
+sealed class LocationUpdateException(
+    message: String? = null,
+) : Exception(message) {
+    data object PermissionDenied : LocationUpdateException()
+
+    data object PermissionDeniedForever : LocationUpdateException()
+
+    data class Error(
+        val errorMessage: String?,
+    ) : LocationUpdateException(message = errorMessage)
+
+    data object NoTracking : LocationUpdateException()
+
+    data object Waiting : LocationUpdateException()
 }

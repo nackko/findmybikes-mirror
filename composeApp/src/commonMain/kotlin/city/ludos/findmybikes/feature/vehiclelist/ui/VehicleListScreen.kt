@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -42,16 +43,22 @@ import city.ludos.findmybikes.feature.vehiclelist.domain.usecase.RowStyling
 import city.ludos.findmybikes.feature.vehiclelist.domain.usecase.Surface
 import city.ludos.findmybikes.feature.vehiclelist.ui.component.StationId
 import city.ludos.findmybikes.feature.vehiclelist.ui.component.StationList
+import city.ludos.findmybikes.feature.vehiclelist.view.VehicleListUiEvent
 import city.ludos.findmybikes.feature.vehiclelist.view.VehicleListViewModel
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
 import com.mohamedrejeb.calf.permissions.Permission.FineLocation
-import com.mohamedrejeb.calf.permissions.PermissionState
+import com.mohamedrejeb.calf.permissions.PermissionStatus
+import com.mohamedrejeb.calf.permissions.PermissionStatus.Granted
 import com.mohamedrejeb.calf.permissions.isGranted
 import com.mohamedrejeb.calf.permissions.isNotGranted
 import com.mohamedrejeb.calf.permissions.rememberPermissionState
 import findmybikes.composeapp.generated.resources.Res
+import findmybikes.composeapp.generated.resources.location_permission_required
 import findmybikes.composeapp.generated.resources.main_topbar_title
+import findmybikes.composeapp.generated.resources.open_settings
 import findmybikes.composeapp.generated.resources.unknown_error
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.mp.KoinPlatform.getKoin
@@ -65,10 +72,13 @@ internal fun VehicleListView(modifier: Modifier = Modifier) {
             VehicleListViewModel(
                 getMobilityNetworkStatusUseCase = getKoin().get(),
                 getRowStylingUseCase = getKoin().get(),
+                getLocationFlowUseCase = getKoin().get(),
             )
         }
 
     val uiState by viewModel.uiState.collectAsState()
+
+    val permissionState = rememberPermissionState(permission = FineLocation)
 
     with(uiState) {
         VehicleListScreen(
@@ -77,12 +87,20 @@ internal fun VehicleListView(modifier: Modifier = Modifier) {
             isErrorMessageVisible = isErrorMessageVisible,
             isRefreshing = isRefreshing,
             isSystemInDarkTheme = isSystemInDarkTheme(),
+            isNaughtyButtonVisible = isNaughtyButtonVisible,
             errorMessage = errorMessage,
             selectedStationId = selectedStationId.orEmpty(),
             onRowClick = viewModel::onRowClick,
             getRowStyling = viewModel::getRowStyling,
             onPullToRefresh = viewModel::onPullToRefresh,
-            permissionState = rememberPermissionState(permission = FineLocation),
+            onPermissionGranted = viewModel::onLocationPermissionGranted,
+            onPermissionNotGranted = viewModel::onLocationPermissionNotGranted,
+            onPermissionDenied = viewModel::onLocationPermissionDenied,
+            onNaughtyButtonClick = viewModel::onNaughtyButtonClick,
+            permissionStatus = permissionState.status,
+            uiEventFlow = viewModel.uiEventChannel,
+            launchLocationPermissionRequest = { permissionState.launchPermissionRequest() },
+            openAppSettings = { permissionState.openAppSettings() },
             modifier =
                 modifier
                     .fillMaxSize(),
@@ -92,11 +110,12 @@ internal fun VehicleListView(modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
-fun VehicleListScreen(
+internal fun VehicleListScreen(
     isProgressIndicatorVisible: Boolean,
     isErrorMessageVisible: Boolean,
     isSystemInDarkTheme: Boolean,
     isRefreshing: Boolean,
+    isNaughtyButtonVisible: Boolean,
     errorMessage: String?,
     stationList: List<StationUiModel>,
     selectedStationId: String,
@@ -108,17 +127,32 @@ fun VehicleListScreen(
         OnSurface,
         InverseOnSurface,
     ) -> RowStyling,
-    permissionState: PermissionState,
+    permissionStatus: PermissionStatus,
+    uiEventFlow: Flow<VehicleListUiEvent>,
+    onPermissionGranted: () -> Unit,
+    onPermissionNotGranted: () -> Unit,
+    onPermissionDenied: () -> Unit,
+    onNaughtyButtonClick: () -> Unit,
     onPullToRefresh: () -> Unit,
     onRowClick: (StationId) -> Unit,
+    launchLocationPermissionRequest: () -> Unit,
+    openAppSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(permissionState.status) {
-        if (permissionState.status.isNotGranted) {
-            permissionState.launchPermissionRequest()
+    LaunchedEffect(permissionStatus) {
+        when {
+            permissionStatus.isNotGranted -> onPermissionNotGranted()
+            permissionStatus is PermissionStatus.Denied -> onPermissionDenied()
+            permissionStatus.isGranted -> onPermissionGranted()
         }
-        if (permissionState.status.isGranted) {
-            onPullToRefresh()
+    }
+
+    LaunchedEffect(uiEventFlow) {
+        uiEventFlow.collect { event ->
+            when (event) {
+                VehicleListUiEvent.LaunchLocationPermissionRequest -> launchLocationPermissionRequest()
+                VehicleListUiEvent.OpenAppSettings -> openAppSettings()
+            }
         }
     }
 
@@ -173,6 +207,22 @@ fun VehicleListScreen(
                                 Modifier
                                     .testTag(tag = ERROR_TAG),
                         )
+                    isNaughtyButtonVisible -> {
+                        Text(
+                            text = stringResource(resource = Res.string.location_permission_required),
+                        )
+                        OutlinedButton(
+                            onClick = onNaughtyButtonClick,
+                            content = {
+                                Text(
+                                    text = stringResource(resource = Res.string.open_settings),
+                                )
+                            },
+                            modifier =
+                                Modifier
+                                    .testTag(tag = NAUGHTY_BUTTON_TAG),
+                        )
+                    }
                     else ->
                         StationList(
                             stationList = stationList,
@@ -206,9 +256,17 @@ private fun VehicleListScreenPreview() {
             selectedStationId = "id1",
             onRowClick = {},
             isRefreshing = false,
+            isNaughtyButtonVisible = false,
             onPullToRefresh = {},
             isSystemInDarkTheme = false,
-            permissionState = rememberPermissionState(FineLocation),
+            onPermissionGranted = {},
+            onPermissionNotGranted = {},
+            onPermissionDenied = {},
+            onNaughtyButtonClick = {},
+            launchLocationPermissionRequest = {},
+            openAppSettings = {},
+            permissionStatus = Granted,
+            uiEventFlow = flowOf(VehicleListUiEvent.LaunchLocationPermissionRequest),
             getRowStyling = { _, _, _, _, _, _ ->
                 RowStyling(
                     backgroundColor = Colors.selectedRowBackgroundRed,
@@ -227,3 +285,4 @@ internal const val ERROR_TAG = "VehicleListScreen:Error"
 internal const val SCAFFOLD_TAG = "VehicleListScreen:Scaffold"
 internal const val TOP_APP_BAR_TAG = "VehicleListScreen:TopAppBar"
 internal const val STATION_LIST_TAG = "VehicleListScreen:StationList"
+internal const val NAUGHTY_BUTTON_TAG = "VehicleListScreen:NaughtyButton"

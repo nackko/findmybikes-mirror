@@ -11,9 +11,9 @@ import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkS
 import city.ludos.findmybikes.core.mobility.data.datasource.toDomain
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetwork
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkStatusResponseDto
-import city.ludos.findmybikes.fake.mobility.data.datasource.FakeFailureDataSource
-import city.ludos.findmybikes.fake.mobility.data.datasource.FakeSuccessDataSource
-import city.ludos.findmybikes.fake.mobility.data.datasource.FakeThrowingDataSource
+import city.ludos.findmybikes.fake.mobility.data.datasource.FakeFailureMobilityDataSource
+import city.ludos.findmybikes.fake.mobility.data.datasource.FakeSuccessMobilityDataSource
+import city.ludos.findmybikes.fake.mobility.data.datasource.FakeThrowingMobilityDataSource
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,7 +26,7 @@ class MobilityRepositoryTest {
         runTest {
             val dto = dummyMobilityNetworkStatusResponseDto()
             val expected = dto.toDomain()
-            val repo = MobilityRepository(FakeSuccessDataSource(dto))
+            val repo = MobilityRepository(FakeSuccessMobilityDataSource(dto))
 
             val result = repo.getMontreal()
 
@@ -38,7 +38,7 @@ class MobilityRepositoryTest {
     fun `getMontreal propagates dataSource failure`() =
         runTest {
             val error = RuntimeException("network down")
-            val repo = MobilityRepository(FakeFailureDataSource(error))
+            val repo = MobilityRepository(FakeFailureMobilityDataSource(error))
 
             val result = repo.getMontreal()
 
@@ -50,7 +50,7 @@ class MobilityRepositoryTest {
     fun `getMontreal wraps thrown exception as failure`() =
         runTest {
             val error = IllegalStateException("boom!")
-            val repo = MobilityRepository(FakeThrowingDataSource(error))
+            val repo = MobilityRepository(FakeThrowingMobilityDataSource(error))
 
             val result = repo.getMontreal()
 
@@ -65,7 +65,7 @@ class MobilityRepositoryTest {
             val badMapper: (MobilityNetworkStatusResponseDto) -> MobilityNetwork = {
                 throw IllegalArgumentException("bad mapping")
             }
-            val repo = MobilityRepository(FakeSuccessDataSource(dto), mapper = badMapper)
+            val repo = MobilityRepository(FakeSuccessMobilityDataSource(dto), mapper = badMapper)
 
             val result = repo.getMontreal()
 

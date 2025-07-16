@@ -36,7 +36,7 @@ kotlin {
     sourceSets {
         androidMain {
             dependencies {
-                // Add Android-specific dependencies here
+                implementation(libs.compass.geolocation.mobile)
             }
         }
         getByName("androidHostTest") {
@@ -78,9 +78,16 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // put your Multiplatform dependencies here
+            implementation(libs.compass.geolocation)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+        }
+        iosMain.dependencies {
+            implementation(libs.compass.geolocation.mobile)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.compass.geolocation.browser)
         }
     }
 }

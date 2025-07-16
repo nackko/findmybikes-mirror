@@ -2,10 +2,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city Inc.
  *
- * Created on July 09, 2025 by nackko.
+ * Created on July 15, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.core.mobility.domain.entity
+package city.ludos.findmybikes.core.common.entity
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 

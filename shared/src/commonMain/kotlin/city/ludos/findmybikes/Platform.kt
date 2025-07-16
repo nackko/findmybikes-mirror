@@ -7,8 +7,12 @@
 
 package city.ludos.findmybikes
 
+import dev.jordond.compass.geolocation.Geolocator
+
 interface Platform {
     val name: String
 }
 
 expect fun getPlatform(): Platform
+
+expect fun createCompassGeolocator(): Geolocator

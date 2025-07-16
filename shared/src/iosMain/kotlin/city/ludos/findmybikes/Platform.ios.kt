@@ -7,6 +7,8 @@
 
 package city.ludos.findmybikes
 
+import dev.jordond.compass.geolocation.Geolocator
+import dev.jordond.compass.geolocation.mobile
 import platform.UIKit.UIDevice
 
 class IOSPlatform : Platform {
@@ -14,3 +16,5 @@ class IOSPlatform : Platform {
 }
 
 actual fun getPlatform(): Platform = IOSPlatform()
+
+actual fun createCompassGeolocator() = Geolocator.mobile()

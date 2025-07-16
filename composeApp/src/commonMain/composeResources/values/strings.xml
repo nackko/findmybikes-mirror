@@ -2,8 +2,12 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <!-- Displayed in the interface on top of the vehicle list -->
   <string name="availability_count_header">#bikes</string>
+  <!-- Displayed in the ui next to the open settings button -->
+  <string name="location_permission_required">Location permission required</string>
   <!-- Displayed in the ui on the opening screen -->
   <string name="main_topbar_title">#findmybixibikes</string>
+  <!-- Label on the open settings button for location permission -->
+  <string name="open_settings">Open settings</string>
   <!-- displayed in the ui when an error is of unknown origin -->
   <string name="unknown_error">Unknown error</string>
   <!-- Used in lists when a walk icon is displayed as header -->

@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.framework.network
 
-import city.ludos.findmybikes.core.common.ResultException
+import city.ludos.findmybikes.core.common.HttpException
 import city.ludos.findmybikes.framework.network.HttpResponse.BadRequest
 import city.ludos.findmybikes.framework.network.HttpResponse.Error
 import city.ludos.findmybikes.framework.network.HttpResponse.InternalServerError
@@ -52,9 +52,9 @@ fun <T> HttpResponse<T>.toResult(): Result<T> =
     when (this) {
         is Success -> success(value = value)
         is Error -> failure(Exception(error ?: "Unknown error"))
-        is NotFound -> failure(ResultException.NotFound(errorResponseBody = error))
-        is BadRequest -> failure(ResultException.BadRequest(errorResponseBody = error))
-        is InternalServerError -> failure(ResultException.InternalServerError(errorResponseBody = error))
-        is ServiceUnavailable -> failure(ResultException.ServiceUnavailable(errorResponseBody = error))
-        is RequestTimeout -> failure(ResultException.RequestTimeout(message = message))
+        is NotFound -> failure(HttpException.NotFound(errorResponseBody = error))
+        is BadRequest -> failure(HttpException.BadRequest(errorResponseBody = error))
+        is InternalServerError -> failure(HttpException.InternalServerError(errorResponseBody = error))
+        is ServiceUnavailable -> failure(HttpException.ServiceUnavailable(errorResponseBody = error))
+        is RequestTimeout -> failure(HttpException.RequestTimeout(message = message))
     }

@@ -114,6 +114,7 @@ kotlin {
             implementation(compose.preview)
             implementation(libs.androidx.activity.compose)
             implementation(libs.ktor.client.android)
+            implementation(libs.compass.geolocation.mobile)
         }
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -125,6 +126,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.calf.permissions)
+            implementation(libs.compass.geolocation)
             implementation(libs.kermit)
             implementation(libs.koin.compose)
             implementation(libs.koin.core)
@@ -144,6 +146,7 @@ kotlin {
             implementation(libs.koin.test)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
+            implementation(libs.turbine)
         }
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)

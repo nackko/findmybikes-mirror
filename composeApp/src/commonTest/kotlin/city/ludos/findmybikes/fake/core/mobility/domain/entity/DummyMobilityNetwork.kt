@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.fake.core.mobility.domain.entity
 
-import city.ludos.findmybikes.core.mobility.domain.entity.Coordinates
+import city.ludos.findmybikes.core.common.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.domain.entity.Location
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetwork
 import city.ludos.findmybikes.core.mobility.domain.entity.PaymentMethod

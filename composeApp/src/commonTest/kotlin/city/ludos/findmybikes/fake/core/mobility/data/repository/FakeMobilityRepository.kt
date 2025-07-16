@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city Inc.
  *
- * Created on July 11, 2025 by nackko.
+ * Created on July 15, 2025 by nackko.
  */
 
 package city.ludos.findmybikes.fake.core.mobility.data.repository
@@ -14,4 +14,10 @@ internal class FakeFailureMobilityRepository(
     private val exception: Throwable,
 ) : MobilityRepositoryInterface {
     override suspend fun getMontreal(): Result<MobilityNetwork> = Result.failure(exception)
+}
+
+internal class FakeSuccessMobilityRepository(
+    private val network: MobilityNetwork,
+) : MobilityRepositoryInterface {
+    override suspend fun getMontreal(): Result<MobilityNetwork> = Result.success(network)
 }

@@ -7,8 +7,14 @@
 
 package city.ludos.findmybikes
 
+import dev.jordond.compass.geolocation.Geolocator
+import dev.jordond.compass.geolocation.browser
+import dev.jordond.compass.geolocation.browser.browser
+
 class WasmPlatform : Platform {
     override val name: String = "Web with Kotlin/Wasm"
 }
 
 actual fun getPlatform(): Platform = WasmPlatform()
+
+actual fun createCompassGeolocator() = Geolocator.browser()

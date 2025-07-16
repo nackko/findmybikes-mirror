@@ -24,7 +24,7 @@ internal class FakeEmptyLocationRepository : LocationRepositoryInterface {
  * Fake LocationRepository that returns a successful coordinate result
  */
 internal class FakeSuccessLocationRepository(
-    private val coordinates: Coordinates,
+    private val coordinates: Coordinates = Coordinates(latitude = 45.53543, longitude = -73.5822),
 ) : LocationRepositoryInterface {
     override fun getLocationFlow(): Flow<Result<Coordinates>> = flowOf(Result.success(coordinates))
 }

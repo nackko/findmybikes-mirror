@@ -25,7 +25,7 @@ internal fun dummyMobilityNetworkSingleStation() =
         name = "TestNet",
         location =
             Location(
-                coordinates = Coordinates(latitude = 1.0, longitude = 2.0),
+                coordinates = Coordinates(latitude = 45.53543, longitude = -73.58220),
                 city = "TestVille",
                 country = "TestLand",
             ),
@@ -35,7 +35,7 @@ internal fun dummyMobilityNetworkSingleStation() =
                 Station(
                     id = "st-1",
                     name = "Station One",
-                    coordinates = Coordinates(3.0, 4.0),
+                    coordinates = Coordinates(latitude = 45.53800, longitude = -73.57900),
                     availability =
                         StationAvailability(
                             freeBikeCount = 5,
@@ -54,7 +54,7 @@ internal fun dummyMobilityNetworkSingleStation() =
             listOf(
                 Vehicle(
                     id = "veh-1",
-                    coordinates = Coordinates(5.0, 6.0),
+                    coordinates = Coordinates(latitude = 45.53200, longitude = -73.58500),
                     type = VehicleType.Bike,
                     isOnline = true,
                     lastUpdated = Instant.fromEpochMilliseconds(0),

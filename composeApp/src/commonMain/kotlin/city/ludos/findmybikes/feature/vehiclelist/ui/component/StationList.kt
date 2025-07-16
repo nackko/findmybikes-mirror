@@ -235,11 +235,13 @@ private fun StationListPreview() {
                         name = "name",
                         id = "TODO()",
                         vehicleCount = 2,
+                        walkDurationMinutes = "~3min",
                     ),
                     StationUiModel(
                         name = "name longer nameeee so much longer",
                         id = "id2",
                         vehicleCount = 15,
+                        walkDurationMinutes = "~10min",
                     ),
                 ),
             onRowClick = {},

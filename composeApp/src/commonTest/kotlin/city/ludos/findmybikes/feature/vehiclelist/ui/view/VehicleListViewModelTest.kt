@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color.Companion.Gray
 import androidx.compose.ui.graphics.Color.Companion.White
 import app.cash.turbine.test
 import city.ludos.findmybikes.core.common.LocationUpdateException
+import city.ludos.findmybikes.core.common.LocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.common.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusUseCase
@@ -76,10 +77,11 @@ class VehicleListViewModelTest {
             val network = dummyMobilityNetworkSingleStation()
             val repo = FakeSuccessMobilityRepository(network)
             val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
+            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = VehicleListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            vm.onLocationPermissionGranted()
 
             // Act: run the queued init coroutine
             advanceUntilIdle()
@@ -88,7 +90,7 @@ class VehicleListViewModelTest {
             val expectedStationList =
                 listOf(
                     StationUiModel(
-                        walkDurationMinutes = "soon",
+                        walkDurationMinutes = "~6min",
                         name = "Station One",
                         id = "st-1",
                         vehicleCount = 5,
@@ -121,10 +123,11 @@ class VehicleListViewModelTest {
             val network = dummyMobilityNetworkMultipleStations()
             val repo = FakeSuccessMobilityRepository(network)
             val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
+            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = VehicleListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            vm.onLocationPermissionGranted()
 
             // Act: run the queued init coroutine
             advanceUntilIdle()
@@ -133,22 +136,22 @@ class VehicleListViewModelTest {
             val expectedStationList =
                 listOf(
                     StationUiModel(
-                        walkDurationMinutes = "soon",
-                        name = "Station One",
-                        id = "st-1",
-                        vehicleCount = 5,
+                        walkDurationMinutes = "> 1h",
+                        name = "Station Three",
+                        id = "st-3",
+                        vehicleCount = 0,
                     ),
                     StationUiModel(
-                        walkDurationMinutes = "soon",
+                        walkDurationMinutes = "> 1h",
                         name = "Station Two",
                         id = "st-2",
                         vehicleCount = 3,
                     ),
                     StationUiModel(
-                        walkDurationMinutes = "soon",
-                        name = "Station Three",
-                        id = "st-3",
-                        vehicleCount = 0,
+                        walkDurationMinutes = "> 1h",
+                        name = "Station One",
+                        id = "st-1",
+                        vehicleCount = 5,
                     ),
                 )
 
@@ -159,7 +162,7 @@ class VehicleListViewModelTest {
                         isRefreshing = false,
                         isErrorMessageVisible = false,
                         errorMessage = null,
-                        selectedStationId = "st-1", // First station ID
+                        selectedStationId = "st-3", // First station ID
                         mobilityNetworkStationList = expectedStationList,
                     ),
                 actual = vm.uiState.value,
@@ -178,10 +181,11 @@ class VehicleListViewModelTest {
             val ex = IllegalStateException("Network error")
             val repo = FakeFailureMobilityRepository(ex)
             val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
+            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(exception = NoTracking))
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = VehicleListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            vm.onLocationPermissionGranted()
 
             // Act: run the queued init coroutine
             advanceUntilIdle()
@@ -212,28 +216,29 @@ class VehicleListViewModelTest {
             val network = dummyMobilityNetworkMultipleStations()
             val repo = FakeSuccessMobilityRepository(network)
             val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
+            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = VehicleListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            vm.onLocationPermissionGranted()
 
             // Wait for initial load
             advanceUntilIdle()
 
             // Verify initial state
-            assertEquals("st-1", vm.uiState.value.selectedStationId)
-
-            // Act: click on a different station
-            vm.onRowClick("st-3")
-
-            // Assert: selectedStationId should be updated
             assertEquals("st-3", vm.uiState.value.selectedStationId)
 
-            // Act: click on another station
+            // Act: click on a different station
             vm.onRowClick("st-2")
 
-            // Assert: selectedStationId should be updated again
+            // Assert: selectedStationId should be updated
             assertEquals("st-2", vm.uiState.value.selectedStationId)
+
+            // Act: click on another station
+            vm.onRowClick("st-1")
+
+            // Assert: selectedStationId should be updated again
+            assertEquals("st-1", vm.uiState.value.selectedStationId)
 
             Dispatchers.resetMain()
         }
@@ -247,17 +252,18 @@ class VehicleListViewModelTest {
             val network = dummyMobilityNetworkMultipleStations()
             val repo = FakeSuccessMobilityRepository(network)
             val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
+            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = VehicleListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            vm.onLocationPermissionGranted()
 
             // Wait for initial load
             advanceUntilIdle()
 
             // Verify initial state is not refreshing
             assertFalse(vm.uiState.value.isRefreshing)
-            assertEquals("st-1", vm.uiState.value.selectedStationId)
+            assertEquals("st-3", vm.uiState.value.selectedStationId)
 
             // Act: trigger pull to refresh
             vm.onPullToRefresh()
@@ -270,7 +276,7 @@ class VehicleListViewModelTest {
 
             // Assert: refreshing should be finished and selectedStationId preserved
             assertFalse(vm.uiState.value.isRefreshing)
-            assertEquals("st-1", vm.uiState.value.selectedStationId) // Should be preserved
+            assertEquals("st-3", vm.uiState.value.selectedStationId) // Should be preserved
 
             Dispatchers.resetMain()
         }
@@ -316,10 +322,12 @@ class VehicleListViewModelTest {
             val ex = RuntimeException("Refresh failed")
             val failureRepo = FakeFailureMobilityRepository(ex)
             val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(failureRepo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
+            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = VehicleListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            vm.onLocationPermissionGranted()
+            vm.onPullToRefresh()
 
             // Act: trigger pull to refresh
             vm.onPullToRefresh()
@@ -409,10 +417,11 @@ class VehicleListViewModelTest {
             val networkWithEmptyStations = dummyMobilityNetworkSingleStation().copy(stationList = emptyList())
             val repo = FakeSuccessMobilityRepository(networkWithEmptyStations)
             val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
+            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = VehicleListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            vm.onLocationPermissionGranted()
 
             // Act: run the queued init coroutine
             advanceUntilIdle()
@@ -634,7 +643,7 @@ class VehicleListViewModelTest {
             val network = dummyMobilityNetworkSingleStation()
             val repo = FakeSuccessMobilityRepository(network)
             val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(LocationUpdateException.NoTracking))
+            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(NoTracking))
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = VehicleListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
@@ -786,6 +795,7 @@ class VehicleListViewModelTest {
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = VehicleListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            vm.onLocationPermissionGranted()
 
             // Wait for initial load
             advanceUntilIdle()

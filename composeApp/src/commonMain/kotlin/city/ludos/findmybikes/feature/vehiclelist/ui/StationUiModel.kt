@@ -8,18 +8,28 @@
 package city.ludos.findmybikes.feature.vehiclelist.ui
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.common.entity.Coordinates
+import city.ludos.findmybikes.core.common.navigation.estimateTravelDuration
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
+import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType.Legs
+import city.ludos.findmybikes.feature.vehiclelist.view.toDisplayString
 
 @KoverExclude
 data class StationUiModel(
-    val walkDurationMinutes: String = "soon",
+    val walkDurationMinutes: String,
     val name: String,
     val id: String,
     val vehicleCount: Int,
 )
 
-fun Station.toUiModel(): StationUiModel =
+fun Station.toUiModel(userCoordinates: Coordinates): StationUiModel =
     StationUiModel(
+        walkDurationMinutes =
+            userCoordinates
+                .estimateTravelDuration(
+                    to = coordinates,
+                    by = Legs,
+                ).toDisplayString(),
         name = name,
         id = id,
         vehicleCount = availability.freeBikeCount,

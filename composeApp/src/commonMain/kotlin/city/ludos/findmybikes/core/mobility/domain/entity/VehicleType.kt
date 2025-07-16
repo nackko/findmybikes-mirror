@@ -7,16 +7,23 @@
 
 package city.ludos.findmybikes.core.mobility.domain.entity
 
-sealed class VehicleType {
-    object Bike : VehicleType()
+import city.ludos.findmybikes.core.common.entity.Speed
+import city.ludos.findmybikes.core.common.entity.Speed.Companion.fromKilometersPerHour
 
-    object Ebike : VehicleType()
+sealed class VehicleType(
+    val averageUrbanSpeed: Speed,
+) {
+    object Legs : VehicleType(averageUrbanSpeed = fromKilometersPerHour(kmh = 3.5))
 
-    object Scooter : VehicleType()
+    object Bike : VehicleType(averageUrbanSpeed = fromKilometersPerHour(kmh = 12.0))
+
+    object Ebike : VehicleType(averageUrbanSpeed = fromKilometersPerHour(kmh = 18.0))
+
+    object Scooter : VehicleType(averageUrbanSpeed = fromKilometersPerHour(kmh = 10.0))
 
     data class Unknown(
         val rawValue: String,
-    ) : VehicleType()
+    ) : VehicleType(averageUrbanSpeed = fromKilometersPerHour(kmh = 514.0))
 
     companion object {
         fun fromString(value: String?): VehicleType =

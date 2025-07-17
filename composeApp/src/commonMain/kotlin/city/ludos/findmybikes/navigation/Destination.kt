@@ -14,7 +14,7 @@ sealed class Destination(
     val route: String,
 ) {
     @KoverExclude
-    data object VehicleList : Destination(route = VEHICLE_LIST_ROUTE)
+    data object OriginList : Destination(route = ORIGIN_LIST_ROUTE)
 }
 
-private const val VEHICLE_LIST_ROUTE = "vehicleList"
+private const val ORIGIN_LIST_ROUTE = "originList"

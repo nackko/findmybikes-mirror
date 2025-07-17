@@ -35,7 +35,7 @@ sonar {
 
         property("sonar.coverage.exclusions", "**/di/**," +
                 "**/navigation/**," +
-                "**/city/ludos/findmybikes/feature/vehiclelist/view/VehicleListNavigation.kt," +
+                "**/city/ludos/findmybikes/feature/originlist/view/OriginListNavigation.kt," +
                 "**/city/ludos/findmybikes/MainActivity.kt," +
                 "**/city/ludos/findmybikes/MainViewController.kt," +
                 "**/city/ludos/findmybikes/App.kt," +

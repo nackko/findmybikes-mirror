@@ -8,10 +8,10 @@
 package city.ludos.findmybikes.feature.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.feature.vehiclelist.di.vehicleListModule
+import city.ludos.findmybikes.feature.originlist.di.originListModule
 
 @KoverExclude
 fun featureModules() =
     listOf(
-        vehicleListModule(),
+        originListModule(),
     )

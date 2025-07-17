@@ -19,10 +19,6 @@ import org.koin.dsl.module
 @KoverExclude
 fun mobilityModule() =
     module {
-        single { MobilityRepository(dataSource = get()) }
-
-        single { LocationRepository(dataSource = get()) }
-
         single<MobilityRepositoryInterface> { MobilityRepository(dataSource = get()) }
 
         single<LocationRepositoryInterface> { LocationRepository(dataSource = get()) }

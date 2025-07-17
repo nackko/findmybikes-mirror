@@ -11,19 +11,19 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.feature.originlist.view.originListNavigation
-import city.ludos.findmybikes.navigation.Destination.OriginList
+import city.ludos.findmybikes.feature.find.view.findNavigation
+import city.ludos.findmybikes.navigation.Destination.Find
 
 @KoverExclude
 @Composable
 fun SetupNavHost(
     navController: NavHostController,
-    startDestination: String = OriginList.route,
+    startDestination: String = Find.route,
 ) {
     NavHost(
         navController = navController,
         startDestination = startDestination,
     ) {
-        originListNavigation()
+        findNavigation()
     }
 }

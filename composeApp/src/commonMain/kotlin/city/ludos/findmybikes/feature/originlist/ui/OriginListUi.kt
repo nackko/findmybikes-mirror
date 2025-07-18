@@ -109,7 +109,7 @@ internal fun OriginListUi(
                 .fillMaxSize(),
         contentAlignment = Center,
     ) {
-        Column( // to_do: FMB-53 content component. Does that include the box?
+        Column( // to_do: FMB-67 content component. Does that include the box?
             horizontalAlignment = CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier =

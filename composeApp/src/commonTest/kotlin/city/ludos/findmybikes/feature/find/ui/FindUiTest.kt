@@ -84,18 +84,6 @@ class FindUiTest : KoinTest {
         stopKoin()
     }
 
-    /*@Test
-    fun `Find ui test`() =
-        runComposeUiTest {
-            setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
-                    FindUi()
-                }
-            }
-        }*/
-
     @Test
     fun `naughty button state shows button with correct tag`() =
         runComposeUiTest {

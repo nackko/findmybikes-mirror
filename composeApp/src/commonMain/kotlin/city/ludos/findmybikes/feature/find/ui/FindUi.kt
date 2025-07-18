@@ -30,10 +30,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.design.theme.Colors
+import city.ludos.findmybikes.feature.find.ui.component.FindHorizontalPager
 import city.ludos.findmybikes.feature.find.view.FindUiEvent
 import city.ludos.findmybikes.feature.find.view.FindViewModel
 import city.ludos.findmybikes.feature.originlist.ui.ERROR_TAG
-import city.ludos.findmybikes.feature.originlist.ui.OriginListView
 import city.ludos.findmybikes.feature.originlist.ui.PROGRESS_TAG
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
 import com.mohamedrejeb.calf.permissions.Permission.FineLocation
@@ -147,7 +147,7 @@ internal fun FindUi(
             contentAlignment = Center,
         ) {
             when {
-                isProgressIndicatorVisible -> // component
+                isProgressIndicatorVisible -> // component -- unused for now see FMB-62
                     CircularProgressIndicator(
                         modifier =
                             Modifier
@@ -182,11 +182,7 @@ internal fun FindUi(
                     }
                 }
                 else ->
-                    OriginListView(
-                        modifier =
-                            Modifier
-                                .fillMaxSize(),
-                    )
+                    FindHorizontalPager()
             }
         }
     }

@@ -127,8 +127,7 @@ internal class OriginListViewModel(
                         isProgressIndicatorVisible = true,
                     )
                 }
-            }
-            .flatMapLatest {
+            }.flatMapLatest {
                 flow {
                     val result = getMobilityNetworkStatusUseCase()
                     result.getOrNull()?.stationList?.let { stationList ->

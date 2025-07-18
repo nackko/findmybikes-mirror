@@ -26,7 +26,8 @@ object Size {
     object Medium {
         val S = 24.dp
         val M = 32.dp
-        val L = 48.dp
+        val L = 40.dp
+        val Xl = 48.dp
     }
 
     @KoverExclude

@@ -8,6 +8,10 @@
   <string name="main_topbar_title">#findmybixibikes</string>
   <!-- Label on the open settings button for location permission -->
   <string name="open_settings">Open settings</string>
+  <!-- Corresponds to tab B in the tabbed view. For screen readers -->
+  <string name="tab_destination_icon_content_description">Destination</string>
+  <!-- Corresponds to tab A in the tabbed view. For screen readers -->
+  <string name="tab_origin_icon_content_description">Origin</string>
   <!-- displayed in the ui when an error is of unknown origin -->
   <string name="unknown_error">Unknown error</string>
   <!-- Used in lists when a walk icon is displayed as header -->

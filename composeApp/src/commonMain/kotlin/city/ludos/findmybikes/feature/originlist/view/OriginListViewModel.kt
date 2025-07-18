@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
@@ -120,6 +121,13 @@ internal class OriginListViewModel(
 
         // fetch stations on refreshTrigger only; re-map on location updates
         refreshMobilityNetworkStatusTrigger
+            .onStart {
+                _uiState.update {
+                    it.copy(
+                        isProgressIndicatorVisible = true,
+                    )
+                }
+            }
             .flatMapLatest {
                 flow {
                     val result = getMobilityNetworkStatusUseCase()

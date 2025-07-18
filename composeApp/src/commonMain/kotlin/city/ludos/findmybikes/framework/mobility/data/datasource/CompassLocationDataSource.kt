@@ -22,22 +22,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onStart
 
 class CompassLocationDataSource(
     private val compassClient: Geolocator,
 ) : LocationDataSource {
     override fun getLocationFlow(): Flow<Result<Coordinates>> =
         compassClient.trackingStatus
-            .onStart {
-                compassClient.startTracking(
-                    request =
-                        LocationRequest(
-                            priority = HighAccuracy,
-                            interval = LOCATION_REQUEST_INTERVAL_MILLIS,
-                        ),
-                )
-            }.map { trackingStatus ->
+            .map { trackingStatus ->
                 when (trackingStatus) {
                     is TrackingStatus.Update -> {
                         Result.success(
@@ -64,6 +55,14 @@ class CompassLocationDataSource(
                 }
             }.distinctUntilChanged()
             .onCompletion { compassClient.stopTracking() }
-}
 
-private const val LOCATION_REQUEST_INTERVAL_MILLIS = 3000L
+    override suspend fun startLocationUpdate(intervalMillis: Long) {
+        compassClient.startTracking(
+            request =
+                LocationRequest(
+                    priority = HighAccuracy,
+                    interval = intervalMillis,
+                ),
+        )
+    }
+}

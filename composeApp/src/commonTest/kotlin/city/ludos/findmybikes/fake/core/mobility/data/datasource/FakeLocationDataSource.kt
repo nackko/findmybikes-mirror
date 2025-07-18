@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.Flow
 
 class FakeLocationDataSource(
     private val locationFlow: Flow<Result<Coordinates>>,
+    private val startLocationSpyLambda: (Long) -> Unit = { },
 ) : LocationDataSource {
     override fun getLocationFlow(): Flow<Result<Coordinates>> = locationFlow
+
+    override suspend fun startLocationUpdate(intervalMillis: Long) = startLocationSpyLambda(intervalMillis)
 }

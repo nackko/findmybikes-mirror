@@ -9,6 +9,9 @@ package city.ludos.findmybikes.feature.find.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -20,10 +23,18 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkSta
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
+import city.ludos.findmybikes.feature.find.view.FindUiEvent
 import city.ludos.findmybikes.feature.originlist.data.DefaultRowStylingStrategy
 import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStylingStrategy
+import city.ludos.findmybikes.feature.originlist.ui.ERROR_TAG
+import city.ludos.findmybikes.feature.originlist.ui.PROGRESS_TAG
+import city.ludos.findmybikes.feature.originlist.ui.STATION_LIST_TAG
 import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel
+import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
+import com.mohamedrejeb.calf.permissions.PermissionStatus
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -33,8 +44,9 @@ import org.koin.test.KoinTest
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalPermissionsApi::class)
 class FindUiTest : KoinTest {
     private val testViewModelStoreOwner =
         object : ViewModelStoreOwner {
@@ -72,7 +84,7 @@ class FindUiTest : KoinTest {
         stopKoin()
     }
 
-    @Test
+    /*@Test
     fun `Find ui test`() =
         runComposeUiTest {
             setContent {
@@ -82,5 +94,306 @@ class FindUiTest : KoinTest {
                     FindUi()
                 }
             }
+        }*/
+
+    @Test
+    fun `naughty button state shows button with correct tag`() =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isErrorMessageVisible = false,
+                        isNaughtyButtonVisible = true,
+                        errorMessage = null,
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        onNaughtyButtonClick = {},
+                        uiEventFlow = emptyFlow(),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = {},
+                    )
+                }
+            }
+
+            onNodeWithTag(NAUGHTY_BUTTON_TAG).assertIsDisplayed()
+        }
+
+    @Test
+    fun `UI event flow with LaunchLocationPermissionRequest calls launchLocationPermissionRequest`() =
+        runComposeUiTest {
+            var launchLocationPermissionRequestCalled = false
+
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isErrorMessageVisible = false,
+                        isNaughtyButtonVisible = false,
+                        errorMessage = null,
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        onNaughtyButtonClick = {},
+                        uiEventFlow = flowOf(FindUiEvent.LaunchLocationPermissionRequest),
+                        launchLocationPermissionRequest = { launchLocationPermissionRequestCalled = true },
+                        openAppSettings = {},
+                    )
+                }
+            }
+
+            waitForIdle()
+            assertTrue(launchLocationPermissionRequestCalled, "Expected launchLocationPermissionRequest() to be called")
+        }
+
+    @Test
+    fun `UI event flow with OpenAppSettings calls openAppSettings`() =
+        runComposeUiTest {
+            var openAppSettingsCalled = false
+
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isErrorMessageVisible = false,
+                        isNaughtyButtonVisible = false,
+                        errorMessage = null,
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        onNaughtyButtonClick = {},
+                        uiEventFlow = flowOf(FindUiEvent.OpenAppSettings),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = { openAppSettingsCalled = true },
+                    )
+                }
+            }
+
+            waitForIdle()
+            assertTrue(openAppSettingsCalled, "Expected openAppSettings() to be called")
+        }
+
+    @Test
+    fun `when permission not granted triggers onPermissionNotGranted`() =
+        runComposeUiTest {
+            var onPermissionNotGrantedCalled = false
+
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isErrorMessageVisible = false,
+                        isNaughtyButtonVisible = false,
+                        errorMessage = null,
+                        permissionStatus = PermissionStatus.Denied(shouldShowRationale = false),
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = { onPermissionNotGrantedCalled = true },
+                        onPermissionDenied = {},
+                        onNaughtyButtonClick = {},
+                        uiEventFlow = emptyFlow(),
+                        openAppSettings = {},
+                        launchLocationPermissionRequest = {},
+                    )
+                }
+            }
+
+            // allow the LaunchedEffect to run
+            waitForIdle()
+            assertTrue(onPermissionNotGrantedCalled, "Expected onPermissionNotGranted() to be called")
+        }
+
+    @Test // ce test ne fait rien ?
+    fun `when permission granted triggers onPermissionGranted`() =
+        runComposeUiTest {
+            var onPermissionGrantedCalled = false
+
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isErrorMessageVisible = false,
+                        isNaughtyButtonVisible = false,
+                        errorMessage = null,
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = { onPermissionGrantedCalled = true },
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        onNaughtyButtonClick = {},
+                        uiEventFlow = emptyFlow(),
+                        openAppSettings = {},
+                        launchLocationPermissionRequest = {},
+                    )
+                }
+            }
+
+            waitForIdle()
+            assertTrue(onPermissionGrantedCalled, "Expected onPermissionGranted() to be called when permission is granted")
+        }
+
+    @Test
+    fun `naughty button click calls onNaughtyButtonClick`() =
+        runComposeUiTest {
+            var naughtyButtonClickCalled = false
+
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isErrorMessageVisible = false,
+                        isNaughtyButtonVisible = true,
+                        errorMessage = null,
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        onNaughtyButtonClick = { naughtyButtonClickCalled = true },
+                        uiEventFlow = emptyFlow(),
+                        openAppSettings = {},
+                        launchLocationPermissionRequest = {},
+                    )
+                }
+            }
+
+            onNodeWithTag(NAUGHTY_BUTTON_TAG)
+                .assertIsDisplayed()
+                .performClick()
+
+            assertTrue(naughtyButtonClickCalled, "Expected onNaughtyButtonClick() to be called")
+        }
+
+    @Test
+    fun `error state shows only error message`() =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isErrorMessageVisible = true,
+                        isNaughtyButtonVisible = false,
+                        errorMessage = "Oops, something went wrong",
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        onNaughtyButtonClick = {},
+                        uiEventFlow = emptyFlow(),
+                        openAppSettings = {},
+                        launchLocationPermissionRequest = {},
+                    )
+                }
+            }
+
+            onNodeWithTag(SCAFFOLD_TAG).assertIsDisplayed()
+            onNodeWithTag(TOP_APP_BAR_TAG).assertIsDisplayed()
+            onNodeWithTag(ERROR_TAG).assertIsDisplayed()
+            onNodeWithTag(PROGRESS_TAG).assertDoesNotExist()
+            onNodeWithTag(STATION_LIST_TAG).assertDoesNotExist()
+        }
+
+    @Test
+    fun `loading state shows only progress indicator`() =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = true,
+                        isErrorMessageVisible = false,
+                        isNaughtyButtonVisible = false,
+                        errorMessage = null,
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        onNaughtyButtonClick = {},
+                        uiEventFlow = emptyFlow(),
+                        openAppSettings = {},
+                        launchLocationPermissionRequest = {},
+                    )
+                }
+            }
+
+            onNodeWithTag(SCAFFOLD_TAG).assertIsDisplayed()
+            onNodeWithTag(TOP_APP_BAR_TAG).assertIsDisplayed()
+            onNodeWithTag(PROGRESS_TAG).assertIsDisplayed()
+            onNodeWithTag(ERROR_TAG).assertDoesNotExist()
+            onNodeWithTag(STATION_LIST_TAG).assertDoesNotExist()
+        }
+
+    @Test
+    fun `scaffold and top app bar are always displayed`() =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isErrorMessageVisible = false,
+                        isNaughtyButtonVisible = false,
+                        errorMessage = null,
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        onNaughtyButtonClick = {},
+                        uiEventFlow = emptyFlow(),
+                        openAppSettings = {},
+                        launchLocationPermissionRequest = {},
+                    )
+                }
+            }
+
+            onNodeWithTag(SCAFFOLD_TAG).assertIsDisplayed()
+            onNodeWithTag(TOP_APP_BAR_TAG).assertIsDisplayed()
+        }
+
+    @Test
+    fun `permission denied status triggers onPermissionNotGranted due to condition order`() =
+        runComposeUiTest {
+            var onPermissionNotGrantedCalled = false
+
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isErrorMessageVisible = false,
+                        isNaughtyButtonVisible = false,
+                        errorMessage = null,
+                        permissionStatus = PermissionStatus.Denied(shouldShowRationale = true),
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = { onPermissionNotGrantedCalled = true },
+                        onPermissionDenied = {},
+                        onNaughtyButtonClick = {},
+                        uiEventFlow = emptyFlow(),
+                        openAppSettings = {},
+                        launchLocationPermissionRequest = {},
+                    )
+                }
+            }
+
+            waitForIdle()
+            assertTrue(onPermissionNotGrantedCalled, "Expected onPermissionNotGranted() to be called due to condition order")
         }
 }

@@ -10,10 +10,7 @@ package city.ludos.findmybikes.feature.originlist.ui.view
 import androidx.compose.ui.graphics.Color.Companion.Black
 import androidx.compose.ui.graphics.Color.Companion.Gray
 import androidx.compose.ui.graphics.Color.Companion.White
-import app.cash.turbine.test
-import city.ludos.findmybikes.core.common.LocationUpdateException
 import city.ludos.findmybikes.core.common.LocationUpdateException.NoTracking
-import city.ludos.findmybikes.core.common.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeEmptyLocationRepository
@@ -26,7 +23,6 @@ import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetw
 import city.ludos.findmybikes.fake.feature.originlist.data.FakeRowStylingStrategy
 import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
-import city.ludos.findmybikes.feature.originlist.view.OriginListUiEvent
 import city.ludos.findmybikes.feature.originlist.view.OriginListUiState
 import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel
 import kotlinx.coroutines.Dispatchers
@@ -81,7 +77,6 @@ class OriginListViewModelTest {
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-            vm.onLocationPermissionGranted()
 
             // Act: run the queued init coroutine
             advanceUntilIdle()
@@ -127,7 +122,6 @@ class OriginListViewModelTest {
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-            vm.onLocationPermissionGranted()
 
             // Act: run the queued init coroutine
             advanceUntilIdle()
@@ -185,7 +179,7 @@ class OriginListViewModelTest {
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-            vm.onLocationPermissionGranted()
+            vm.onPullToRefresh()
 
             // Act: run the queued init coroutine
             advanceUntilIdle()
@@ -220,7 +214,6 @@ class OriginListViewModelTest {
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-            vm.onLocationPermissionGranted()
 
             // Wait for initial load
             advanceUntilIdle()
@@ -256,7 +249,6 @@ class OriginListViewModelTest {
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-            vm.onLocationPermissionGranted()
 
             // Wait for initial load
             advanceUntilIdle()
@@ -326,7 +318,6 @@ class OriginListViewModelTest {
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-            vm.onLocationPermissionGranted()
             vm.onPullToRefresh()
 
             // Act: trigger pull to refresh
@@ -377,7 +368,7 @@ class OriginListViewModelTest {
             Dispatchers.resetMain()
         }
 
-    @Test
+    @Test // duplicate?
     fun `preserves selectedStationId when it exists during successful reload`() =
         runTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
@@ -421,7 +412,6 @@ class OriginListViewModelTest {
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-            vm.onLocationPermissionGranted()
 
             // Act: run the queued init coroutine
             advanceUntilIdle()
@@ -443,345 +433,7 @@ class OriginListViewModelTest {
             Dispatchers.resetMain()
         }
 
-    @Test
-    fun `onLocationPermissionNotGranted emits LaunchLocationPermissionRequest event and sets naughty button visible`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val network = dummyMobilityNetworkSingleStation()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
-            val getRowStylingStrategy = FakeRowStylingStrategy()
-            val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-
-            // Wait for initial load
-            advanceUntilIdle()
-
-            // Verify initial state
-            assertFalse(vm.uiState.value.isNaughtyButtonVisible)
-
-            // Act & Assert: test UI event emission and state update
-            vm.uiEventChannel.test {
-                vm.onLocationPermissionNotGranted()
-
-                // Assert: event should be emitted
-                assertEquals(OriginListUiEvent.LaunchLocationPermissionRequest, awaitItem())
-
-                // Assert: naughty button should be visible
-                assertTrue(vm.uiState.value.isNaughtyButtonVisible)
-
-                cancelAndIgnoreRemainingEvents()
-            }
-
-            Dispatchers.resetMain()
-        }
-
-    @Test
-    fun `onLocationPermissionDenied sets naughty button visible`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val network = dummyMobilityNetworkSingleStation()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
-            val getRowStylingStrategy = FakeRowStylingStrategy()
-            val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-
-            // Wait for initial load
-            advanceUntilIdle()
-
-            // Verify initial state
-            assertFalse(vm.uiState.value.isNaughtyButtonVisible)
-
-            // Act: call onLocationPermissionDenied
-            vm.onLocationPermissionDenied()
-
-            // Assert: naughty button should be visible
-            assertTrue(vm.uiState.value.isNaughtyButtonVisible)
-
-            Dispatchers.resetMain()
-        }
-
-    @Test
-    fun `onNaughtyButtonClick emits OpenAppSettings event`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val network = dummyMobilityNetworkSingleStation()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
-            val getRowStylingStrategy = FakeRowStylingStrategy()
-            val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-
-            // Wait for initial load
-            advanceUntilIdle()
-
-            // Act & Assert: test UI event emission
-            vm.uiEventChannel.test {
-                vm.onNaughtyButtonClick()
-
-                // Assert: event should be emitted
-                assertEquals(OriginListUiEvent.OpenAppSettings, awaitItem())
-
-                cancelAndIgnoreRemainingEvents()
-            }
-
-            Dispatchers.resetMain()
-        }
-
-    @Test
-    fun `onLocationPermissionGranted with successful location flow hides error and naughty button`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val coordinates = Coordinates(latitude = 45.5, longitude = -73.6)
-            val network = dummyMobilityNetworkSingleStation()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository(coordinates))
-            val getRowStylingStrategy = FakeRowStylingStrategy()
-            val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-
-            // Wait for initial load
-            advanceUntilIdle()
-
-            // Set initial error state
-            vm.onLocationPermissionDenied()
-            assertTrue(vm.uiState.value.isNaughtyButtonVisible)
-
-            // Act: grant location permission
-            vm.onLocationPermissionGranted()
-            advanceUntilIdle()
-
-            // Assert: error and naughty button should be hidden
-            assertFalse(vm.uiState.value.isErrorMessageVisible)
-            assertFalse(vm.uiState.value.isNaughtyButtonVisible)
-
-            Dispatchers.resetMain()
-        }
-
-    @Test
-    fun `onLocationPermissionGranted with PermissionDenied exception emits LaunchLocationPermissionRequest event`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val network = dummyMobilityNetworkSingleStation()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(LocationUpdateException.PermissionDenied))
-            val getRowStylingStrategy = FakeRowStylingStrategy()
-            val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-
-            // Wait for initial load
-            advanceUntilIdle()
-
-            // Act & Assert: test UI event emission
-            vm.uiEventChannel.test {
-                vm.onLocationPermissionGranted()
-                advanceUntilIdle()
-
-                // Assert: event should be emitted
-                assertEquals(OriginListUiEvent.LaunchLocationPermissionRequest, awaitItem())
-
-                cancelAndIgnoreRemainingEvents()
-            }
-
-            Dispatchers.resetMain()
-        }
-
-    @Test
-    fun `onLocationPermissionGranted with PermissionDeniedForever exception emits OpenAppSettings event`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val network = dummyMobilityNetworkSingleStation()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase =
-                GetLocationFlowUseCase(FakeFailureLocationRepository(LocationUpdateException.PermissionDeniedForever))
-            val getRowStylingStrategy = FakeRowStylingStrategy()
-            val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-
-            // Wait for initial load
-            advanceUntilIdle()
-
-            // Act & Assert: test UI event emission
-            vm.uiEventChannel.test {
-                vm.onLocationPermissionGranted()
-                advanceUntilIdle()
-
-                // Assert: event should be emitted
-                assertEquals(OriginListUiEvent.OpenAppSettings, awaitItem())
-
-                cancelAndIgnoreRemainingEvents()
-            }
-
-            Dispatchers.resetMain()
-        }
-
-    @Test
-    fun `onLocationPermissionGranted with NoTracking exception shows appropriate error message`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val network = dummyMobilityNetworkSingleStation()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(NoTracking))
-            val getRowStylingStrategy = FakeRowStylingStrategy()
-            val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-
-            // Wait for initial load
-            advanceUntilIdle()
-
-            // Act: grant location permission
-            vm.onLocationPermissionGranted()
-            advanceUntilIdle()
-
-            // Assert: error message should be shown
-            assertTrue(vm.uiState.value.isErrorMessageVisible)
-            assertEquals("Location tracking is OFF", vm.uiState.value.errorMessage)
-
-            Dispatchers.resetMain()
-        }
-
-    @Test
-    fun `onLocationPermissionGranted with Waiting exception shows appropriate error message`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val network = dummyMobilityNetworkSingleStation()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(LocationUpdateException.Waiting))
-            val getRowStylingStrategy = FakeRowStylingStrategy()
-            val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-
-            // Wait for initial load
-            advanceUntilIdle()
-
-            // Act: grant location permission
-            vm.onLocationPermissionGranted()
-            advanceUntilIdle()
-
-            // Assert: error message should be shown
-            assertTrue(vm.uiState.value.isErrorMessageVisible)
-            assertEquals("Location tracking is waiting on fix", vm.uiState.value.errorMessage)
-
-            Dispatchers.resetMain()
-        }
-
-    @Test
-    fun `onLocationPermissionGranted with Error exception shows error message`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val network = dummyMobilityNetworkSingleStation()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val errorMessage = "Custom location error"
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(LocationUpdateException.Error(errorMessage)))
-            val getRowStylingStrategy = FakeRowStylingStrategy()
-            val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-
-            // Wait for initial load
-            advanceUntilIdle()
-
-            // Act: grant location permission
-            vm.onLocationPermissionGranted()
-            advanceUntilIdle()
-
-            // Assert: progress hidden, refreshing stopped, error shown
-            assertFalse(vm.uiState.value.isProgressIndicatorVisible)
-            assertFalse(vm.uiState.value.isRefreshing)
-            assertTrue(vm.uiState.value.isErrorMessageVisible)
-            assertEquals(errorMessage, vm.uiState.value.errorMessage)
-
-            Dispatchers.resetMain()
-        }
-
-    @Test
-    fun `onLocationPermissionGranted with unknown exception shows error message`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val network = dummyMobilityNetworkSingleStation()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val unknownException = RuntimeException("Unknown location error")
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(unknownException))
-            val getRowStylingStrategy = FakeRowStylingStrategy()
-            val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-
-            // Wait for initial load
-            advanceUntilIdle()
-
-            // Act: grant location permission
-            vm.onLocationPermissionGranted()
-            advanceUntilIdle()
-
-            // Assert: progress hidden, refreshing stopped, error shown
-            assertFalse(vm.uiState.value.isProgressIndicatorVisible)
-            assertFalse(vm.uiState.value.isRefreshing)
-            assertTrue(vm.uiState.value.isErrorMessageVisible)
-            assertEquals("Unknown location error", vm.uiState.value.errorMessage)
-
-            Dispatchers.resetMain()
-        }
-
-    @Test
-    fun `onLocationPermissionGranted with empty flow does not emit events`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val network = dummyMobilityNetworkSingleStation()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
-            val getRowStylingStrategy = FakeRowStylingStrategy()
-            val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-
-            // Wait for initial load
-            advanceUntilIdle()
-
-            // Act & Assert: test that no UI events are emitted
-            vm.uiEventChannel.test {
-                vm.onLocationPermissionGranted()
-                advanceUntilIdle()
-
-                // Assert: no events should be emitted
-                expectNoEvents()
-            }
-
-            Dispatchers.resetMain()
-        }
-
-    @Test
+    /*@Test
     fun `preserves mobilityNetworkStationList during successful location update`() =
         runTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
@@ -795,7 +447,6 @@ class OriginListViewModelTest {
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
             val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-            vm.onLocationPermissionGranted()
 
             // Wait for initial load
             advanceUntilIdle()
@@ -804,13 +455,10 @@ class OriginListViewModelTest {
             assertEquals(3, vm.uiState.value.mobilityNetworkStationList.size)
             val initialStations = vm.uiState.value.mobilityNetworkStationList
 
-            // Act: grant location permission
-            vm.onLocationPermissionGranted()
-            advanceUntilIdle()
 
             // Assert: station list should be preserved
             assertEquals(initialStations, vm.uiState.value.mobilityNetworkStationList)
 
             Dispatchers.resetMain()
-        }
+        }*/
 }

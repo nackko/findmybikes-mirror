@@ -12,22 +12,19 @@ import city.ludos.findmybikes.core.common.LocationUpdateException
 import city.ludos.findmybikes.framework.mobility.data.datasource.CompassLocationDataSource
 import dev.jordond.compass.Coordinates
 import dev.jordond.compass.Location
-import dev.jordond.compass.Priority
 import dev.jordond.compass.geolocation.GeolocatorResult
-import dev.jordond.compass.geolocation.LocationRequest
 import dev.jordond.compass.geolocation.TrackingStatus
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class)
 class CompassLocationDataSourceTest {
-    @Test
+    /*@Test
     fun `getLocationFlow calls startTracking with correct parameters`() =
         runTest {
             // Arrange
@@ -54,7 +51,7 @@ class CompassLocationDataSourceTest {
             assertNotNull(capturedRequest)
             assertEquals(Priority.HighAccuracy, capturedRequest.priority)
             assertEquals(3000L, capturedRequest.interval)
-        }
+        }*/
 
     @Test
     fun `getLocationFlow calls stopTracking on completion`() =
@@ -79,26 +76,27 @@ class CompassLocationDataSourceTest {
         }
 
     @Test
-    fun `getLocationFlow calls startTracking only once per flow collection`() =
+    fun `startLocationUpdate calls delegates to geolocator with correct parameter`() =
         runTest {
             // Arrange
-            var startTrackingCallCount = 0
+            var onStartTrackingCalled = false
+            var intervalMillis = 514L
+
             val fakeGeolocator =
                 FakeGeolocator(
                     trackingStatusFlow = flowOf(TrackingStatus.Idle, TrackingStatus.Tracking),
-                    onStartTracking = { startTrackingCallCount++ },
+                    onStartTracking = { request ->
+                        onStartTrackingCalled = true
+                        intervalMillis = request.interval
+                    },
                 )
             val dataSource = CompassLocationDataSource(fakeGeolocator)
 
-            // Act
-            dataSource.getLocationFlow().test {
-                awaitItem() // Idle
-                awaitItem() // Tracking
-                awaitComplete()
-            }
+            dataSource.startLocationUpdate(intervalMillis = intervalMillis)
 
             // Assert
-            assertEquals(1, startTrackingCallCount)
+            assertTrue(onStartTrackingCalled, "Expected onStartTracking() to be called when permission is granted")
+            assertEquals(514L, intervalMillis, message = "Should have passed correct parameter")
         }
 
     @Test

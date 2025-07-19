@@ -10,6 +10,7 @@ package city.ludos.findmybikes.feature.find.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -181,8 +182,27 @@ internal fun FindUi(
                         )
                     }
                 }
-                else ->
-                    FindHorizontalPager()
+                else -> {
+                    Column {
+                        FindHorizontalPager(
+                            modifier = Modifier.weight(1f),
+                        )
+
+                        Box(
+                            modifier =
+                                Modifier
+                                    .testTag(tag = MAP_TAG)
+                                    .weight(1f)
+                                    .fillMaxWidth(),
+                            contentAlignment = Center,
+                        ) {
+                            Text(
+                                text = "Coming soon",
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -191,3 +211,4 @@ internal fun FindUi(
 internal const val NAUGHTY_BUTTON_TAG = "FindUi:NaughtyButton"
 internal const val SCAFFOLD_TAG = "FindUi:Scaffold"
 internal const val TOP_APP_BAR_TAG = "FindUi:TopAppBar"
+internal const val MAP_TAG = "FindUi:Map"

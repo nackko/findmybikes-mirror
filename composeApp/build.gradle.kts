@@ -164,11 +164,20 @@ kotlin {
 
 fun getEnvVar(key: String): String? = System.getenv(key) ?: System.getProperty(key)
 
-fun isBundleRelease(): Boolean = gradle.startParameter.taskNames.any { it.contains("bundleRelease") }
+fun isBundleRelease(): Boolean =
+    gradle.startParameter.taskNames.any { taskName ->
+        taskName.contains(ignoreCase = true, other = "bundleRelease")
+    }
 
-fun isPublishRelease(): Boolean = gradle.startParameter.taskNames.any { it.contains("publishReleaseApps") }
+fun isPublishRelease(): Boolean =
+    gradle.startParameter.taskNames.any { taskName ->
+        taskName.contains(ignoreCase = true, other = "publishReleaseApps")
+    }
 
-fun isDebug(): Boolean = gradle.startParameter.taskNames.any { it.contains("Debug") }
+fun isDebug(): Boolean =
+    gradle.startParameter.taskNames.any { taskName ->
+        taskName.contains(ignoreCase = true, other = "Debug")
+    }
 
 println("ℹ️ Build type")
 

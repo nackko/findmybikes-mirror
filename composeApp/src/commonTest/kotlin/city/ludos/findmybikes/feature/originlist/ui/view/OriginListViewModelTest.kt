@@ -10,13 +10,13 @@ package city.ludos.findmybikes.feature.originlist.ui.view
 import androidx.compose.ui.graphics.Color.Companion.Black
 import androidx.compose.ui.graphics.Color.Companion.Gray
 import androidx.compose.ui.graphics.Color.Companion.White
-import city.ludos.findmybikes.core.common.LocationUpdateException.NoTracking
+import city.ludos.findmybikes.core.domain.LocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusUseCase
-import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeEmptyLocationRepository
-import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeFailureLocationRepository
+import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
+import city.ludos.findmybikes.fake.core.location.data.repository.FakeFailureLocationRepository
+import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeFailureMobilityRepository
-import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkMultipleStations
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation

@@ -8,7 +8,7 @@
 package city.ludos.findmybikes.core.mobility.domain.entity
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.common.entity.Coordinates
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 
 @KoverExclude
 data class Location(

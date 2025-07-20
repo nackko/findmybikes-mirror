@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.framework.network
 
-import city.ludos.findmybikes.core.common.HttpException
+import city.ludos.findmybikes.core.domain.HttpException
 import city.ludos.findmybikes.framework.network.HttpResponse.BadRequest
 import city.ludos.findmybikes.framework.network.HttpResponse.Error
 import city.ludos.findmybikes.framework.network.HttpResponse.InternalServerError

@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.core.mobility.data.datasource
 
-import city.ludos.findmybikes.core.common.entity.Coordinates
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.LocationDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto

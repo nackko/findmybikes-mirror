@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color.Companion.Transparent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.common.LocationUpdateException
+import city.ludos.findmybikes.core.domain.LocationUpdateException
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings

@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.framework.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.framework.location.di.locationModule
 import city.ludos.findmybikes.framework.mobility.di.mobilityModule
 import city.ludos.findmybikes.framework.network.di.networkModule
 
@@ -16,4 +17,5 @@ fun frameworkModules() =
     listOf(
         networkModule(),
         mobilityModule(),
+        locationModule(),
     )

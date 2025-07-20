@@ -7,8 +7,8 @@
 
 package city.ludos.findmybikes.core.mobility.domain.entity
 
-import city.ludos.findmybikes.core.common.entity.Speed
-import city.ludos.findmybikes.core.common.entity.Speed.Companion.fromKilometersPerHour
+import city.ludos.findmybikes.core.domain.navigation.entity.Speed
+import city.ludos.findmybikes.core.domain.navigation.entity.Speed.Companion.fromKilometersPerHour
 
 sealed class VehicleType(
     val averageUrbanSpeed: Speed,

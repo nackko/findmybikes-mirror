@@ -8,15 +8,15 @@
 package city.ludos.findmybikes.feature.find.view
 
 import app.cash.turbine.test
-import city.ludos.findmybikes.core.common.LocationUpdateException
-import city.ludos.findmybikes.core.common.LocationUpdateException.NoTracking
-import city.ludos.findmybikes.core.common.entity.Coordinates
+import city.ludos.findmybikes.core.domain.LocationUpdateException
+import city.ludos.findmybikes.core.domain.LocationUpdateException.NoTracking
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
-import city.ludos.findmybikes.fake.core.mobility.data.FakeLocationUpdateStarter
-import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeEmptyLocationRepository
-import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeFailureLocationRepository
-import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessLocationRepository
+import city.ludos.findmybikes.fake.core.location.data.FakeLocationUpdateStarter
+import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
+import city.ludos.findmybikes.fake.core.location.data.repository.FakeFailureLocationRepository
+import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.LaunchLocationPermissionRequest
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
 import kotlinx.coroutines.Dispatchers

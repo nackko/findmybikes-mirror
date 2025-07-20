@@ -1,0 +1,29 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (c) 2025 ludos.city Inc.
+ *
+ * Created on July 20, 2025 by nackko.
+ */
+
+package city.ludos.findmybikes.core.location.di
+
+import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
+import city.ludos.findmybikes.core.location.data.LocationUpdateStarter
+import city.ludos.findmybikes.core.location.data.repository.LocationRepository
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.LocationUpdateStarterInterface
+import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
+import org.koin.dsl.module
+
+@KoverExclude
+fun locationModule() =
+    module {
+        single<LocationRepositoryInterface> { LocationRepository(dataSource = get()) }
+
+        single<LocationUpdateStarterInterface> { LocationUpdateStarter(dataSource = get()) }
+
+        single { GetLocationFlowUseCase(repository = get()) }
+
+        single { StartLocationUpdateUseCase(starter = get()) }
+    }

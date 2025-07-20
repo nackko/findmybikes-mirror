@@ -8,8 +8,8 @@
 package city.ludos.findmybikes.feature.originlist.ui
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.common.entity.Coordinates
-import city.ludos.findmybikes.core.common.navigation.estimateTravelDuration
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.domain.navigation.extension.estimateTravelDuration
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType.Legs
 import city.ludos.findmybikes.feature.originlist.view.toDisplayString

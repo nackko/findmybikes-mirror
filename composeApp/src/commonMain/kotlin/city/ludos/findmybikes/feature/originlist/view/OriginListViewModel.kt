@@ -12,8 +12,8 @@ import androidx.compose.ui.graphics.Color.Companion.Transparent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.common.entity.Coordinates
-import city.ludos.findmybikes.core.common.geomath.distanceTo
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUseCase

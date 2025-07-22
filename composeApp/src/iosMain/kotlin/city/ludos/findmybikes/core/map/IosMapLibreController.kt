@@ -8,10 +8,13 @@
 package city.ludos.findmybikes.core.map
 
 import MapLibre.MLNMapView
+import MapLibre.MLNUserTrackingModeFollow
+import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSURL
 
+@KoverExclude
 @OptIn(ExperimentalForeignApi::class)
 class IosMapLibreController(
     private val map: MLNMapView,
@@ -20,5 +23,10 @@ class IosMapLibreController(
         map.setStyleURL(
             styleURL = NSURL(string = style.url),
         )
+    }
+
+    internal fun startUserLocationTracking() {
+        map.showsUserLocation = true
+        map.userTrackingMode = MLNUserTrackingModeFollow
     }
 }

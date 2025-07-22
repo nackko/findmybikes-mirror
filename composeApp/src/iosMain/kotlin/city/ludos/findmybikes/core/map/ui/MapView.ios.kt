@@ -11,10 +11,12 @@ import MapLibre.MLNMapView
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.UIKitView
+import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.map.IosMapLibreController
 import city.ludos.findmybikes.core.map.MapController
 import kotlinx.cinterop.ExperimentalForeignApi
 
+@KoverExclude
 @OptIn(ExperimentalForeignApi::class)
 @Composable
 actual fun MapView(
@@ -25,7 +27,9 @@ actual fun MapView(
         modifier = modifier,
         factory = {
             MLNMapView().apply {
-                onMapReady(IosMapLibreController(map = this))
+                val mapController = IosMapLibreController(map = this)
+                mapController.startUserLocationTracking()
+                onMapReady(mapController)
             }
         },
     )

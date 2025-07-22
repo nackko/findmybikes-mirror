@@ -26,7 +26,9 @@ actual fun MapView(
         factory = { context ->
             MapView(context).apply {
                 getMapAsync { map ->
-                    onMapReady(AndroidMapLibreController(map))
+                    val mapController = AndroidMapLibreController(map = map)
+                    mapController.startUserLocationTracking(context = context)
+                    onMapReady(mapController)
                 }
             }
         },

@@ -15,6 +15,7 @@ calf = "0.8.0"
 compass = "2.3.1"
 compose-hotReload = "1.0.0-alpha11"
 compose-multiplatform = "1.8.2"
+download-plugin = "5.4.0"
 junit = "4.13.2"
 kermit = "2.0.6"
 koin = "4.0.0"
@@ -78,6 +79,7 @@ buildKonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig-
 compose-hotReload = { id = "org.jetbrains.compose.hot-reload", version.ref = "compose-hotReload" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+download = { id = "de.undercouch.download", version.ref = "download-plugin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kotlinx-kover" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-plugin" }

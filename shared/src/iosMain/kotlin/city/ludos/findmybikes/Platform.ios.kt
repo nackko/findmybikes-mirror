@@ -18,3 +18,5 @@ class IOSPlatform : Platform {
 actual fun getPlatform(): Platform = IOSPlatform()
 
 actual fun createCompassGeolocator() = Geolocator.mobile()
+
+actual fun initializeMapSdk(platformContext: Any?) { /*no op*/ }

@@ -117,6 +117,9 @@ kotlin {
             implementation(libs.compass.geolocation.mobile)
             implementation(libs.maplibre.compose)
         }
+        iosMain.dependencies {
+            implementation(projects.maplibreInterop)
+        }
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)

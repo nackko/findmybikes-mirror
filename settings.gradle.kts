@@ -40,5 +40,6 @@ plugins {
 }
 
 include(":composeApp")
+include(":maplibreInterop")
 include(":server")
 include(":shared")

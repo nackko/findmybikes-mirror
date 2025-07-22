@@ -9,11 +9,13 @@ package city.ludos.findmybikes.core.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.location.di.locationModule
+import city.ludos.findmybikes.core.map.di.mapModule
 import city.ludos.findmybikes.core.mobility.di.mobilityModule
 
 @KoverExclude
-fun coreModules() =
+fun coreModules(platformContext: Any? = null) =
     listOf(
         mobilityModule(),
         locationModule(),
+        mapModule(platformContext = platformContext),
     )

@@ -115,6 +115,7 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.ktor.client.android)
             implementation(libs.compass.geolocation.mobile)
+            implementation(libs.maplibre.compose)
         }
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -208,6 +209,7 @@ buildkonfig {
     val connectTimeoutMillis = getEnvVar(key = getConnectTimeoutMillisEnvKey())
     val requestTimeoutMillis = getEnvVar(key = getRequestTimeoutMillisEnvKey())
     val socketTimeoutMillis = getEnvVar(key = getSocketTimeoutMillisEnvKey())
+    val mapTilerApiKey = getEnvVar(key = "MAPTILER_API_KEY")
 
     packageName = "city.ludos.findmybikes"
 
@@ -223,6 +225,8 @@ buildkonfig {
         println("   ↳ set REQUEST_TIMEOUT_MILLIS as $requestTimeoutMillis")
         buildConfigField(type = LONG, name = "SOCKET_TIMEOUT_MILLIS", value = socketTimeoutMillis)
         println("   ↳ set SOCKET_TIMEOUT_MILLIS as $socketTimeoutMillis")
+        buildConfigField(type = STRING, name = "MAPTILER_API_KEY", value = mapTilerApiKey.orEmpty())
+        println("   ↳ set MAPTILER_API_KEY as ***")
     }
 
     println("✅ BuildKonfig configured successfully 🎉")
@@ -236,6 +240,7 @@ fun loadEnvironment() {
     val whitelist =
         setOf(
             "CITYBIK_ES_BASE_URL",
+            "MAPTILER_API_KEY",
             getConnectTimeoutMillisEnvKey(),
             getRequestTimeoutMillisEnvKey(),
             getSocketTimeoutMillisEnvKey(),

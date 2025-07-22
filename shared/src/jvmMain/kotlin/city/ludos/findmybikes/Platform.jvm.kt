@@ -18,3 +18,6 @@ actual fun getPlatform(): Platform = JVMPlatform()
 actual fun createCompassGeolocator(): Geolocator {
     TODO("Not yet implemented")
 }
+
+actual fun initializeMapSdk(platformContext: Any?) {
+}

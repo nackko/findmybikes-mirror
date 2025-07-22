@@ -14,7 +14,17 @@ import city.ludos.findmybikes.framework.di.frameworkModules
 import org.koin.core.context.startKoin
 
 @KoverExclude
-fun initializeKoin() =
-    startKoin {
-        modules(modules = coreModules() + frameworkModules() + featureModules())
+object KoinStarter {
+    private val koinApp by lazy {
+        startKoin {
+            modules(modules = coreModules(platformContext = platformContext) + frameworkModules() + featureModules())
+        }
     }
+
+    private var platformContext: Any? = null
+
+    fun start(platformContext: Any? = null) {
+        KoinStarter.platformContext = platformContext
+        koinApp
+    }
+}

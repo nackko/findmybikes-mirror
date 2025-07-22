@@ -37,6 +37,7 @@ kotlin {
         androidMain {
             dependencies {
                 implementation(libs.compass.geolocation.mobile)
+                implementation(libs.maplibre.compose)
             }
         }
         getByName("androidHostTest") {

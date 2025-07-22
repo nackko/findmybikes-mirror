@@ -7,26 +7,34 @@
 
 package city.ludos.findmybikes.feature.find.ui.component
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment.Companion.Center
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import city.ludos.findmybikes.feature.find.ui.MAP_TAG
+import city.ludos.findmybikes.core.map.MapController
+import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl.DARK
+import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl.LIGHT
+import city.ludos.findmybikes.core.map.ui.MapView
 
 @Composable
 internal fun FindMap(modifier: Modifier = Modifier) {
-    Box(
-        modifier =
-            modifier
-                .testTag(tag = MAP_TAG),
-        contentAlignment = Center,
-    ) {
-        Text(
-            text = "Coming soon",
-            style = MaterialTheme.typography.titleLarge,
+    val isDarkMode = isSystemInDarkTheme()
+
+    var mapController by remember { mutableStateOf<MapController?>(null) }
+
+    LaunchedEffect(isDarkMode, mapController) {
+        mapController?.setStyle(
+            style = if (isDarkMode) DARK else LIGHT,
         )
+    }
+
+    MapView(
+        modifier = modifier,
+    ) { controller ->
+        mapController = controller
     }
 }

@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color.Companion.Gray
 import androidx.compose.ui.graphics.Color.Companion.White
 import city.ludos.findmybikes.core.domain.LocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeFailureLocationRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
@@ -48,11 +48,11 @@ class OriginListViewModelTest {
 
             // Arrange: success‐backed use-case (won't run until we advance)
             val repo = FakeSuccessMobilityRepository(dummyMobilityNetworkSingleStation())
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
+            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(repo)
             val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            val vm = OriginListViewModel(getMobilityNetworkStatusFlowUseCase, getLocationFlowUseCase, getRowStylingUseCase)
 
             // Act & Assert: before advancing the dispatcher, state must be the default
             assertEquals(
@@ -72,11 +72,11 @@ class OriginListViewModelTest {
             // Arrange: use‐case that returns success immediately
             val network = dummyMobilityNetworkSingleStation()
             val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
+            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(repo)
             val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            val vm = OriginListViewModel(getMobilityNetworkStatusFlowUseCase, getLocationFlowUseCase, getRowStylingUseCase)
 
             // Act: run the queued init coroutine
             advanceUntilIdle()
@@ -117,11 +117,11 @@ class OriginListViewModelTest {
             // Arrange: use‐case with multiple stations
             val network = dummyMobilityNetworkMultipleStations()
             val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
+            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(repo)
             val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            val vm = OriginListViewModel(getMobilityNetworkStatusFlowUseCase, getLocationFlowUseCase, getRowStylingUseCase)
 
             // Act: run the queued init coroutine
             advanceUntilIdle()
@@ -174,11 +174,11 @@ class OriginListViewModelTest {
             // Arrange: use‐case that fails with a specific exception
             val ex = IllegalStateException("Network error")
             val repo = FakeFailureMobilityRepository(ex)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
+            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(repo)
             val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(exception = NoTracking))
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            val vm = OriginListViewModel(getMobilityNetworkStatusFlowUseCase, getLocationFlowUseCase, getRowStylingUseCase)
             vm.onPullToRefresh()
 
             // Act: run the queued init coroutine
@@ -209,11 +209,11 @@ class OriginListViewModelTest {
 
             val network = dummyMobilityNetworkMultipleStations()
             val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
+            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(repo)
             val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            val vm = OriginListViewModel(getMobilityNetworkStatusFlowUseCase, getLocationFlowUseCase, getRowStylingUseCase)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -244,11 +244,11 @@ class OriginListViewModelTest {
 
             val network = dummyMobilityNetworkMultipleStations()
             val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
+            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(repo)
             val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            val vm = OriginListViewModel(getMobilityNetworkStatusFlowUseCase, getLocationFlowUseCase, getRowStylingUseCase)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -281,11 +281,11 @@ class OriginListViewModelTest {
 
             val network = dummyMobilityNetworkMultipleStations()
             val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
+            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(repo)
             val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            val vm = OriginListViewModel(getMobilityNetworkStatusFlowUseCase, getLocationFlowUseCase, getRowStylingUseCase)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -313,11 +313,11 @@ class OriginListViewModelTest {
             // Arrange: create a VM that will fail on any network call
             val ex = RuntimeException("Refresh failed")
             val failureRepo = FakeFailureMobilityRepository(ex)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(failureRepo)
+            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(failureRepo)
             val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            val vm = OriginListViewModel(getMobilityNetworkStatusFlowUseCase, getLocationFlowUseCase, getRowStylingUseCase)
             vm.onPullToRefresh()
 
             // Act: trigger pull to refresh
@@ -344,11 +344,11 @@ class OriginListViewModelTest {
 
             val network = dummyMobilityNetworkSingleStation()
             val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
+            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(repo)
             val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            val vm = OriginListViewModel(getMobilityNetworkStatusFlowUseCase, getLocationFlowUseCase, getRowStylingUseCase)
 
             // Act: call getRowStyling
             val result =
@@ -376,11 +376,11 @@ class OriginListViewModelTest {
 
             val network = dummyMobilityNetworkMultipleStations()
             val repo = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
+            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(repo)
             val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            val vm = OriginListViewModel(getMobilityNetworkStatusFlowUseCase, getLocationFlowUseCase, getRowStylingUseCase)
 
             advanceUntilIdle()
 
@@ -407,11 +407,11 @@ class OriginListViewModelTest {
             // Arrange: use‐case with empty station list
             val networkWithEmptyStations = dummyMobilityNetworkSingleStation().copy(stationList = emptyList())
             val repo = FakeSuccessMobilityRepository(networkWithEmptyStations)
-            val getMobilityNetworkStatusUseCase = GetMobilityNetworkStatusUseCase(repo)
+            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(repo)
             val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingStrategy = FakeRowStylingStrategy()
             val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusUseCase, getLocationFlowUseCase, getRowStylingUseCase)
+            val vm = OriginListViewModel(getMobilityNetworkStatusFlowUseCase, getLocationFlowUseCase, getRowStylingUseCase)
 
             // Act: run the queued init coroutine
             advanceUntilIdle()

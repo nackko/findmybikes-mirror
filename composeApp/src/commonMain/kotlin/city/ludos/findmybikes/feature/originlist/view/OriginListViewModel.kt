@@ -15,7 +15,7 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
 import city.ludos.findmybikes.feature.originlist.ui.toUiModel
@@ -29,9 +29,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
@@ -42,7 +42,7 @@ import kotlin.ranges.contains
 import kotlin.time.Duration
 
 internal class OriginListViewModel(
-    private val getMobilityNetworkStatusUseCase: GetMobilityNetworkStatusUseCase,
+    private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
     private val getLocationFlowUseCase: GetLocationFlowUseCase,
     private val getRowStylingUseCase: GetRowStylingUseCase,
 ) : ViewModel() {
@@ -128,23 +128,20 @@ internal class OriginListViewModel(
                     )
                 }
             }.flatMapLatest {
-                flow {
-                    val result = getMobilityNetworkStatusUseCase()
-                    result.getOrNull()?.stationList?.let { stationList ->
-                        emit(stationList)
-                    } ?: run {
-                        _uiState.update {
-                            it.copy(
-                                isProgressIndicatorVisible = false,
-                                isRefreshing = false,
-                                isErrorMessageVisible = true,
-                                errorMessage = result.exceptionOrNull()?.message,
-                            )
+                getMobilityNetworkStatusFlowUseCase()
+                    .onEach { result ->
+                        result.exceptionOrNull()?.let { error ->
+                            _uiState.update { uiState ->
+                                uiState.copy(
+                                    isProgressIndicatorVisible = false,
+                                    isRefreshing = false,
+                                    isErrorMessageVisible = true,
+                                    errorMessage = error.message,
+                                )
+                            }
                         }
-                    }
-                }
-            }.filterNotNull()
-            .combine(locationFlow) { stationList, location ->
+                    }.mapNotNull { result -> result.getOrNull()?.stationList }
+            }.combine(locationFlow) { stationList, location ->
                 stationList
                     .sortedBy { station -> location.distanceTo(destination = station.coordinates).meters }
                     .map { station -> station.toUiModel(userCoordinates = location) }

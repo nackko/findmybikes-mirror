@@ -14,6 +14,7 @@ import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobili
 import city.ludos.findmybikes.fake.mobility.data.datasource.FakeFailureMobilityDataSource
 import city.ludos.findmybikes.fake.mobility.data.datasource.FakeSuccessMobilityDataSource
 import city.ludos.findmybikes.fake.mobility.data.datasource.FakeThrowingMobilityDataSource
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +29,7 @@ class MobilityRepositoryTest {
             val expected = dto.toDomain()
             val repo = MobilityRepository(FakeSuccessMobilityDataSource(dto))
 
-            val result = repo.getMontreal()
+            val result = repo.getMontreal().first()
 
             assertTrue(result.isSuccess)
             assertEquals(expected, result.getOrNull())
@@ -40,7 +41,7 @@ class MobilityRepositoryTest {
             val error = RuntimeException("network down")
             val repo = MobilityRepository(FakeFailureMobilityDataSource(error))
 
-            val result = repo.getMontreal()
+            val result = repo.getMontreal().first()
 
             assertTrue(result.isFailure)
             assertSame(error, result.exceptionOrNull())
@@ -52,7 +53,7 @@ class MobilityRepositoryTest {
             val error = IllegalStateException("boom!")
             val repo = MobilityRepository(FakeThrowingMobilityDataSource(error))
 
-            val result = repo.getMontreal()
+            val result = repo.getMontreal().first()
 
             assertTrue(result.isFailure)
             assertSame(error, result.exceptionOrNull())
@@ -67,7 +68,7 @@ class MobilityRepositoryTest {
             }
             val repo = MobilityRepository(FakeSuccessMobilityDataSource(dto), mapper = badMapper)
 
-            val result = repo.getMontreal()
+            val result = repo.getMontreal().first()
 
             assertTrue(result.isFailure)
             assertEquals("bad mapping", result.exceptionOrNull()?.message)

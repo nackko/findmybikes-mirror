@@ -10,6 +10,9 @@ package city.ludos.findmybikes.core.mobility.domain.usecase
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetwork
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,11 +26,11 @@ class GetMobilityNetworkStatusUseCaseTest {
             val expected = dummyMobilityNetworkSingleStation()
             val repo =
                 object : MobilityRepositoryInterface {
-                    override suspend fun getMontreal(): Result<MobilityNetwork> = Result.success(expected)
+                    override fun getMontreal(): Flow<Result<MobilityNetwork>> = flowOf(Result.success(expected))
                 }
-            val useCase = GetMobilityNetworkStatusUseCase(repo)
+            val useCase = GetMobilityNetworkStatusFlowUseCase(repo)
 
-            val result = useCase()
+            val result = useCase().first()
 
             assertTrue(result.isSuccess)
             assertEquals(expected, result.getOrNull())
@@ -39,11 +42,11 @@ class GetMobilityNetworkStatusUseCaseTest {
             val error = RuntimeException("fetch error")
             val repo =
                 object : MobilityRepositoryInterface {
-                    override suspend fun getMontreal(): Result<MobilityNetwork> = Result.failure(error)
+                    override fun getMontreal(): Flow<Result<MobilityNetwork>> = flowOf(Result.failure(error))
                 }
-            val useCase = GetMobilityNetworkStatusUseCase(repo)
+            val useCase = GetMobilityNetworkStatusFlowUseCase(repo)
 
-            val result = useCase()
+            val result = useCase().first()
 
             assertTrue(result.isFailure)
             assertSame(error, result.exceptionOrNull())

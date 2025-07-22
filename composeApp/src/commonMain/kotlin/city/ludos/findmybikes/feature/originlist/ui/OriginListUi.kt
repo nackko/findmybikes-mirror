@@ -52,7 +52,7 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
     val viewModel: OriginListViewModel =
         viewModel {
             OriginListViewModel(
-                getMobilityNetworkStatusUseCase = getKoin().get(),
+                getMobilityNetworkStatusFlowUseCase = getKoin().get(),
                 getRowStylingUseCase = getKoin().get(),
                 getLocationFlowUseCase = getKoin().get(),
             )

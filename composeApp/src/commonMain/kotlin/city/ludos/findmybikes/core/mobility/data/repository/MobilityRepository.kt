@@ -12,16 +12,22 @@ import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkS
 import city.ludos.findmybikes.core.mobility.data.datasource.toDomain
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetwork
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 
 class MobilityRepository(
     private val dataSource: MobilityDataSource,
     private val mapper: (MobilityNetworkStatusResponseDto) -> MobilityNetwork = { it.toDomain() },
 ) : MobilityRepositoryInterface {
-    override suspend fun getMontreal(): Result<MobilityNetwork> =
-        runCatching {
-            dataSource
-                .getMontreal()
-                .map { dto -> mapper(dto) }
-                .getOrThrow()
+    override fun getMontreal(): Flow<Result<MobilityNetwork>> =
+        flow {
+            emit(
+                runCatching {
+                    dataSource
+                        .getMontreal()
+                        .map { dto -> mapper(dto) }
+                        .getOrThrow()
+                },
+            )
         }
 }

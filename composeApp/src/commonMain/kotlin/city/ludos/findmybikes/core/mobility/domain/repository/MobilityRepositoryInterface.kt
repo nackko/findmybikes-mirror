@@ -8,7 +8,8 @@
 package city.ludos.findmybikes.core.mobility.domain.repository
 
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetwork
+import kotlinx.coroutines.flow.Flow
 
 interface MobilityRepositoryInterface {
-    suspend fun getMontreal(): Result<MobilityNetwork>
+    fun getMontreal(): Flow<Result<MobilityNetwork>>
 }

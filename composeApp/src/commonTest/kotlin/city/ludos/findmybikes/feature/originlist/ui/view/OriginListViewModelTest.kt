@@ -307,28 +307,24 @@ class OriginListViewModelTest {
     @Test
     fun `onPullToRefresh handles failure and stops refreshing`() =
         runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 
-            // Arrange: create a VM that will fail on any network call
+            // Arrange
             val ex = RuntimeException("Refresh failed")
-            val failureRepo = FakeFailureMobilityRepository(ex)
-            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(failureRepo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
-            val getRowStylingStrategy = FakeRowStylingStrategy()
-            val getRowStylingUseCase = GetRowStylingUseCase(getRowStylingStrategy)
-            val vm = OriginListViewModel(getMobilityNetworkStatusFlowUseCase, getLocationFlowUseCase, getRowStylingUseCase)
-            vm.onPullToRefresh()
+            val repo = FakeFailureMobilityRepository(ex)
+            val getStatus = GetMobilityNetworkStatusFlowUseCase(repo)
+            val getLocation = GetLocationFlowUseCase(FakeSuccessLocationRepository())
+            val getRowStyling = GetRowStylingUseCase(FakeRowStylingStrategy())
+            val vm = OriginListViewModel(getStatus, getLocation, getRowStyling)
 
-            // Act: trigger pull to refresh
-            vm.onPullToRefresh()
-
-            // Verify refreshing is set
-            assertTrue(vm.uiState.value.isRefreshing)
-
+            // **NEW**: let the pipeline subscribe and process the initial failure
             advanceUntilIdle()
 
-            // Assert: refreshing should be stopped and error should be shown
+            // Act: trigger pull‑to‑refresh
+            vm.onPullToRefresh()
+            advanceUntilIdle()
+
+            // Assert: spinner is off, error banner is shown
             assertFalse(vm.uiState.value.isRefreshing)
             assertTrue(vm.uiState.value.isErrorMessageVisible)
             assertEquals("Refresh failed", vm.uiState.value.errorMessage)

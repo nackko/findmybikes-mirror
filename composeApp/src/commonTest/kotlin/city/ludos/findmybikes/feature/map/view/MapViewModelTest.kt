@@ -1,0 +1,127 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (c) 2025 ludos.city Inc.
+ *
+ * Created on July 23, 2025 by nackko.
+ */
+
+package city.ludos.findmybikes.feature.map.view
+
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
+import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkMultipleStations
+import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
+import city.ludos.findmybikes.feature.map.domain.usecase.GetMarkerStylingUseCase
+import city.ludos.findmybikes.feature.map.domain.usecase.MarkerStyling
+import city.ludos.findmybikes.feature.map.domain.usecase.MarkerStylingStrategy
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MapViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @BeforeTest
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `onMapReady populates styledMarkerList for light theme`() =
+        runTest {
+            // arrange
+            val network = dummyMobilityNetworkMultipleStations()
+            val repo = FakeSuccessMobilityRepository(network)
+            val getStatus = GetMobilityNetworkStatusFlowUseCase(repo)
+
+            // strategy that tags each style with the AvailabilityLevel name
+            val fakeStrategy =
+                MarkerStylingStrategy { _, level ->
+                    MarkerStyling(borderColorHex = "b-${level.name}", fillColorHex = "f-${level.name}")
+                }
+            val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
+
+            val vm = MapViewModel(getStatus, getMarkerStyling)
+
+            // act
+            vm.onMapReady(isDarkTheme = false)
+            // give time for launchIn + map pipeline to run
+            advanceUntilIdle()
+
+            // assert
+            val expected =
+                listOf(
+                    MarkerLocationAndStyle(
+                        location = Coordinates(3.0, 4.0),
+                        style = MarkerStyling("b-HIGH", "f-HIGH"),
+                    ),
+                    MarkerLocationAndStyle(
+                        location = Coordinates(5.0, 6.0),
+                        style = MarkerStyling("b-LOW", "f-LOW"),
+                    ),
+                    MarkerLocationAndStyle(
+                        location = Coordinates(7.0, 8.0),
+                        style = MarkerStyling("b-CRITICAL", "f-CRITICAL"),
+                    ),
+                )
+            assertEquals(expected, vm.uiState.value.styledMarkerList)
+        }
+
+    @Test
+    fun `onMapReady populates styledMarkerList for dark theme`() =
+        runTest {
+            // arrange
+            val network = dummyMobilityNetworkMultipleStations()
+            val repo = FakeSuccessMobilityRepository(network)
+            val getStatus = GetMobilityNetworkStatusFlowUseCase(repo)
+
+            // strategy that tags each style with "dark-" prefix
+            val fakeStrategy =
+                MarkerStylingStrategy { isDark, level ->
+                    MarkerStyling(
+                        borderColorHex = if (isDark) "dark-b-${level.name}" else "b-${level.name}",
+                        fillColorHex = if (isDark) "dark-f-${level.name}" else "f-${level.name}",
+                    )
+                }
+            val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
+
+            val vm = MapViewModel(getStatus, getMarkerStyling)
+
+            // act
+            vm.onMapReady(isDarkTheme = true)
+            advanceUntilIdle()
+
+            // assert
+            val expected =
+                listOf(
+                    MarkerLocationAndStyle(
+                        location = Coordinates(3.0, 4.0),
+                        style = MarkerStyling("dark-b-HIGH", "dark-f-HIGH"),
+                    ),
+                    MarkerLocationAndStyle(
+                        location = Coordinates(5.0, 6.0),
+                        style = MarkerStyling("dark-b-LOW", "dark-f-LOW"),
+                    ),
+                    MarkerLocationAndStyle(
+                        location = Coordinates(7.0, 8.0),
+                        style = MarkerStyling("dark-b-CRITICAL", "dark-f-CRITICAL"),
+                    ),
+                )
+            assertEquals(expected, vm.uiState.value.styledMarkerList)
+        }
+}

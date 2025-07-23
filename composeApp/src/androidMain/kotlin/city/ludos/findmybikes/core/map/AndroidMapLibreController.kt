@@ -11,23 +11,122 @@ import android.annotation.SuppressLint
 import android.content.Context
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
+import city.ludos.findmybikes.feature.map.MAX_RADIUS
+import city.ludos.findmybikes.feature.map.MAX_ZOOM_IN
+import city.ludos.findmybikes.feature.map.MAX_ZOOM_OUT
+import city.ludos.findmybikes.feature.map.MIN_RADIUS
+import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
+import city.ludos.findmybikes.feature.map.map
 import org.maplibre.android.location.LocationComponent
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.plugins.annotation.Circle
+import org.maplibre.android.plugins.annotation.CircleManager
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.expressions.Expression.interpolate
+import org.maplibre.android.style.expressions.Expression.linear
+import org.maplibre.android.style.expressions.Expression.literal
+import org.maplibre.android.style.expressions.Expression.stop
+import org.maplibre.android.style.expressions.Expression.zoom
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.PropertyFactory.circleColor
+import org.maplibre.android.style.layers.PropertyFactory.circleRadius
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.Point
 
 @KoverExclude
 class AndroidMapLibreController(
+    private val mapView: MapView,
     private val map: MapLibreMap,
 ) : MapController {
     private var locationComponent: LocationComponent? = null
 
-    override fun setStyle(style: MapStyleUrl) {
-        map.setStyle(
-            Style.Builder().fromUri(style.url),
-        )
+    private var circleManager: CircleManager? = null
+    private val circles = mutableListOf<Circle>()
+
+    override fun setStyle(styleUrl: MapStyleUrl) {
+        map.setStyle(Style.Builder().fromUri(styleUrl.url)) { style ->
+
+            circleManager?.deleteAll()
+            circleManager = CircleManager(mapView, map, style)
+
+            circles.clear()
+
+            map.addOnCameraIdleListener { updateAllCircleRadius() }
+        }
+    }
+
+    override fun setMarkerList(styledMarkerList: List<MarkerLocationAndStyle>) {
+        map.getStyle { style ->
+            style.removeLayer(LAYER_ID)
+            style.removeSource(SOURCE_ID)
+
+            val features = buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList)
+
+            style.addSource(
+                GeoJsonSource(SOURCE_ID, FeatureCollection.fromFeatures(features)),
+            )
+
+            style.addLayer(buildLayer())
+        }
+    }
+
+    private fun buildLayer(): CircleLayer =
+        CircleLayer(LAYER_ID, SOURCE_ID).apply {
+            setProperties(
+                circleColor(Expression.toColor(Expression.get("fillColor"))),
+                circleStrokeColor(Expression.toColor(Expression.get("strokeColor"))),
+                circleStrokeWidth(Expression.get("strokeWidth")),
+                circleRadius(
+                    interpolate(
+                        linear(),
+                        zoom(),
+                        stop(13.75, literal(1f)),
+                        stop(21.0, literal(50f)),
+                    ),
+                ),
+            )
+        }
+
+    private fun buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList: List<MarkerLocationAndStyle>): List<Feature?> =
+        styledMarkerList.map { marker ->
+            Feature
+                .fromGeometry(
+                    Point.fromLngLat(marker.location.longitude, marker.location.latitude),
+                ).apply {
+                    addStringProperty(
+                        "fillColor",
+                        marker.style.fillColorHex,
+                    )
+                    addStringProperty(
+                        "strokeColor",
+                        marker.style.borderColorHex,
+                    )
+                    addNumberProperty("strokeWidth", MARKER_STROKE_WIDTH)
+                }
+        }
+
+    private fun updateAllCircleRadius() {
+        val mgr = circleManager ?: return
+        val zoom = map.cameraPosition.zoom.toFloat()
+
+        val newRadius =
+            (MAX_ZOOM_OUT..MAX_ZOOM_IN)
+                .map(value = zoom, targetRange = MIN_RADIUS..MAX_RADIUS)
+                .coerceIn(MIN_RADIUS, MAX_RADIUS)
+
+        circles.forEach { circle ->
+            circle.circleRadius = newRadius
+            mgr.update(circle)
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -55,3 +154,8 @@ class AndroidMapLibreController(
         }
     }
 }
+
+private const val LAYER_ID = "LAYER_ID"
+private const val SOURCE_ID = "SOURCE_ID"
+
+private const val MARKER_STROKE_WIDTH = 3f

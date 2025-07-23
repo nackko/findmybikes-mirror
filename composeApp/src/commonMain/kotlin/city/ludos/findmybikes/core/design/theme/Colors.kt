@@ -8,6 +8,8 @@
 package city.ludos.findmybikes.core.design.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Color.Companion.Black
+import androidx.compose.ui.graphics.Color.Companion.White
 import city.ludos.findmybikes.core.annotation.KoverExclude
 
 @KoverExclude
@@ -116,4 +118,17 @@ object Colors {
     val selectedRowBackgroundRed = Color(0xFFE57373)
     val unselectedRowBackgroundYellow = Color(0xFFFFFDE7)
     val unselectedRowBackgroundRed = Color(0xFFFFEBEE)
+
+    // markers
+    val markerFillGreen = Color(0xFF81C784)
+    val markerFillYellowLight = Color(0xFFFFF176)
+    val markerFillYellowDark = Color(0xFFFFCC02)
+    val markerFillRed = Color(0xFFE57373)
+
+    val markerStrokeDarkCriticalAvailabilityDark = Black
+    val markerStrokeDarkCriticalAvailabilityLight = White
+    val markerStrokeLowAvailabilityDark = White
+    val markerStrokeLowAvailabilityLight = Black
+    val markerStrokeHighAvailabilityDark = White
+    val markerStrokeHighAvailabilityLight = Black
 }

@@ -28,14 +28,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.ranges.contains
@@ -84,7 +82,17 @@ internal class OriginListViewModel(
                 isRefreshing = true,
             )
         }
-        viewModelScope.launch { refreshMobilityNetworkStatusTrigger.emit(Unit) }
+        viewModelScope.launch {
+            getMobilityNetworkStatusFlowUseCase.refresh()
+            val result = getMobilityNetworkStatusFlowUseCase().value
+            _uiState.update { prev ->
+                prev.copy(
+                    isRefreshing = false,
+                    isErrorMessageVisible = result.isFailure,
+                    errorMessage = result.exceptionOrNull()?.message,
+                )
+            }
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -113,46 +121,32 @@ internal class OriginListViewModel(
                     replay = 1,
                 )
 
-        locationFlow
-            .take(count = 1)
-            .onEach { _ ->
-                viewModelScope.launch { refreshMobilityNetworkStatusTrigger.emit(Unit) }
-            }.launchIn(viewModelScope)
-
-        // fetch stations on refreshTrigger only; re-map on location updates
-        refreshMobilityNetworkStatusTrigger
+        getMobilityNetworkStatusFlowUseCase()
             .onStart {
+                _uiState.update { it.copy(isProgressIndicatorVisible = true) }
+            }.onEach { result ->
+                result.exceptionOrNull()?.let { error ->
+                    _uiState.update {
+                        it.copy(
+                            isProgressIndicatorVisible = false,
+                            isRefreshing = false,
+                            isErrorMessageVisible = true,
+                            errorMessage = error.message,
+                        )
+                    }
+                }
+            }.mapNotNull { it.getOrNull()?.stationList }
+            .combine(locationFlow) { stationList, loc ->
+                stationList
+                    .sortedBy { it.coordinates.distanceTo(loc).meters }
+                    .map { it.toUiModel(userCoordinates = loc) }
+            }.onEach { list ->
                 _uiState.update {
                     it.copy(
-                        isProgressIndicatorVisible = true,
-                    )
-                }
-            }.flatMapLatest {
-                getMobilityNetworkStatusFlowUseCase()
-                    .onEach { result ->
-                        result.exceptionOrNull()?.let { error ->
-                            _uiState.update { uiState ->
-                                uiState.copy(
-                                    isProgressIndicatorVisible = false,
-                                    isRefreshing = false,
-                                    isErrorMessageVisible = true,
-                                    errorMessage = error.message,
-                                )
-                            }
-                        }
-                    }.mapNotNull { result -> result.getOrNull()?.stationList }
-            }.combine(locationFlow) { stationList, location ->
-                stationList
-                    .sortedBy { station -> location.distanceTo(destination = station.coordinates).meters }
-                    .map { station -> station.toUiModel(userCoordinates = location) }
-            }.onEach { sortedStationUiModelList ->
-                _uiState.update { uiState ->
-                    uiState.copy(
                         isProgressIndicatorVisible = false,
                         isRefreshing = false,
-                        isErrorMessageVisible = false,
-                        mobilityNetworkStationList = sortedStationUiModelList,
-                        selectedStationId = uiState.selectedStationId ?: sortedStationUiModelList.firstOrNull()?.id,
+                        mobilityNetworkStationList = list,
+                        selectedStationId = it.selectedStationId ?: list.firstOrNull()?.id,
                     )
                 }
             }.launchIn(viewModelScope)

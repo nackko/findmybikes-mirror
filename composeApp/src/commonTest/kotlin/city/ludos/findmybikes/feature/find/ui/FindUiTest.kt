@@ -24,6 +24,9 @@ import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLoca
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
 import city.ludos.findmybikes.feature.find.view.FindUiEvent
+import city.ludos.findmybikes.feature.map.data.DefaultMarkerStylingStrategy
+import city.ludos.findmybikes.feature.map.domain.usecase.GetMarkerStylingUseCase
+import city.ludos.findmybikes.feature.map.domain.usecase.MarkerStylingStrategy
 import city.ludos.findmybikes.feature.originlist.data.DefaultRowStylingStrategy
 import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStylingStrategy
@@ -60,9 +63,11 @@ class FindUiTest : KoinTest {
                     single<MobilityRepositoryInterface> { FakeSuccessMobilityRepository(network = dummyMobilityNetworkSingleStation()) }
                     single<LocationRepositoryInterface> { FakeSuccessLocationRepository() }
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
+                    single<MarkerStylingStrategy> { DefaultMarkerStylingStrategy() }
                     single { GetMobilityNetworkStatusFlowUseCase(repository = get()) }
                     single { GetLocationFlowUseCase(repository = get()) }
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
+                    single { GetMarkerStylingUseCase(stylingStrategy = get()) }
                     single {
                         OriginListViewModel(
                             getMobilityNetworkStatusFlowUseCase = get(),

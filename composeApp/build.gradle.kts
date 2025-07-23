@@ -116,6 +116,7 @@ kotlin {
             implementation(libs.ktor.client.android)
             implementation(libs.compass.geolocation.mobile)
             implementation(libs.maplibre.compose)
+            implementation(libs.maplibre.android.annotation.plugin)
         }
         iosMain.dependencies {
             implementation(projects.maplibreInterop)

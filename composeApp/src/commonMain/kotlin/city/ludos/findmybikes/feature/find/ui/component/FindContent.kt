@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import city.ludos.findmybikes.feature.map.view.ui.FindMapView
 
 @Composable
 internal fun FindContent(modifier: Modifier = Modifier) {
@@ -23,7 +24,7 @@ internal fun FindContent(modifier: Modifier = Modifier) {
                     .weight(1f),
         )
 
-        FindMap(
+        FindMapView(
             modifier =
                 Modifier
                     .weight(1f)

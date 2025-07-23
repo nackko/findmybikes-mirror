@@ -11,12 +11,18 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.mobility.data.repository.MobilityRepository
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.module
 
 @KoverExclude
 fun mobilityModule() =
     module {
-        single<MobilityRepositoryInterface> { MobilityRepository(dataSource = get()) }
+        single<CoroutineScope> {
+            CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        }
+        single<MobilityRepositoryInterface> { MobilityRepository(dataSource = get(), scope = get()) }
 
         single { GetMobilityNetworkStatusFlowUseCase(repository = get()) }
     }

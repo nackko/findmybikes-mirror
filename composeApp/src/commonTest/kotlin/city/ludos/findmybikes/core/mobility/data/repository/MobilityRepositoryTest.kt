@@ -22,53 +22,70 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class MobilityRepositoryTest {
-    @Test
-    fun `getMontreal returns mapped domain on success`() =
+    @Test fun `refreshStatus publishes mapped domain on success`() =
         runTest {
             val dto = dummyMobilityNetworkStatusResponseDto()
             val expected = dto.toDomain()
-            val repo = MobilityRepository(FakeSuccessMobilityDataSource(dto))
+            val repo =
+                MobilityRepository(
+                    FakeSuccessMobilityDataSource(dto),
+                    scope = this,
+                )
 
-            val result = repo.getMontreal().first()
+            repo.refreshStatus()
+            val result = repo.statusFlow.first()
 
             assertTrue(result.isSuccess)
             assertEquals(expected, result.getOrNull())
         }
 
-    @Test
-    fun `getMontreal propagates dataSource failure`() =
+    @Test fun `refreshStatus publishes failure on dataSource failure`() =
         runTest {
             val error = RuntimeException("network down")
-            val repo = MobilityRepository(FakeFailureMobilityDataSource(error))
+            val repo =
+                MobilityRepository(
+                    FakeFailureMobilityDataSource(error),
+                    scope = this,
+                )
 
-            val result = repo.getMontreal().first()
+            repo.refreshStatus()
+            val result = repo.statusFlow.first()
 
             assertTrue(result.isFailure)
             assertSame(error, result.exceptionOrNull())
         }
 
-    @Test
-    fun `getMontreal wraps thrown exception as failure`() =
+    @Test fun `refreshStatus wraps thrown exception as failure`() =
         runTest {
             val error = IllegalStateException("boom!")
-            val repo = MobilityRepository(FakeThrowingMobilityDataSource(error))
+            val repo =
+                MobilityRepository(
+                    FakeThrowingMobilityDataSource(error),
+                    scope = this,
+                )
 
-            val result = repo.getMontreal().first()
+            repo.refreshStatus()
+            val result = repo.statusFlow.first()
 
             assertTrue(result.isFailure)
             assertSame(error, result.exceptionOrNull())
         }
 
-    @Test
-    fun `getMontreal returns failure when mapper throws`() =
+    @Test fun `refreshStatus publishes failure when mapper throws`() =
         runTest {
             val dto = dummyMobilityNetworkStatusResponseDto()
-            val badMapper: (MobilityNetworkStatusResponseDto) -> MobilityNetwork = {
+            val badMap: (MobilityNetworkStatusResponseDto) -> MobilityNetwork = {
                 throw IllegalArgumentException("bad mapping")
             }
-            val repo = MobilityRepository(FakeSuccessMobilityDataSource(dto), mapper = badMapper)
+            val repo =
+                MobilityRepository(
+                    dataSource = FakeSuccessMobilityDataSource(dto),
+                    scope = this,
+                    mapper = badMap,
+                )
 
-            val result = repo.getMontreal().first()
+            repo.refreshStatus()
+            val result = repo.statusFlow.first()
 
             assertTrue(result.isFailure)
             assertEquals("bad mapping", result.exceptionOrNull()?.message)

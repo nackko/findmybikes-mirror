@@ -8,7 +8,10 @@
 package city.ludos.findmybikes.core.map
 
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
+import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
 
-fun interface MapController {
-    fun setStyle(style: MapStyleUrl)
+interface MapController {
+    fun setStyle(styleUrl: MapStyleUrl)
+
+    fun setMarkerList(styledMarkerList: List<MarkerLocationAndStyle>)
 }

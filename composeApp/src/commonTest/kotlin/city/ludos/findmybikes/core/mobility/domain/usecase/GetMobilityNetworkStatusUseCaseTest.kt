@@ -10,23 +10,24 @@ package city.ludos.findmybikes.core.mobility.domain.usecase
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetwork
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-class GetMobilityNetworkStatusUseCaseTest {
+class GetMobilityNetworkStatusFlowUseCaseTest {
     @Test
-    fun `invoke returns success when repository returns success`() =
+    fun `invoke returns success when repository statusFlow emits success`() =
         runTest {
             val expected = dummyMobilityNetworkSingleStation()
             val repo =
                 object : MobilityRepositoryInterface {
-                    override fun getMontreal(): Flow<Result<MobilityNetwork>> = flowOf(Result.success(expected))
+                    override val statusFlow = MutableStateFlow(Result.success(expected))
+
+                    override suspend fun refreshStatus() { /* no-op */ }
                 }
             val useCase = GetMobilityNetworkStatusFlowUseCase(repo)
 
@@ -37,12 +38,14 @@ class GetMobilityNetworkStatusUseCaseTest {
         }
 
     @Test
-    fun `invoke returns failure when repository returns failure`() =
+    fun `invoke returns failure when repository statusFlow emits failure`() =
         runTest {
             val error = RuntimeException("fetch error")
             val repo =
                 object : MobilityRepositoryInterface {
-                    override fun getMontreal(): Flow<Result<MobilityNetwork>> = flowOf(Result.failure(error))
+                    override val statusFlow = MutableStateFlow<Result<MobilityNetwork>>(Result.failure(error))
+
+                    override suspend fun refreshStatus() { /* no-op */ }
                 }
             val useCase = GetMobilityNetworkStatusFlowUseCase(repo)
 

@@ -38,17 +38,15 @@ class GetRowStylingUseCase(
         surface: Color,
         onSurface: Color,
         inverseOnSurface: Color,
-    ): RowStyling {
-        val availabilityLevel = getAvailabilityLevel(availabilityCount)
-        return stylingStrategy.getRowStyling(
-            availabilityLevel = availabilityLevel,
+    ): RowStyling =
+        stylingStrategy.getRowStyling(
+            availabilityLevel = getAvailabilityLevel(availabilityCount),
             isSelected = isSelected,
             isDarkMode = isDarkMode,
             surface = surface,
             onSurface = onSurface,
             inverseOnSurface = inverseOnSurface,
         )
-    }
 
     private fun getAvailabilityLevel(count: Int): AvailabilityLevel =
         when (count) {

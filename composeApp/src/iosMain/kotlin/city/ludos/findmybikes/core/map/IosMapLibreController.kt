@@ -125,7 +125,7 @@ class IosMapLibreController(
             }
 
         // Insert it above the circle layer so it’s always on top
-        style.layerWithIdentifier(CIRCLES_SOURCE_ID)?.let { circleLayer ->
+        style.layerWithIdentifier(CIRCLES_LAYER_ID)?.let { circleLayer ->
             style.insertLayer(symbolLayer, aboveLayer = circleLayer)
         }
     }

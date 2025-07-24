@@ -19,6 +19,9 @@ import city.ludos.findmybikes.core.domain.location.repository.LocationRepository
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetTripOriginFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.SetTripOriginUseCase
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
@@ -52,11 +55,17 @@ class FindHorizontalPagerTest {
                     single { GetMobilityNetworkStatusFlowUseCase(repository = get()) }
                     single { GetLocationFlowUseCase(repository = get()) }
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
+                    single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
+                    single { GetTripOriginFlowUseCase(repository = get()) }
+                    single { SetTripOriginUseCase(repository = get()) }
                     single {
                         OriginListViewModel(
                             getMobilityNetworkStatusFlowUseCase = get(),
                             getLocationFlowUseCase = get(),
                             getRowStylingUseCase = get(),
+                            refreshMobilityNetworkStatusUseCase = get(),
+                            getTripOriginFlowUseCase = get(),
+                            setTripOriginUseCase = get(),
                         )
                     }
                 },

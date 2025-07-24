@@ -9,7 +9,10 @@ package city.ludos.findmybikes.core.map
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
 import city.ludos.findmybikes.feature.map.MAX_RADIUS
 import city.ludos.findmybikes.feature.map.MAX_ZOOM_IN
@@ -33,10 +36,12 @@ import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.stop
 import org.maplibre.android.style.expressions.Expression.zoom
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
@@ -52,6 +57,8 @@ class AndroidMapLibreController(
     private var circleManager: CircleManager? = null
     private val circles = mutableListOf<Circle>()
 
+    private var tripOriginSymbolBitmap: Bitmap? = null
+
     override fun setStyle(styleUrl: MapStyleUrl) {
         map.setStyle(Style.Builder().fromUri(styleUrl.url)) { style ->
 
@@ -66,21 +73,60 @@ class AndroidMapLibreController(
 
     override fun setMarkerList(styledMarkerList: List<MarkerLocationAndStyle>) {
         map.getStyle { style ->
-            style.removeLayer(LAYER_ID)
-            style.removeSource(SOURCE_ID)
+            style.removeLayer(CIRCLES_LAYER_ID)
+            style.removeSource(CIRCLES_SOURCE_ID)
 
             val features = buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList)
 
             style.addSource(
-                GeoJsonSource(SOURCE_ID, FeatureCollection.fromFeatures(features)),
+                GeoJsonSource(CIRCLES_SOURCE_ID, FeatureCollection.fromFeatures(features)),
             )
 
             style.addLayer(buildLayer())
         }
     }
 
+    override fun setTripOriginMarker(
+        origin: Coordinates,
+        iconData: ByteArray,
+    ) {
+        map.getStyle { style ->
+            if (tripOriginSymbolBitmap == null) {
+                tripOriginSymbolBitmap = BitmapFactory.decodeByteArray(iconData, 0, iconData.size)
+                tripOriginSymbolBitmap?.let { bitmap ->
+                    style.addImage(TRIP_ORIGIN_ICON_ID, bitmap)
+                }
+            }
+
+            style.removeLayer(TRIP_ORIGIN_LAYER_ID)
+            style.removeSource(TRIP_ORIGIN_SOURCE_ID)
+
+            style.addSource(
+                GeoJsonSource(
+                    TRIP_ORIGIN_SOURCE_ID,
+                    Feature.fromGeometry(
+                        Point.fromLngLat(origin.longitude, origin.latitude),
+                    ),
+                ),
+            )
+
+            val symbolLayer =
+                SymbolLayer(TRIP_ORIGIN_LAYER_ID, TRIP_ORIGIN_SOURCE_ID).apply {
+                    withProperties(
+                        PropertyFactory.iconImage(TRIP_ORIGIN_ICON_ID),
+                        PropertyFactory.iconAllowOverlap(true),
+                        PropertyFactory.iconOffset(arrayOf(0.0f, TRIP_ORIGIN_ICON_OFFSET_Y)),
+                        PropertyFactory.iconIgnorePlacement(true),
+                        PropertyFactory.iconSize(TRIP_ORIGIN_ICON_SIZE),
+                    )
+                }
+
+            style.addLayerAbove(symbolLayer, CIRCLES_LAYER_ID)
+        }
+    }
+
     private fun buildLayer(): CircleLayer =
-        CircleLayer(LAYER_ID, SOURCE_ID).apply {
+        CircleLayer(CIRCLES_LAYER_ID, CIRCLES_SOURCE_ID).apply {
             setProperties(
                 circleColor(Expression.toColor(Expression.get("fillColor"))),
                 circleStrokeColor(Expression.toColor(Expression.get("strokeColor"))),
@@ -155,7 +201,13 @@ class AndroidMapLibreController(
     }
 }
 
-private const val LAYER_ID = "LAYER_ID"
-private const val SOURCE_ID = "SOURCE_ID"
+private const val CIRCLES_LAYER_ID = "LAYER_ID"
+private const val CIRCLES_SOURCE_ID = "SOURCE_ID"
+
+private const val TRIP_ORIGIN_LAYER_ID = "ORIGIN_LAYER_ID"
+private const val TRIP_ORIGIN_SOURCE_ID = "ORIGIN_SOURCE_ID"
+private const val TRIP_ORIGIN_ICON_ID = "origin-icon"
+private const val TRIP_ORIGIN_ICON_SIZE = 1.0f
+private const val TRIP_ORIGIN_ICON_OFFSET_Y = -15.0f
 
 private const val MARKER_STROKE_WIDTH = 3f

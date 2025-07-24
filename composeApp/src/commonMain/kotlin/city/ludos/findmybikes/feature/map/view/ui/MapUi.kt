@@ -23,7 +23,8 @@ import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl.DARK
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl.LIGHT
 import city.ludos.findmybikes.core.map.ui.MapView
 import city.ludos.findmybikes.feature.map.view.MapViewModel
-import org.koin.mp.KoinPlatform
+import findmybikes.composeapp.generated.resources.Res
+import org.koin.mp.KoinPlatform.getKoin
 
 @KoverExclude
 @Composable
@@ -31,8 +32,9 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
     val viewModel: MapViewModel =
         viewModel {
             MapViewModel(
-                getMobilityNetworkStatusFlowUseCase = KoinPlatform.getKoin().get(),
-                getMarkerStylingUseCase = KoinPlatform.getKoin().get(),
+                getMobilityNetworkStatusFlowUseCase = getKoin().get(),
+                getMarkerStylingUseCase = getKoin().get(),
+                getTripOriginFlowUseCase = getKoin().get(),
             )
         }
 
@@ -52,6 +54,14 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
         mapController?.setMarkerList(
             styledMarkerList = uiState.styledMarkerList,
         )
+    }
+
+    LaunchedEffect(uiState.tripOriginCoordinates, mapController) {
+        uiState.tripOriginCoordinates?.let { originCoordinates ->
+            val iconBytes: ByteArray = Res.readBytes(path = ORIGIN_ICON_PATH)
+
+            mapController?.setTripOriginMarker(origin = originCoordinates, iconData = iconBytes)
+        }
     }
 
     MapUi(
@@ -74,3 +84,5 @@ internal fun MapUi(
         onMapReady(controller)
     }
 }
+
+private const val ORIGIN_ICON_PATH = "files/icon_pin_a.png"

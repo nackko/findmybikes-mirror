@@ -10,7 +10,9 @@ package city.ludos.findmybikes.feature.map.view
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetTripOriginFlowUseCase
 import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
 import city.ludos.findmybikes.feature.map.domain.usecase.GetMarkerStylingUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,10 +26,15 @@ import kotlinx.coroutines.flow.update
 
 internal class MapViewModel(
     private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
+    private val getTripOriginFlowUseCase: GetTripOriginFlowUseCase,
     private val getMarkerStylingUseCase: GetMarkerStylingUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
+
+    init {
+        observeTripOrigin()
+    }
 
     fun onMapReady(isDarkTheme: Boolean) {
         getMobilityNetworkStatusFlowUseCase()
@@ -47,9 +54,21 @@ internal class MapViewModel(
                 _uiState.update { it.copy(styledMarkerList = markers) }
             }.launchIn(viewModelScope)
     }
+
+    private fun observeTripOrigin() {
+        getTripOriginFlowUseCase()
+            .onEach { tripOrigin ->
+                _uiState.update { prev ->
+                    prev.copy(
+                        tripOriginCoordinates = tripOrigin?.coordinates,
+                    )
+                }
+            }.launchIn(viewModelScope)
+    }
 }
 
 @KoverExclude
 internal data class MapUiState(
     val styledMarkerList: List<MarkerLocationAndStyle> = emptyList(),
+    val tripOriginCoordinates: Coordinates? = null,
 )

@@ -7,6 +7,7 @@
 
 package city.ludos.findmybikes.core.map
 
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
 import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
 
@@ -14,4 +15,9 @@ interface MapController {
     fun setStyle(styleUrl: MapStyleUrl)
 
     fun setMarkerList(styledMarkerList: List<MarkerLocationAndStyle>)
+
+    fun setTripOriginMarker(
+        origin: Coordinates,
+        iconData: ByteArray,
+    )
 }

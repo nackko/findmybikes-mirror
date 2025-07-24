@@ -9,6 +9,8 @@ package city.ludos.findmybikes.feature.map.view
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetTripOriginFlowUseCase
+import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkMultipleStations
 import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
@@ -46,21 +48,31 @@ class MapViewModelTest {
         runTest {
             // arrange
             val network = dummyMobilityNetworkMultipleStations()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getStatus = GetMobilityNetworkStatusFlowUseCase(repo)
+            val repoMobility = FakeSuccessMobilityRepository(network)
+            val getStatus = GetMobilityNetworkStatusFlowUseCase(repoMobility)
 
-            // strategy that tags each style with the AvailabilityLevel name
+            // stub trip‐origin flow as always null
+            val fakeLocationRepo = FakeEmptyLocationRepository()
+            val getTripOrigin = GetTripOriginFlowUseCase(fakeLocationRepo)
+
             val fakeStrategy =
                 MarkerStylingStrategy { _, level ->
-                    MarkerStyling(borderColorHex = "b-${level.name}", fillColorHex = "f-${level.name}")
+                    MarkerStyling(
+                        borderColorHex = "b-${level.name}",
+                        fillColorHex = "f-${level.name}",
+                    )
                 }
             val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
 
-            val vm = MapViewModel(getStatus, getMarkerStyling)
+            val vm =
+                MapViewModel(
+                    getStatus,
+                    getTripOrigin,
+                    getMarkerStyling,
+                )
 
             // act
             vm.onMapReady(isDarkTheme = false)
-            // give time for launchIn + map pipeline to run
             advanceUntilIdle()
 
             // assert
@@ -87,10 +99,13 @@ class MapViewModelTest {
         runTest {
             // arrange
             val network = dummyMobilityNetworkMultipleStations()
-            val repo = FakeSuccessMobilityRepository(network)
-            val getStatus = GetMobilityNetworkStatusFlowUseCase(repo)
+            val repoMobility = FakeSuccessMobilityRepository(network)
+            val getStatus = GetMobilityNetworkStatusFlowUseCase(repoMobility)
 
-            // strategy that tags each style with "dark-" prefix
+            // stub trip‐origin flow as always null
+            val fakeLocationRepo = FakeEmptyLocationRepository()
+            val getTripOrigin = GetTripOriginFlowUseCase(fakeLocationRepo)
+
             val fakeStrategy =
                 MarkerStylingStrategy { isDark, level ->
                     MarkerStyling(
@@ -100,7 +115,12 @@ class MapViewModelTest {
                 }
             val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
 
-            val vm = MapViewModel(getStatus, getMarkerStyling)
+            val vm =
+                MapViewModel(
+                    getStatus,
+                    getTripOrigin,
+                    getMarkerStyling,
+                )
 
             // act
             vm.onMapReady(isDarkTheme = true)

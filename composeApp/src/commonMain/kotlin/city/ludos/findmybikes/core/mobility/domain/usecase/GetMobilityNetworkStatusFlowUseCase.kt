@@ -15,6 +15,4 @@ class GetMobilityNetworkStatusFlowUseCase(
     private val repository: MobilityRepositoryInterface,
 ) {
     operator fun invoke(): StateFlow<Result<MobilityNetwork>> = repository.statusFlow
-
-    suspend fun refresh() = repository.refreshStatus()
 }

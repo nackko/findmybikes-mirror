@@ -12,7 +12,9 @@ import city.ludos.findmybikes.core.domain.location.repository.LocationRepository
 import city.ludos.findmybikes.core.location.data.LocationUpdateStarter
 import city.ludos.findmybikes.core.location.data.repository.LocationRepository
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetTripOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LocationUpdateStarterInterface
+import city.ludos.findmybikes.core.mobility.domain.usecase.SetTripOriginUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
 import org.koin.dsl.module
 
@@ -26,4 +28,8 @@ fun locationModule() =
         single { GetLocationFlowUseCase(repository = get()) }
 
         single { StartLocationUpdateUseCase(starter = get()) }
+
+        single { GetTripOriginFlowUseCase(repository = get()) }
+
+        single { SetTripOriginUseCase(repository = get()) }
     }

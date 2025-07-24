@@ -55,6 +55,9 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
                 getMobilityNetworkStatusFlowUseCase = getKoin().get(),
                 getRowStylingUseCase = getKoin().get(),
                 getLocationFlowUseCase = getKoin().get(),
+                refreshMobilityNetworkStatusUseCase = getKoin().get(),
+                getTripOriginFlowUseCase = getKoin().get(),
+                setTripOriginUseCase = getKoin().get(),
             )
         }
 
@@ -68,7 +71,7 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
             isRefreshing = isRefreshing,
             isSystemInDarkTheme = isSystemInDarkTheme(),
             errorMessage = errorMessage,
-            selectedStationId = selectedStationId.orEmpty(),
+            selectedStationId = selectedTripOriginId.orEmpty(),
             onRowClick = viewModel::onRowClick,
             getRowStyling = viewModel::getRowStyling,
             onPullToRefresh = viewModel::onPullToRefresh,

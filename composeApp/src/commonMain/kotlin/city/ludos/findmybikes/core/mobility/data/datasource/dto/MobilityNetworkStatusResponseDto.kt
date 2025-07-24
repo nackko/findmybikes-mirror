@@ -13,5 +13,5 @@ import kotlinx.serialization.Serializable
 @KoverExclude
 @Serializable
 data class MobilityNetworkStatusResponseDto(
-    val network: MobilityNetworkDto,
+    val network: MobilityNetworkStatusDto,
 )

@@ -14,9 +14,11 @@ import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.LocationUpdateException
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
 import kotlinx.coroutines.flow.Flow
@@ -30,12 +32,21 @@ import kotlinx.coroutines.launch
 internal class FindViewModel(
     private val startLocationUpdateUseCase: StartLocationUpdateUseCase,
     private val getLocationFlowUseCase: GetLocationFlowUseCase,
+    private val getMobilityNetworkListUseCase: GetMobilityNetworkListUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = FindUiState())
     val uiState: StateFlow<FindUiState> = _uiState.asStateFlow()
 
     private val _uiEventChannel = Channel<FindUiEvent>(capacity = BUFFERED)
     val uiEventChannel: Flow<FindUiEvent> = _uiEventChannel.receiveAsFlow()
+
+    init {
+        viewModelScope.launch {
+            getMobilityNetworkListUseCase().onSuccess { networkList ->
+                Logger.e("$networkList")
+            }
+        }
+    }
 
     fun onLocationPermissionNotGranted() {
         viewModelScope.launch {

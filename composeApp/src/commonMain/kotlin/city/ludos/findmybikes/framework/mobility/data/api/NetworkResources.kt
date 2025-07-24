@@ -12,4 +12,8 @@ import io.ktor.resources.Resource
 
 @KoverExclude
 @Resource(path = "v2/networks/bixi-montreal")
-object BixiMontreal
+object BixiMontrealResource
+
+@KoverExclude
+@Resource(path = "v2/networks")
+object NetworkListResource

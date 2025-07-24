@@ -19,6 +19,4 @@ data class MobilityNetworkDto(
     val location: LocationDto,
     val href: String,
     @SerialName("company") val companyList: List<String>,
-    @SerialName("stations") val stationList: List<StationDto>,
-    @SerialName("vehicleList") val vehicleList: List<VehicleDto>? = null,
 )

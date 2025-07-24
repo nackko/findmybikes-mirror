@@ -8,8 +8,7 @@
 package city.ludos.findmybikes.fake.core.mobility.domain.entity
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.mobility.domain.entity.Location
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetwork
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
 import city.ludos.findmybikes.core.mobility.domain.entity.PaymentMethod
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.entity.StationAvailability
@@ -20,16 +19,8 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalTime::class)
 internal fun dummyMobilityNetworkSingleStation() =
-    MobilityNetwork(
+    MobilityNetworkStatus(
         id = "net-1",
-        name = "TestNet",
-        location =
-            Location(
-                coordinates = Coordinates(latitude = 45.53543, longitude = -73.58220),
-                city = "TestVille",
-                country = "TestLand",
-            ),
-        companyList = listOf("Co1", "Co2"),
         stationList =
             listOf(
                 Station(
@@ -64,16 +55,8 @@ internal fun dummyMobilityNetworkSingleStation() =
 
 @OptIn(ExperimentalTime::class)
 internal fun dummyMobilityNetworkMultipleStations() =
-    MobilityNetwork(
+    MobilityNetworkStatus(
         id = "net-1",
-        name = "TestNet",
-        location =
-            Location(
-                coordinates = Coordinates(latitude = 1.0, longitude = 2.0),
-                city = "TestVille",
-                country = "TestLand",
-            ),
-        companyList = listOf("Co1", "Co2"),
         stationList =
             listOf(
                 Station(

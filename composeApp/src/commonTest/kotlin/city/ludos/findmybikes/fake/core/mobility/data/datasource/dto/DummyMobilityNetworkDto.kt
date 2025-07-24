@@ -11,11 +11,9 @@ import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkD
 
 internal fun dummyMobilityNetworkDto() =
     MobilityNetworkDto(
-        id = "id",
-        name = "name",
+        id = "id1",
+        name = "name1",
         location = dummyLocationDto(),
-        href = "https://gitlab.ludos.city/nackko/findmybikes",
-        companyList = listOf("Sony", "Dyson"),
-        stationList = listOf(dummyStationDto()),
-        vehicleList = listOf(dummyVehicleDto()),
+        href = "href",
+        companyList = listOf("ludos.city inc.", "Dyson"),
     )

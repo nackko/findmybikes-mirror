@@ -9,7 +9,8 @@ package city.ludos.findmybikes.core.mobility.data.repository
 
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.core.mobility.data.datasource.toDomain
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetwork
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
+import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkListResponseDto
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.fake.mobility.data.datasource.FakeFailureMobilityDataSource
 import city.ludos.findmybikes.fake.mobility.data.datasource.FakeSuccessMobilityDataSource
@@ -24,11 +25,12 @@ import kotlin.test.assertTrue
 class MobilityRepositoryTest {
     @Test fun `refreshStatus publishes mapped domain on success`() =
         runTest {
-            val dto = dummyMobilityNetworkStatusResponseDto()
-            val expected = dto.toDomain()
+            val networkStatusDto = dummyMobilityNetworkStatusResponseDto()
+            val networkListDto = dummyMobilityNetworkListResponseDto()
+            val expected = networkStatusDto.toDomain()
             val repo =
                 MobilityRepository(
-                    FakeSuccessMobilityDataSource(dto),
+                    FakeSuccessMobilityDataSource(networkStatusDto, networkListDto),
                     scope = this,
                 )
 
@@ -73,15 +75,16 @@ class MobilityRepositoryTest {
 
     @Test fun `refreshStatus publishes failure when mapper throws`() =
         runTest {
-            val dto = dummyMobilityNetworkStatusResponseDto()
-            val badMap: (MobilityNetworkStatusResponseDto) -> MobilityNetwork = {
+            val networkStatusDto = dummyMobilityNetworkStatusResponseDto()
+            val networkListDto = dummyMobilityNetworkListResponseDto()
+            val badMap: (MobilityNetworkStatusResponseDto) -> MobilityNetworkStatus = {
                 throw IllegalArgumentException("bad mapping")
             }
             val repo =
                 MobilityRepository(
-                    dataSource = FakeSuccessMobilityDataSource(dto),
+                    dataSource = FakeSuccessMobilityDataSource(networkStatusDto, networkListDto),
                     scope = this,
-                    mapper = badMap,
+                    mobilityNetworkStatusMapper = badMap,
                 )
 
             repo.refreshStatus()
@@ -89,5 +92,37 @@ class MobilityRepositoryTest {
 
             assertTrue(result.isFailure)
             assertEquals("bad mapping", result.exceptionOrNull()?.message)
+        }
+
+    @Test fun `getNetworkLocationList returns mapped domain on success`() =
+        runTest {
+            val networkStatusDto = dummyMobilityNetworkStatusResponseDto()
+            val networkListDto = dummyMobilityNetworkListResponseDto()
+            val expected = networkListDto.toDomain()
+            val repo =
+                MobilityRepository(
+                    FakeSuccessMobilityDataSource(networkStatusDto, networkListDto),
+                    scope = this,
+                )
+
+            val result = repo.getNetworkLocationList()
+
+            assertTrue(result.isSuccess)
+            assertEquals(expected, result.getOrNull())
+        }
+
+    @Test fun `getNetworkLocationList wraps thrown exception as failure`() =
+        runTest {
+            val error = IllegalStateException("boom!")
+            val repo =
+                MobilityRepository(
+                    FakeThrowingMobilityDataSource(error),
+                    scope = this,
+                )
+
+            val result = repo.getNetworkLocationList()
+
+            assertTrue(result.isFailure)
+            assertSame(error, result.exceptionOrNull())
         }
 }

@@ -11,5 +11,5 @@ import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkS
 
 internal fun dummyMobilityNetworkStatusResponseDto() =
     MobilityNetworkStatusResponseDto(
-        network = dummyMobilityNetworkDto(),
+        network = dummyMobilityNetworkStatusDto(),
     )

@@ -7,7 +7,8 @@
 
 package city.ludos.findmybikes.core.mobility.domain.usecase
 
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetwork
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkLocation
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,8 @@ class GetMobilityNetworkStatusFlowUseCaseTest {
                     override val statusFlow = MutableStateFlow(Result.success(expected))
 
                     override suspend fun refreshStatus() { /* no-op */ }
+
+                    override suspend fun getNetworkLocationList(): Result<List<MobilityNetworkLocation>> = Result.success(emptyList())
                 }
             val useCase = GetMobilityNetworkStatusFlowUseCase(repo)
 
@@ -43,9 +46,11 @@ class GetMobilityNetworkStatusFlowUseCaseTest {
             val error = RuntimeException("fetch error")
             val repo =
                 object : MobilityRepositoryInterface {
-                    override val statusFlow = MutableStateFlow<Result<MobilityNetwork>>(Result.failure(error))
+                    override val statusFlow = MutableStateFlow<Result<MobilityNetworkStatus>>(Result.failure(error))
 
                     override suspend fun refreshStatus() { /* no-op */ }
+
+                    override suspend fun getNetworkLocationList(): Result<List<MobilityNetworkLocation>> = Result.success(emptyList())
                 }
             val useCase = GetMobilityNetworkStatusFlowUseCase(repo)
 

@@ -8,9 +8,11 @@
 package city.ludos.findmybikes.core.mobility.data.repository
 
 import city.ludos.findmybikes.core.mobility.data.datasource.MobilityDataSource
+import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkListResponseDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.core.mobility.data.datasource.toDomain
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetwork
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkLocation
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,15 +21,20 @@ import kotlinx.coroutines.launch
 
 class MobilityRepository(
     private val dataSource: MobilityDataSource,
-    private val mapper: (MobilityNetworkStatusResponseDto) -> MobilityNetwork = { responseDto -> responseDto.toDomain() },
+    private val mobilityNetworkStatusMapper: (
+        MobilityNetworkStatusResponseDto,
+    ) -> MobilityNetworkStatus = { responseDto -> responseDto.toDomain() },
+    private val mobilityNetworkListMapper: (
+        MobilityNetworkListResponseDto,
+    ) -> List<MobilityNetworkLocation> = { responseDto -> responseDto.toDomain() },
     scope: CoroutineScope,
 ) : MobilityRepositoryInterface {
     private val _statusFlow =
-        MutableStateFlow<Result<MobilityNetwork>>(
+        MutableStateFlow<Result<MobilityNetworkStatus>>(
             Result.failure(Exception("Not loaded")),
         )
 
-    override val statusFlow: StateFlow<Result<MobilityNetwork>> = _statusFlow
+    override val statusFlow: StateFlow<Result<MobilityNetworkStatus>> = _statusFlow
 
     init {
         // initial load
@@ -35,15 +42,25 @@ class MobilityRepository(
     }
 
     override suspend fun refreshStatus() {
-        val domainResult: Result<MobilityNetwork> =
+        val domainResult: Result<MobilityNetworkStatus> =
             runCatching {
                 val dto =
                     dataSource.getMontreal().fold(
-                        onSuccess = { it },
-                        onFailure = { throw it },
+                        onSuccess = { result -> result },
+                        onFailure = { exception -> throw exception },
                     )
-                mapper(dto)
+                mobilityNetworkStatusMapper(dto)
             }
         _statusFlow.value = domainResult
     }
+
+    override suspend fun getNetworkLocationList(): Result<List<MobilityNetworkLocation>> =
+        runCatching {
+            val dto =
+                dataSource.getList().fold(
+                    onSuccess = { result -> result },
+                    onFailure = { exception -> throw exception },
+                )
+            mobilityNetworkListMapper(dto)
+        }
 }

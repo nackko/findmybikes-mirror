@@ -7,8 +7,11 @@
 
 package city.ludos.findmybikes.core.mobility.data.datasource
 
+import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkListResponseDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
 
 interface MobilityDataSource {
     suspend fun getMontreal(): Result<MobilityNetworkStatusResponseDto>
+
+    suspend fun getList(): Result<MobilityNetworkListResponseDto>
 }

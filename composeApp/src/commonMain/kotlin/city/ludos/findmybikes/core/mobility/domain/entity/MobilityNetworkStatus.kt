@@ -10,11 +10,8 @@ package city.ludos.findmybikes.core.mobility.domain.entity
 import city.ludos.findmybikes.core.annotation.KoverExclude
 
 @KoverExclude
-data class MobilityNetwork(
+data class MobilityNetworkStatus(
     val id: String,
-    val name: String,
-    val location: Location,
-    val companyList: List<String>,
     val stationList: List<Station>,
     val freeFloatingVehicleList: List<Vehicle>,
 )

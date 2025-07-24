@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.framework.mobility.data.datasource
 
 import city.ludos.findmybikes.core.mobility.data.datasource.MobilityDataSource
+import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkListResponseDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.framework.mobility.data.api.CityBik_esApi
 
@@ -16,4 +17,6 @@ class CityBik_esBikeMobilityDatasource(
     private val api: CityBik_esApi,
 ) : MobilityDataSource {
     override suspend fun getMontreal(): Result<MobilityNetworkStatusResponseDto> = api.getMontreal()
+
+    override suspend fun getList(): Result<MobilityNetworkListResponseDto> = api.getNetworkList()
 }

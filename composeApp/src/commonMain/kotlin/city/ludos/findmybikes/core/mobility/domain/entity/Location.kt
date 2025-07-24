@@ -14,5 +14,4 @@ import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 data class Location(
     val coordinates: Coordinates,
     val city: String,
-    val country: String,
 )

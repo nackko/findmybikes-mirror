@@ -8,7 +8,7 @@
 package city.ludos.findmybikes.core.mobility.data.datasource
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkDto
+import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.StationDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.StationExtraDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.VehicleDto
@@ -17,6 +17,8 @@ import city.ludos.findmybikes.core.mobility.domain.entity.PaymentMethod
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyLocationDto
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkDto
+import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkListResponseDto
+import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkStatusDto
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyStationDto
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyVehicleDto
@@ -36,7 +38,6 @@ class MappingExtensionsTest {
 
         assertEquals(Coordinates(514.0, 514.0), domain.coordinates)
         assertEquals("Mtl", domain.city)
-        assertEquals("QC", domain.country)
     }
 
     @OptIn(ExperimentalTime::class)
@@ -70,35 +71,46 @@ class MappingExtensionsTest {
         assertEquals(Instant.parse("1970-01-01T00:00:00Z"), vh.lastUpdated)
     }
 
+    @Test fun `MobilityNetworkStatusDto toDomain`() {
+        val dto = dummyMobilityNetworkStatusDto()
+        val net = dto.toDomain()
+
+        assertEquals("id", net.id)
+        assertEquals(1, net.stationList.size)
+        assertEquals(1, net.freeFloatingVehicleList.size)
+    }
+
     @Test fun `MobilityNetworkDto toDomain`() {
         val dto = dummyMobilityNetworkDto()
         val net = dto.toDomain()
 
-        assertEquals("id", net.id)
-        assertEquals("name", net.name)
-        assertEquals(dummyLocationDto().toDomain(), net.location)
-        assertEquals(1, net.stationList.size)
-        assertEquals(1, net.freeFloatingVehicleList.size)
+        assertEquals("id1", net.id)
+        assertEquals("name1", net.name)
+        assertEquals(514.0, net.location.latitude)
+        assertEquals(514.0, net.location.longitude)
+        assertEquals("Mtl", net.city)
+        assertEquals("href", net.href)
     }
 
     @Test fun `StatusResponseDto toDomain`() {
         val dto = dummyMobilityNetworkStatusResponseDto()
         val net = dto.toDomain()
         assertEquals(dto.network.id, net.id)
-        assertEquals(dto.network.name, net.name)
+    }
+
+    @Test fun `ListResponseDto toDomain`() {
+        val dto = dummyMobilityNetworkListResponseDto()
+        val net = dto.toDomain()
+        assertEquals(dto.networkList.map { it.toDomain() }, net)
     }
 
     @Test
     fun `MobilityNetworkDto with null vehicleList maps to empty freeFloatingVehicleList`() {
         val dto =
-            MobilityNetworkDto(
+            MobilityNetworkStatusDto(
                 id = "net-x",
-                name = "NetX",
-                companyList = emptyList(),
                 stationList = emptyList(),
                 vehicleList = null,
-                location = dummyLocationDto(),
-                href = "https://gitlab.ludos.city/nackko/findmybikes",
             )
 
         val domain = dto.toDomain()

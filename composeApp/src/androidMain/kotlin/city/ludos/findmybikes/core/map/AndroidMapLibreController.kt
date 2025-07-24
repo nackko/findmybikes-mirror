@@ -14,12 +14,10 @@ import android.graphics.BitmapFactory
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
-import city.ludos.findmybikes.feature.map.MAX_RADIUS
-import city.ludos.findmybikes.feature.map.MAX_ZOOM_IN
-import city.ludos.findmybikes.feature.map.MAX_ZOOM_OUT
-import city.ludos.findmybikes.feature.map.MIN_RADIUS
 import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
-import city.ludos.findmybikes.feature.map.map
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.location.LocationComponent
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.LocationComponentOptions
@@ -27,8 +25,6 @@ import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
-import org.maplibre.android.plugins.annotation.Circle
-import org.maplibre.android.plugins.annotation.CircleManager
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.expressions.Expression.interpolate
 import org.maplibre.android.style.expressions.Expression.linear
@@ -36,11 +32,15 @@ import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.stop
 import org.maplibre.android.style.expressions.Expression.zoom
 import org.maplibre.android.style.layers.CircleLayer
-import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
+import org.maplibre.android.style.layers.PropertyFactory.iconAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
+import org.maplibre.android.style.layers.PropertyFactory.iconImage
+import org.maplibre.android.style.layers.PropertyFactory.iconOffset
+import org.maplibre.android.style.layers.PropertyFactory.iconSize
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
@@ -54,21 +54,10 @@ class AndroidMapLibreController(
 ) : MapController {
     private var locationComponent: LocationComponent? = null
 
-    private var circleManager: CircleManager? = null
-    private val circles = mutableListOf<Circle>()
-
     private var tripOriginSymbolBitmap: Bitmap? = null
 
     override fun setStyle(styleUrl: MapStyleUrl) {
-        map.setStyle(Style.Builder().fromUri(styleUrl.url)) { style ->
-
-            circleManager?.deleteAll()
-            circleManager = CircleManager(mapView, map, style)
-
-            circles.clear()
-
-            map.addOnCameraIdleListener { updateAllCircleRadius() }
-        }
+        map.setStyle(Style.Builder().fromUri(styleUrl.url))
     }
 
     override fun setMarkerList(styledMarkerList: List<MarkerLocationAndStyle>) {
@@ -82,7 +71,7 @@ class AndroidMapLibreController(
                 GeoJsonSource(CIRCLES_SOURCE_ID, FeatureCollection.fromFeatures(features)),
             )
 
-            style.addLayer(buildLayer())
+            style.addLayer(buildCirclesLayer())
         }
     }
 
@@ -113,11 +102,11 @@ class AndroidMapLibreController(
             val symbolLayer =
                 SymbolLayer(TRIP_ORIGIN_LAYER_ID, TRIP_ORIGIN_SOURCE_ID).apply {
                     withProperties(
-                        PropertyFactory.iconImage(TRIP_ORIGIN_ICON_ID),
-                        PropertyFactory.iconAllowOverlap(true),
-                        PropertyFactory.iconOffset(arrayOf(0.0f, TRIP_ORIGIN_ICON_OFFSET_Y)),
-                        PropertyFactory.iconIgnorePlacement(true),
-                        PropertyFactory.iconSize(TRIP_ORIGIN_ICON_SIZE),
+                        iconImage(TRIP_ORIGIN_ICON_ID),
+                        iconAllowOverlap(true),
+                        iconOffset(arrayOf(0.0f, TRIP_ORIGIN_ICON_OFFSET_Y)),
+                        iconIgnorePlacement(true),
+                        iconSize(TRIP_ORIGIN_ICON_SIZE),
                     )
                 }
 
@@ -125,7 +114,32 @@ class AndroidMapLibreController(
         }
     }
 
-    private fun buildLayer(): CircleLayer =
+    override fun animateToFrameWithUserLocation(
+        toFrame: Coordinates,
+        animationDurationMillis: Int,
+        paddingPx: Int,
+    ) {
+        map.getStyle { _ ->
+            locationComponent?.lastKnownLocation?.let { userLocation ->
+                val bounds =
+                    LatLngBounds
+                        .Builder()
+                        .include(LatLng(userLocation.latitude, userLocation.longitude))
+                        .include(LatLng(toFrame.latitude, toFrame.longitude))
+                        .build()
+
+                map.easeCamera(
+                    CameraUpdateFactory.newLatLngBounds(
+                        bounds,
+                        paddingPx,
+                    ),
+                    animationDurationMillis,
+                )
+            }
+        }
+    }
+
+    private fun buildCirclesLayer(): CircleLayer =
         CircleLayer(CIRCLES_LAYER_ID, CIRCLES_SOURCE_ID).apply {
             setProperties(
                 circleColor(Expression.toColor(Expression.get("fillColor"))),
@@ -135,8 +149,8 @@ class AndroidMapLibreController(
                     interpolate(
                         linear(),
                         zoom(),
-                        stop(13.75, literal(1f)),
-                        stop(21.0, literal(50f)),
+                        stop(MAX_ZOOM_OUT_LEVEL, literal(MIN_RADIUS_PX)),
+                        stop(MAX_ZOOM_IN_LEVEL, literal(MAX_RADIUS_PX)),
                     ),
                 ),
             )
@@ -156,24 +170,9 @@ class AndroidMapLibreController(
                         "strokeColor",
                         marker.style.borderColorHex,
                     )
-                    addNumberProperty("strokeWidth", MARKER_STROKE_WIDTH)
+                    addNumberProperty("strokeWidth", CIRCLE_STROKE_WIDTH)
                 }
         }
-
-    private fun updateAllCircleRadius() {
-        val mgr = circleManager ?: return
-        val zoom = map.cameraPosition.zoom.toFloat()
-
-        val newRadius =
-            (MAX_ZOOM_OUT..MAX_ZOOM_IN)
-                .map(value = zoom, targetRange = MIN_RADIUS..MAX_RADIUS)
-                .coerceIn(MIN_RADIUS, MAX_RADIUS)
-
-        circles.forEach { circle ->
-            circle.circleRadius = newRadius
-            mgr.update(circle)
-        }
-    }
 
     @SuppressLint("MissingPermission")
     internal fun startUserLocationTracking(context: Context) {
@@ -207,7 +206,4 @@ private const val CIRCLES_SOURCE_ID = "SOURCE_ID"
 private const val TRIP_ORIGIN_LAYER_ID = "ORIGIN_LAYER_ID"
 private const val TRIP_ORIGIN_SOURCE_ID = "ORIGIN_SOURCE_ID"
 private const val TRIP_ORIGIN_ICON_ID = "origin-icon"
-private const val TRIP_ORIGIN_ICON_SIZE = 1.0f
-private const val TRIP_ORIGIN_ICON_OFFSET_Y = -15.0f
-
-private const val MARKER_STROKE_WIDTH = 3f
+private const val TRIP_ORIGIN_ICON_SIZE = 1.1f

@@ -20,4 +20,19 @@ interface MapController {
         origin: Coordinates,
         iconData: ByteArray,
     )
+
+    fun animateToFrameWithUserLocation(
+        toFrame: Coordinates,
+        animationDurationMillis: Int,
+        paddingPx: Int,
+    )
 }
+
+internal const val CIRCLE_STROKE_WIDTH = 4.5f
+
+internal const val TRIP_ORIGIN_ICON_OFFSET_Y = -15.0f
+
+internal const val MAX_ZOOM_OUT_LEVEL = 13.75
+internal const val MAX_ZOOM_IN_LEVEL = 21.0
+internal const val MIN_RADIUS_PX = 1f
+internal const val MAX_RADIUS_PX = 35f

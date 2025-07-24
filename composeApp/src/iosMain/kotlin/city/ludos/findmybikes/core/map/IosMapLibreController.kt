@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.core.map
 
 import MapLibre.MLNCircleStyleLayer
+import MapLibre.MLNCoordinateBounds
 import MapLibre.MLNMapView
 import MapLibre.MLNPointFeature
 import MapLibre.MLNShapeSource
@@ -16,20 +17,23 @@ import MapLibre.MLNUserTrackingModeFollow
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
-import city.ludos.findmybikes.feature.map.MAX_RADIUS
-import city.ludos.findmybikes.feature.map.MAX_ZOOM_IN
-import city.ludos.findmybikes.feature.map.MAX_ZOOM_OUT
-import city.ludos.findmybikes.feature.map.MIN_RADIUS
 import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.cValue
+import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
+import platform.CoreGraphics.CGVectorMake
 import platform.CoreLocation.CLLocationCoordinate2DMake
 import platform.Foundation.NSData
 import platform.Foundation.NSExpression
 import platform.Foundation.NSURL
+import platform.Foundation.NSValue
 import platform.Foundation.dataWithBytes
+import platform.UIKit.UIEdgeInsetsMake
 import platform.UIKit.UIImage
+import platform.UIKit.UIScreen
+import platform.UIKit.valueWithCGVector
 
 @KoverExclude
 @OptIn(ExperimentalForeignApi::class)
@@ -109,10 +113,61 @@ class IosMapLibreController(
             ).apply {
                 iconImageName = NSExpression.expressionForConstantValue(ORIGIN_ICON_ID)
                 iconScale = NSExpression.expressionForConstantValue(ORIGIN_ICON_SCALE)
+                iconOffset =
+                    NSExpression.expressionForConstantValue(
+                        NSValue.valueWithCGVector(
+                            CGVectorMake(
+                                0.0,
+                                (TRIP_ORIGIN_ICON_OFFSET_Y * TRIP_ORIGIN_ICON_OFFSET_SCALE_FACTOR).toDouble(),
+                            ),
+                        ),
+                    )
             }
 
         // Insert it above the circle layer so it’s always on top
-        style.insertLayer(symbolLayer, aboveLayer = style.layerWithIdentifier(CIRCLES_LAYER_ID)!!)
+        style.layerWithIdentifier(CIRCLES_SOURCE_ID)?.let { circleLayer ->
+            style.insertLayer(symbolLayer, aboveLayer = circleLayer)
+        }
+    }
+
+    override fun animateToFrameWithUserLocation(
+        toFrame: Coordinates,
+        animationDurationMillis: Int,
+        paddingPx: Int,
+    ) {
+        map.style ?: return
+
+        map.userLocation?.location?.coordinate?.let { userCoordinate ->
+            val userLat = userCoordinate.useContents { latitude }
+            val userLon = userCoordinate.useContents { longitude }
+
+            // Create coordinates array
+            val bounds =
+                cValue<MLNCoordinateBounds> {
+                    sw.latitude = minOf(userLat, toFrame.latitude)
+                    sw.longitude = minOf(userLon, toFrame.longitude)
+                    ne.latitude = maxOf(userLat, toFrame.latitude)
+                    ne.longitude = maxOf(userLon, toFrame.longitude)
+                }
+
+            // Convert paddingPx to UIEdgeInsets
+            val screenScale = UIScreen.mainScreen.scale
+            val paddingPoints = paddingPx.toDouble() / screenScale
+
+            val padding =
+                UIEdgeInsetsMake(
+                    top = paddingPoints,
+                    left = paddingPoints,
+                    bottom = paddingPoints,
+                    right = paddingPoints,
+                )
+
+            map.setVisibleCoordinateBounds(
+                bounds = bounds,
+                edgePadding = padding,
+                animated = true,
+            )
+        }
     }
 
     private fun buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList: List<MarkerLocationAndStyle>): List<MLNPointFeature> =
@@ -130,7 +185,7 @@ class IosMapLibreController(
                     mapOf(
                         "fillColor" to marker.style.fillColorHex,
                         "strokeColor" to marker.style.borderColorHex,
-                        "strokeWidth" to MARKER_STROKE_WIDTH,
+                        "strokeWidth" to CIRCLE_STROKE_WIDTH,
                     )
             }
         }
@@ -143,8 +198,8 @@ class IosMapLibreController(
 
             val stops =
                 mapOf(
-                    MAX_ZOOM_OUT to MIN_RADIUS,
-                    MAX_ZOOM_IN to MAX_RADIUS,
+                    MAX_ZOOM_OUT_LEVEL to MIN_RADIUS_PX,
+                    MAX_ZOOM_IN_LEVEL to MAX_RADIUS_PX,
                 )
             circleRadius =
                 NSExpression.expressionForFunction(
@@ -171,6 +226,6 @@ private const val ORIGIN_SOURCE_ID = "ORIGIN_SOURCE_ID"
 private const val ORIGIN_LAYER_ID = "ORIGIN_LAYER_ID"
 
 private const val CIRCLES_LAYER_ID = "LAYER_ID"
-private const val CIRCLES_SOURCE_ID = "SOURCE_ID"
 
-private const val MARKER_STROKE_WIDTH = 3
+private const val TRIP_ORIGIN_ICON_OFFSET_SCALE_FACTOR = 3
+private const val CIRCLES_SOURCE_ID = "SOURCE_ID"

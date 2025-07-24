@@ -61,6 +61,11 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
             val iconBytes: ByteArray = Res.readBytes(path = ORIGIN_ICON_PATH)
 
             mapController?.setTripOriginMarker(origin = originCoordinates, iconData = iconBytes)
+            mapController?.animateToFrameWithUserLocation(
+                toFrame = originCoordinates,
+                animationDurationMillis = CAMERA_ANIMATION_DURATION_MILLIS,
+                paddingPx = CAMERA_FRAME_PADDING_PX,
+            )
         }
     }
 
@@ -86,3 +91,5 @@ internal fun MapUi(
 }
 
 private const val ORIGIN_ICON_PATH = "files/icon_pin_a.png"
+private const val CAMERA_FRAME_PADDING_PX = 200
+private const val CAMERA_ANIMATION_DURATION_MILLIS = 1000

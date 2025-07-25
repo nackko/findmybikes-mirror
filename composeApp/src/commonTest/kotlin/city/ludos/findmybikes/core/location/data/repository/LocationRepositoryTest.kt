@@ -8,8 +8,10 @@
 package city.ludos.findmybikes.core.location.data.repository
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.mobility.domain.entity.TripOrigin
 import city.ludos.findmybikes.fake.core.location.data.datasource.FakeLocationDataSource
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -17,49 +19,48 @@ import kotlin.test.assertEquals
 
 class LocationRepositoryTest {
     @Test
-    fun `getLocationFlow delegates to dataSource`() =
+    fun `userLocationFlow emits values from dataSource`() =
         runTest {
-            // Arrange
-            val coordinates = Coordinates(latitude = 45.5, longitude = -73.6)
-            val expectedFlow = flowOf(Result.success(coordinates))
-            val fakeDataSource = FakeLocationDataSource(expectedFlow)
-            val repository = LocationRepository(fakeDataSource)
+            val expected = Result.success(Coordinates(1.0, 2.0))
+            val fakeDataSource = FakeLocationDataSource(flowOf(expected))
+            val repository = LocationRepository(fakeDataSource, this)
 
-            // Act
-            val result = repository.getUserLocationUpdatesFlow()
-
-            // Assert
-            assertEquals(expectedFlow, result)
+            val actual = repository.userLocationFlow.first()
+            assertEquals(expected, actual)
         }
 
     @Test
-    fun `getLocationFlow delegates failure from dataSource`() =
+    fun `userLocationFlow replays last emitted value`() =
         runTest {
-            // Arrange
-            val exception = RuntimeException("Location error")
-            val expectedFlow = flowOf(Result.failure<Coordinates>(exception))
-            val fakeDataSource = FakeLocationDataSource(expectedFlow)
-            val repository = LocationRepository(fakeDataSource)
+            val expected = Result.success(Coordinates(3.0, 4.0))
+            val fakeDataSource = FakeLocationDataSource(flowOf(expected))
+            val repository = LocationRepository(fakeDataSource, this)
 
-            // Act
-            val result = repository.getUserLocationUpdatesFlow()
+            val first = repository.userLocationFlow.first()
+            val second = repository.userLocationFlow.first()
 
-            // Assert
-            assertEquals(expectedFlow, result)
+            assertEquals(expected, first)
+            assertEquals(expected, second)
         }
 
     @Test
-    fun `getLocationFlow delegates empty flow from dataSource`() =
+    fun `tripOriginFlow emits default null value`() =
         runTest {
-            // Arrange
-            val expectedFlow = emptyFlow<Result<Coordinates>>()
-            val fakeDataSource = FakeLocationDataSource(expectedFlow)
-            val repository = LocationRepository(fakeDataSource)
+            val fakeDataSource = FakeLocationDataSource(emptyFlow())
+            val repository = LocationRepository(fakeDataSource, this)
 
-            // Act
-            val result = repository.getUserLocationUpdatesFlow()
+            assertEquals(null, repository.tripOriginFlow.value)
+        }
 
-            // Assert
-            assertEquals(expectedFlow, result)
+    @Test
+    fun `tripOriginFlow updates value when set`() =
+        runTest {
+            val fakeDataSource = FakeLocationDataSource(emptyFlow())
+            val repository = LocationRepository(fakeDataSource, this)
+
+            val origin = TripOrigin("station-id", Coordinates(514.0, 666.0))
+            repository.setTripOrigin(origin)
+
+            assertEquals(origin, repository.tripOriginFlow.value)
         }
 }

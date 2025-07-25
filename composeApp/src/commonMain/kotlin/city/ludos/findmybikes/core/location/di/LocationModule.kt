@@ -16,12 +16,19 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetTripOriginFlowUseC
 import city.ludos.findmybikes.core.mobility.domain.usecase.LocationUpdateStarterInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.SetTripOriginUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.module
 
 @KoverExclude
 fun locationModule() =
     module {
-        single<LocationRepositoryInterface> { LocationRepository(dataSource = get()) }
+        single<CoroutineScope> {
+            CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        }
+
+        single<LocationRepositoryInterface> { LocationRepository(dataSource = get(), scope = get()) }
 
         single<LocationUpdateStarterInterface> { LocationUpdateStarter(dataSource = get()) }
 

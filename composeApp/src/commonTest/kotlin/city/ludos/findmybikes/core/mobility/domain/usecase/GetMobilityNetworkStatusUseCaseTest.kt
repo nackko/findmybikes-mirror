@@ -7,11 +7,9 @@
 
 package city.ludos.findmybikes.core.mobility.domain.usecase
 
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkLocation
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
-import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
+import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeFailureMobilityRepository
+import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -24,16 +22,9 @@ class GetMobilityNetworkStatusFlowUseCaseTest {
     fun `invoke returns success when repository statusFlow emits success`() =
         runTest {
             val expected = dummyMobilityNetworkSingleStation()
-            val repo =
-                object : MobilityRepositoryInterface {
-                    override val statusFlow = MutableStateFlow(Result.success(expected))
+            val repo = FakeSuccessMobilityRepository(status = expected)
 
-                    override suspend fun refreshStatus() { /* no-op */ }
-
-                    override suspend fun getNetworkLocationList(): Result<List<MobilityNetworkLocation>> = Result.success(emptyList())
-                }
             val useCase = GetMobilityNetworkStatusFlowUseCase(repo)
-
             val result = useCase().first()
 
             assertTrue(result.isSuccess)
@@ -44,16 +35,9 @@ class GetMobilityNetworkStatusFlowUseCaseTest {
     fun `invoke returns failure when repository statusFlow emits failure`() =
         runTest {
             val error = RuntimeException("fetch error")
-            val repo =
-                object : MobilityRepositoryInterface {
-                    override val statusFlow = MutableStateFlow<Result<MobilityNetworkStatus>>(Result.failure(error))
+            val repo = FakeFailureMobilityRepository(exception = error)
 
-                    override suspend fun refreshStatus() { /* no-op */ }
-
-                    override suspend fun getNetworkLocationList(): Result<List<MobilityNetworkLocation>> = Result.success(emptyList())
-                }
             val useCase = GetMobilityNetworkStatusFlowUseCase(repo)
-
             val result = useCase().first()
 
             assertTrue(result.isFailure)

@@ -11,7 +11,7 @@ import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkL
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
 
 interface MobilityDataSource {
-    suspend fun getMontreal(): Result<MobilityNetworkStatusResponseDto>
+    suspend fun getStatus(networkId: String): Result<MobilityNetworkStatusResponseDto>
 
     suspend fun getList(): Result<MobilityNetworkListResponseDto>
 }

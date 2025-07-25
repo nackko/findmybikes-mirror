@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.framework.location.data.datasource
 
-import city.ludos.findmybikes.core.domain.LocationUpdateException
+import city.ludos.findmybikes.core.domain.UserLocationUpdateException
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.location.data.datasource.LocationDataSource
 import dev.jordond.compass.Priority
@@ -41,15 +41,18 @@ class CompassLocationDataSource(
                     is TrackingStatus.Error -> {
                         val error = trackingStatus.cause
                         when {
-                            error.isPermissionDeniedForever() -> Result.failure(exception = LocationUpdateException.PermissionDeniedForever)
-                            error.isPermissionDenied() -> Result.failure(exception = LocationUpdateException.PermissionDenied)
-                            else -> Result.failure(exception = LocationUpdateException.Error(errorMessage = error.message))
+                            error.isPermissionDeniedForever() ->
+                                Result.failure(
+                                    exception = UserLocationUpdateException.PermissionDeniedForever,
+                                )
+                            error.isPermissionDenied() -> Result.failure(exception = UserLocationUpdateException.PermissionDenied)
+                            else -> Result.failure(exception = UserLocationUpdateException.Error(errorMessage = error.message))
                         }
                     }
                     TrackingStatus.Idle -> {
-                        Result.failure(exception = LocationUpdateException.NoTracking)
+                        Result.failure(exception = UserLocationUpdateException.NoTracking)
                     }
-                    TrackingStatus.Tracking -> Result.failure(exception = LocationUpdateException.Waiting)
+                    TrackingStatus.Tracking -> Result.failure(exception = UserLocationUpdateException.Waiting)
                 }
             }.distinctUntilChanged()
             .onCompletion { compassClient.stopTracking() }

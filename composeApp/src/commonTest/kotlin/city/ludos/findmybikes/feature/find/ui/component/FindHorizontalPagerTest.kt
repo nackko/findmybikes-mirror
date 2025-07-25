@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetTripOriginFlowUseCase
@@ -49,7 +50,7 @@ class FindHorizontalPagerTest {
         koinApplication {
             modules(
                 module {
-                    single<MobilityRepositoryInterface> { FakeSuccessMobilityRepository(network = dummyMobilityNetworkSingleStation()) }
+                    single<MobilityRepositoryInterface> { FakeSuccessMobilityRepository(status = dummyMobilityNetworkSingleStation()) }
                     single<LocationRepositoryInterface> { FakeSuccessLocationRepository() }
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
                     single { GetMobilityNetworkStatusFlowUseCase(repository = get()) }
@@ -57,6 +58,7 @@ class FindHorizontalPagerTest {
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
                     single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
                     single { GetTripOriginFlowUseCase(repository = get()) }
+                    single { GetCurrentMobilityNetworkIdFlowUseCase(repository = get()) }
                     single { SetTripOriginUseCase(repository = get()) }
                     single {
                         OriginListViewModel(
@@ -66,6 +68,7 @@ class FindHorizontalPagerTest {
                             refreshMobilityNetworkStatusUseCase = get(),
                             getTripOriginFlowUseCase = get(),
                             setTripOriginUseCase = get(),
+                            getCurrentMobilityNetworkIdFlowUseCase = get(),
                         )
                     }
                 },

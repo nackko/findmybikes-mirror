@@ -48,7 +48,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
             FindViewModel(
                 startLocationUpdateUseCase = getKoin().get(),
                 getLocationFlowUseCase = getKoin().get(),
-                getMobilityNetworkListUseCase = getKoin().get(),
+                loadNearestMobilityNetworkStatusUseCase = getKoin().get(),
             )
         }
 

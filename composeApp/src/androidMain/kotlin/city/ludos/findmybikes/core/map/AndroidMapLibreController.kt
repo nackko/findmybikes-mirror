@@ -109,8 +109,9 @@ class AndroidMapLibreController(
                         iconSize(TRIP_ORIGIN_ICON_SIZE),
                     )
                 }
-
-            style.addLayerAbove(symbolLayer, CIRCLES_LAYER_ID)
+            style.layers.find { layer -> layer.id == CIRCLES_LAYER_ID }?.let { _ ->
+                style.addLayerAbove(symbolLayer, CIRCLES_LAYER_ID)
+            }
         }
     }
 

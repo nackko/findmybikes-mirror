@@ -31,7 +31,7 @@ class CityBik_esBikeMobilityDatasourceTest {
     private val json = Json { encodeDefaults = true }
 
     @Test
-    fun `getMontreal delegates to API and returns its result`() =
+    fun `getStatus delegates to API and returns its result`() =
         runTest {
             // Given: a dummy DTO and an HttpClient whose MockEngine returns it as JSON
             val expectedDto = dummyMobilityNetworkStatusResponseDto()
@@ -59,7 +59,7 @@ class CityBik_esBikeMobilityDatasourceTest {
             val datasource = CityBik_esBikeMobilityDatasource(api)
 
             // When
-            val result = datasource.getMontreal()
+            val result = datasource.getStatus("id")
 
             // Then
             assertTrue(result.isSuccess, "Expected a successful Result")

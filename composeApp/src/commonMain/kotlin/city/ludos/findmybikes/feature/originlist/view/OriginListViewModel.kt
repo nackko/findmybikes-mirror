@@ -12,9 +12,9 @@ import androidx.compose.ui.graphics.Color.Companion.Transparent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
 import city.ludos.findmybikes.core.mobility.domain.entity.TripOrigin
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetTripOriginFlowUseCase
@@ -24,9 +24,7 @@ import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUse
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
 import city.ludos.findmybikes.feature.originlist.ui.toUiModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted.Companion.Lazily
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -36,13 +34,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.ranges.contains
 import kotlin.time.Duration
 
 internal class OriginListViewModel(
+    private val getCurrentMobilityNetworkIdFlowUseCase: GetCurrentMobilityNetworkIdFlowUseCase,
     private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
     private val getTripOriginFlowUseCase: GetTripOriginFlowUseCase,
@@ -96,7 +94,9 @@ internal class OriginListViewModel(
             )
         }
         viewModelScope.launch {
-            refreshMobilityNetworkStatusUseCase()
+            refreshMobilityNetworkStatusUseCase(
+                mobilityNetworkId = getCurrentMobilityNetworkIdFlowUseCase().value,
+            )
             val result = getMobilityNetworkStatusFlowUseCase().value
             _uiState.update { prev ->
                 prev.copy(
@@ -121,7 +121,7 @@ internal class OriginListViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun combineStationListWithUserCoordinates() {
-        val locationFlow: Flow<Coordinates> =
+        val locationFlow =
             getLocationFlowUseCase()
                 .map { result ->
                     result.fold(
@@ -139,11 +139,6 @@ internal class OriginListViewModel(
                         },
                     )
                 }.filterNotNull()
-                .shareIn(
-                    scope = viewModelScope,
-                    started = Lazily,
-                    replay = 1,
-                )
 
         getMobilityNetworkStatusFlowUseCase()
             .onStart {

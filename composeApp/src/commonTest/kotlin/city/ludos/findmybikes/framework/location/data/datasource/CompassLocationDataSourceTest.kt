@@ -8,7 +8,7 @@
 package city.ludos.findmybikes.framework.location.data.datasource
 
 import app.cash.turbine.test
-import city.ludos.findmybikes.core.domain.LocationUpdateException
+import city.ludos.findmybikes.core.domain.UserLocationUpdateException
 import city.ludos.findmybikes.fake.core.location.data.datasource.FakeGeolocator
 import dev.jordond.compass.Coordinates
 import dev.jordond.compass.Location
@@ -119,7 +119,7 @@ class CompassLocationDataSourceTest {
                 val result = awaitItem()
                 assertTrue(result.isFailure)
                 val exception = result.exceptionOrNull()
-                assertTrue(exception is LocationUpdateException.Error)
+                assertTrue(exception is UserLocationUpdateException.Error)
                 assertEquals(errorMessage, exception.message)
                 awaitComplete()
             }
@@ -136,7 +136,7 @@ class CompassLocationDataSourceTest {
             dataSource.getLocationFlow().test {
                 val result = awaitItem()
                 assertTrue(result.isFailure)
-                assertTrue(result.exceptionOrNull() is LocationUpdateException.NoTracking)
+                assertTrue(result.exceptionOrNull() is UserLocationUpdateException.NoTracking)
                 awaitComplete()
             }
         }
@@ -152,7 +152,7 @@ class CompassLocationDataSourceTest {
             dataSource.getLocationFlow().test {
                 val result = awaitItem()
                 assertTrue(result.isFailure)
-                assertTrue(result.exceptionOrNull() is LocationUpdateException.Waiting)
+                assertTrue(result.exceptionOrNull() is UserLocationUpdateException.Waiting)
                 awaitComplete()
             }
         }
@@ -170,7 +170,7 @@ class CompassLocationDataSourceTest {
             dataSource.getLocationFlow().test {
                 val result = awaitItem()
                 assertTrue(result.isFailure)
-                assertTrue(result.exceptionOrNull() is LocationUpdateException.PermissionDenied)
+                assertTrue(result.exceptionOrNull() is UserLocationUpdateException.PermissionDenied)
                 awaitComplete()
             }
         }
@@ -189,7 +189,7 @@ class CompassLocationDataSourceTest {
                 val result = awaitItem()
                 assertTrue(result.isFailure)
                 println("${result.exceptionOrNull()}")
-                assertTrue(result.exceptionOrNull() is LocationUpdateException.PermissionDeniedForever)
+                assertTrue(result.exceptionOrNull() is UserLocationUpdateException.PermissionDeniedForever)
                 awaitComplete()
             }
         }

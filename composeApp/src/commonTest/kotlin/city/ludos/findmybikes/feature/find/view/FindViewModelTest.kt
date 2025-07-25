@@ -8,11 +8,17 @@
 package city.ludos.findmybikes.feature.find.view
 
 import app.cash.turbine.test
-import city.ludos.findmybikes.core.domain.LocationUpdateException
-import city.ludos.findmybikes.core.domain.LocationUpdateException.NoTracking
+import city.ludos.findmybikes.core.domain.UserLocationUpdateException
+import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
+import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetNearestMobilityNetworkIdUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.SetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
 import city.ludos.findmybikes.fake.core.location.data.FakeLocationUpdateStarter
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
@@ -36,22 +42,39 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FindViewModelTest {
+    private fun createLoadNearestUseCase(
+        locationRepository: LocationRepositoryInterface = FakeSuccessLocationRepository(Coordinates(45.5, -73.6)),
+        mobilityRepository: MobilityRepositoryInterface = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations()),
+    ): LoadNearestMobilityNetworkStatusUseCase =
+        LoadNearestMobilityNetworkStatusUseCase(
+            getLocationUseCase = GetLocationFlowUseCase(locationRepository),
+            getMobilityNetworkListUseCase = GetMobilityNetworkListUseCase(mobilityRepository),
+            getNearestMobilityNetworkIdUseCase = GetNearestMobilityNetworkIdUseCase(),
+            setCurrentMobilityNetworkIdUseCase = SetCurrentMobilityNetworkIdUseCase(mobilityRepository),
+            refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepository),
+        )
+
     @Test
     fun `onLocationPermissionNotGranted emits LaunchLocationPermissionRequest event and sets naughty button visible`() =
         runTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
+            val locationRepo = FakeEmptyLocationRepository()
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val getMobilityNetworkListUseCase =
-                GetMobilityNetworkListUseCase(
-                    repository =
-                        FakeSuccessMobilityRepository(
-                            network = dummyMobilityNetworkMultipleStations(),
-                        ),
+
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
                 )
-            val vm = FindViewModel(startLocationUpdateUseCase, getLocationFlowUseCase, getMobilityNetworkListUseCase)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -81,16 +104,27 @@ class FindViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
+            val locationRepo = FakeEmptyLocationRepository()
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
             val getMobilityNetworkListUseCase =
                 GetMobilityNetworkListUseCase(
                     repository =
                         FakeSuccessMobilityRepository(
-                            network = dummyMobilityNetworkMultipleStations(),
+                            status = dummyMobilityNetworkMultipleStations(),
                         ),
                 )
-            val vm = FindViewModel(startLocationUpdateUseCase, getLocationFlowUseCase, getMobilityNetworkListUseCase)
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
+                )
 
             // Wait for initial load
             advanceUntilIdle()
@@ -113,16 +147,27 @@ class FindViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
+            val locationRepo = FakeEmptyLocationRepository()
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
             val getMobilityNetworkListUseCase =
                 GetMobilityNetworkListUseCase(
                     repository =
                         FakeSuccessMobilityRepository(
-                            network = dummyMobilityNetworkMultipleStations(),
+                            status = dummyMobilityNetworkMultipleStations(),
                         ),
                 )
-            val vm = FindViewModel(startLocationUpdateUseCase, getLocationFlowUseCase, getMobilityNetworkListUseCase)
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
+                )
 
             // Wait for initial load
             advanceUntilIdle()
@@ -147,16 +192,27 @@ class FindViewModelTest {
             Dispatchers.setMain(dispatcher)
 
             val coordinates = Coordinates(latitude = 45.5, longitude = -73.6)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository(coordinates))
+            val locationRepo = FakeSuccessLocationRepository(coordinates)
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
             val getMobilityNetworkListUseCase =
                 GetMobilityNetworkListUseCase(
                     repository =
                         FakeSuccessMobilityRepository(
-                            network = dummyMobilityNetworkMultipleStations(),
+                            status = dummyMobilityNetworkMultipleStations(),
                         ),
                 )
-            val vm = FindViewModel(startLocationUpdateUseCase, getLocationFlowUseCase, getMobilityNetworkListUseCase)
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
+                )
 
             // Wait for initial load
             advanceUntilIdle()
@@ -182,16 +238,27 @@ class FindViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(LocationUpdateException.PermissionDenied))
+            val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.PermissionDenied)
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
             val getMobilityNetworkListUseCase =
                 GetMobilityNetworkListUseCase(
                     repository =
                         FakeSuccessMobilityRepository(
-                            network = dummyMobilityNetworkMultipleStations(),
+                            status = dummyMobilityNetworkMultipleStations(),
                         ),
                 )
-            val vm = FindViewModel(startLocationUpdateUseCase, getLocationFlowUseCase, getMobilityNetworkListUseCase)
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
+                )
 
             // Wait for initial load
             advanceUntilIdle()
@@ -216,17 +283,21 @@ class FindViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val getLocationFlowUseCase =
-                GetLocationFlowUseCase(FakeFailureLocationRepository(LocationUpdateException.PermissionDeniedForever))
+            val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.PermissionDeniedForever)
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val getMobilityNetworkListUseCase =
-                GetMobilityNetworkListUseCase(
-                    repository =
-                        FakeSuccessMobilityRepository(
-                            network = dummyMobilityNetworkMultipleStations(),
-                        ),
+
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
                 )
-            val vm = FindViewModel(startLocationUpdateUseCase, getLocationFlowUseCase, getMobilityNetworkListUseCase)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -251,16 +322,21 @@ class FindViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(NoTracking))
+            val locationRepo = FakeFailureLocationRepository(NoTracking)
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val getMobilityNetworkListUseCase =
-                GetMobilityNetworkListUseCase(
-                    repository =
-                        FakeSuccessMobilityRepository(
-                            network = dummyMobilityNetworkMultipleStations(),
-                        ),
+
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
                 )
-            val vm = FindViewModel(startLocationUpdateUseCase, getLocationFlowUseCase, getMobilityNetworkListUseCase)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -282,16 +358,27 @@ class FindViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(LocationUpdateException.Waiting))
+            val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.Waiting)
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
             val getMobilityNetworkListUseCase =
                 GetMobilityNetworkListUseCase(
                     repository =
                         FakeSuccessMobilityRepository(
-                            network = dummyMobilityNetworkMultipleStations(),
+                            status = dummyMobilityNetworkMultipleStations(),
                         ),
                 )
-            val vm = FindViewModel(startLocationUpdateUseCase, getLocationFlowUseCase, getMobilityNetworkListUseCase)
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
+                )
 
             // Wait for initial load
             advanceUntilIdle()
@@ -314,16 +401,27 @@ class FindViewModelTest {
             Dispatchers.setMain(dispatcher)
 
             val errorMessage = "Custom location error"
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(LocationUpdateException.Error(errorMessage)))
+            val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.Error(errorMessage))
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
             val getMobilityNetworkListUseCase =
                 GetMobilityNetworkListUseCase(
                     repository =
                         FakeSuccessMobilityRepository(
-                            network = dummyMobilityNetworkMultipleStations(),
+                            status = dummyMobilityNetworkMultipleStations(),
                         ),
                 )
-            val vm = FindViewModel(startLocationUpdateUseCase, getLocationFlowUseCase, getMobilityNetworkListUseCase)
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
+                )
 
             // Wait for initial load
             advanceUntilIdle()
@@ -348,16 +446,27 @@ class FindViewModelTest {
             Dispatchers.setMain(dispatcher)
 
             val unknownException = RuntimeException("Unknown location error")
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeFailureLocationRepository(unknownException))
+            val locationRepo = FakeFailureLocationRepository(unknownException)
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
             val getMobilityNetworkListUseCase =
                 GetMobilityNetworkListUseCase(
                     repository =
                         FakeSuccessMobilityRepository(
-                            network = dummyMobilityNetworkMultipleStations(),
+                            status = dummyMobilityNetworkMultipleStations(),
                         ),
                 )
-            val vm = FindViewModel(startLocationUpdateUseCase, getLocationFlowUseCase, getMobilityNetworkListUseCase)
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
+                )
 
             // Wait for initial load
             advanceUntilIdle()
@@ -381,16 +490,27 @@ class FindViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeEmptyLocationRepository())
+            val locationRepo = FakeEmptyLocationRepository()
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
             val getMobilityNetworkListUseCase =
                 GetMobilityNetworkListUseCase(
                     repository =
                         FakeSuccessMobilityRepository(
-                            network = dummyMobilityNetworkMultipleStations(),
+                            status = dummyMobilityNetworkMultipleStations(),
                         ),
                 )
-            val vm = FindViewModel(startLocationUpdateUseCase, getLocationFlowUseCase, getMobilityNetworkListUseCase)
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
+                )
 
             // Wait for initial load
             advanceUntilIdle()

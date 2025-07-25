@@ -14,7 +14,11 @@ import kotlinx.coroutines.flow.StateFlow
 interface MobilityRepositoryInterface {
     val statusFlow: StateFlow<Result<MobilityNetworkStatus>>
 
-    suspend fun refreshStatus()
+    suspend fun getStatus(mobilityNetworkId: String?)
 
     suspend fun getNetworkLocationList(): Result<List<MobilityNetworkLocation>>
+
+    val currentMobilityNetworkIdFlow: StateFlow<String?>
+
+    fun setCurrentMobilityNetworkId(mobilityNetworkId: String)
 }

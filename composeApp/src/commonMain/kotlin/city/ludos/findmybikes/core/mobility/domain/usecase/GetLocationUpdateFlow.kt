@@ -9,10 +9,10 @@ package city.ludos.findmybikes.core.mobility.domain.usecase
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
 
 class GetLocationFlowUseCase(
     private val repository: LocationRepositoryInterface,
 ) {
-    operator fun invoke(): Flow<Result<Coordinates>> = repository.getUserLocationUpdatesFlow()
+    operator fun invoke(): SharedFlow<Result<Coordinates>> = repository.userLocationFlow
 }

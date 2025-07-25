@@ -23,7 +23,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class MobilityRepositoryTest {
-    @Test fun `refreshStatus publishes mapped domain on success`() =
+    private val testNetworkId = "bixi-montreal"
+
+    @Test
+    fun `getStatus publishes mapped domain on success`() =
         runTest {
             val networkStatusDto = dummyMobilityNetworkStatusResponseDto()
             val networkListDto = dummyMobilityNetworkListResponseDto()
@@ -31,49 +34,49 @@ class MobilityRepositoryTest {
             val repo =
                 MobilityRepository(
                     FakeSuccessMobilityDataSource(networkStatusDto, networkListDto),
-                    scope = this,
                 )
 
-            repo.refreshStatus()
+            repo.getStatus(testNetworkId)
             val result = repo.statusFlow.first()
 
             assertTrue(result.isSuccess)
             assertEquals(expected, result.getOrNull())
         }
 
-    @Test fun `refreshStatus publishes failure on dataSource failure`() =
+    @Test
+    fun `getStatus publishes failure on dataSource failure`() =
         runTest {
             val error = RuntimeException("network down")
             val repo =
                 MobilityRepository(
                     FakeFailureMobilityDataSource(error),
-                    scope = this,
                 )
 
-            repo.refreshStatus()
+            repo.getStatus(testNetworkId)
             val result = repo.statusFlow.first()
 
             assertTrue(result.isFailure)
             assertSame(error, result.exceptionOrNull())
         }
 
-    @Test fun `refreshStatus wraps thrown exception as failure`() =
+    @Test
+    fun `getStatus wraps thrown exception as failure`() =
         runTest {
             val error = IllegalStateException("boom!")
             val repo =
                 MobilityRepository(
                     FakeThrowingMobilityDataSource(error),
-                    scope = this,
                 )
 
-            repo.refreshStatus()
+            repo.getStatus(testNetworkId)
             val result = repo.statusFlow.first()
 
             assertTrue(result.isFailure)
             assertSame(error, result.exceptionOrNull())
         }
 
-    @Test fun `refreshStatus publishes failure when mapper throws`() =
+    @Test
+    fun `getStatus publishes failure when mapper throws`() =
         runTest {
             val networkStatusDto = dummyMobilityNetworkStatusResponseDto()
             val networkListDto = dummyMobilityNetworkListResponseDto()
@@ -83,18 +86,18 @@ class MobilityRepositoryTest {
             val repo =
                 MobilityRepository(
                     dataSource = FakeSuccessMobilityDataSource(networkStatusDto, networkListDto),
-                    scope = this,
                     mobilityNetworkStatusMapper = badMap,
                 )
 
-            repo.refreshStatus()
+            repo.getStatus(testNetworkId)
             val result = repo.statusFlow.first()
 
             assertTrue(result.isFailure)
             assertEquals("bad mapping", result.exceptionOrNull()?.message)
         }
 
-    @Test fun `getNetworkLocationList returns mapped domain on success`() =
+    @Test
+    fun `getNetworkLocationList returns mapped domain on success`() =
         runTest {
             val networkStatusDto = dummyMobilityNetworkStatusResponseDto()
             val networkListDto = dummyMobilityNetworkListResponseDto()
@@ -102,7 +105,6 @@ class MobilityRepositoryTest {
             val repo =
                 MobilityRepository(
                     FakeSuccessMobilityDataSource(networkStatusDto, networkListDto),
-                    scope = this,
                 )
 
             val result = repo.getNetworkLocationList()
@@ -111,13 +113,13 @@ class MobilityRepositoryTest {
             assertEquals(expected, result.getOrNull())
         }
 
-    @Test fun `getNetworkLocationList wraps thrown exception as failure`() =
+    @Test
+    fun `getNetworkLocationList wraps thrown exception as failure`() =
         runTest {
             val error = IllegalStateException("boom!")
             val repo =
                 MobilityRepository(
                     FakeThrowingMobilityDataSource(error),
-                    scope = this,
                 )
 
             val result = repo.getNetworkLocationList()

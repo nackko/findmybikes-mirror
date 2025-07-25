@@ -15,7 +15,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class StationExtraDto(
     val uid: String? = null,
+    @Serializable(with = IntOrBooleanAsIntSerializer::class)
     val renting: Int? = null,
+    @Serializable(with = IntOrBooleanAsIntSerializer::class)
     val returning: Int? = null,
     @SerialName("last_updated") val lastUpdated: Long? = null,
     @SerialName("has_ebikes") val hasEbikes: Boolean? = null,

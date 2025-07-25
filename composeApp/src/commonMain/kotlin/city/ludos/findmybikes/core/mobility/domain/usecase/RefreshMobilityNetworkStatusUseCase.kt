@@ -12,5 +12,5 @@ import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepository
 class RefreshMobilityNetworkStatusUseCase(
     private val repository: MobilityRepositoryInterface,
 ) {
-    suspend operator fun invoke() = repository.refreshStatus()
+    suspend operator fun invoke(mobilityNetworkId: String?) = repository.getStatus(mobilityNetworkId = mobilityNetworkId)
 }

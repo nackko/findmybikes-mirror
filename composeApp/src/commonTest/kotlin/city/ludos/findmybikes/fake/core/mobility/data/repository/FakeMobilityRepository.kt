@@ -20,8 +20,15 @@ internal class FakeFailureMobilityRepository(
     private val _statusFlow = MutableStateFlow<Result<MobilityNetworkStatus>>(Result.failure(exception))
     override val statusFlow: StateFlow<Result<MobilityNetworkStatus>> = _statusFlow.asStateFlow()
 
-    override suspend fun refreshStatus() {
-        // re‐emit the same failure on refresh
+    private val _currentMobilityNetworkIdFlow = MutableStateFlow<String?>(null)
+    override val currentMobilityNetworkIdFlow: StateFlow<String?> = _currentMobilityNetworkIdFlow.asStateFlow()
+
+    override fun setCurrentMobilityNetworkId(mobilityNetworkId: String) {
+        _currentMobilityNetworkIdFlow.value = mobilityNetworkId
+    }
+
+    override suspend fun getStatus(mobilityNetworkId: String?) {
+        // emit the failure regardless of input
         _statusFlow.value = Result.failure(exception)
     }
 
@@ -29,15 +36,23 @@ internal class FakeFailureMobilityRepository(
 }
 
 internal class FakeSuccessMobilityRepository(
-    private val network: MobilityNetworkStatus,
+    private val status: MobilityNetworkStatus,
     private val networkList: List<MobilityNetworkLocation> = emptyList(),
+    initialMobilityNetworkId: String? = null,
 ) : MobilityRepositoryInterface {
-    private val _statusFlow = MutableStateFlow(Result.success(network))
+    private val _statusFlow = MutableStateFlow(Result.success(status))
     override val statusFlow: StateFlow<Result<MobilityNetworkStatus>> = _statusFlow.asStateFlow()
 
-    override suspend fun refreshStatus() {
-        // re‐emit the same success on refresh
-        _statusFlow.value = Result.success(network)
+    private val _currentMobilityNetworkIdFlow = MutableStateFlow(initialMobilityNetworkId)
+    override val currentMobilityNetworkIdFlow: StateFlow<String?> = _currentMobilityNetworkIdFlow.asStateFlow()
+
+    override fun setCurrentMobilityNetworkId(mobilityNetworkId: String) {
+        _currentMobilityNetworkIdFlow.value = mobilityNetworkId
+    }
+
+    override suspend fun getStatus(mobilityNetworkId: String?) {
+        // emit the stored success value regardless of input
+        _statusFlow.value = Result.success(status)
     }
 
     override suspend fun getNetworkLocationList(): Result<List<MobilityNetworkLocation>> = Result.success(networkList)

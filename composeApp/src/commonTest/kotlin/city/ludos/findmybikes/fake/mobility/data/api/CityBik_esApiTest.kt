@@ -31,7 +31,7 @@ class CityBik_esApiTest {
     private val json = Json { encodeDefaults = true }
 
     @Test
-    fun `getMontreal returns success when client yields valid JSON`() =
+    fun `getNetworkStatus returns success when client yields valid JSON`() =
         runTest {
             // Given: client that returns 200 + our dummy DTO
             val dto = dummyMobilityNetworkStatusResponseDto()
@@ -54,7 +54,7 @@ class CityBik_esApiTest {
             val api = CityBik_esApi(client)
 
             // When
-            val result = api.getMontreal()
+            val result = api.getNetworkStatus("bixi-montreal")
 
             // Then
             assertTrue(result.isSuccess)
@@ -62,7 +62,7 @@ class CityBik_esApiTest {
         }
 
     @Test
-    fun `getMontreal returns failure on HTTP error status`() =
+    fun `getNetworkStatus returns failure on HTTP error status`() =
         runTest {
             // Given: client that returns a 500
             val client =
@@ -76,7 +76,7 @@ class CityBik_esApiTest {
             val api = CityBik_esApi(client)
 
             // When
-            val result = api.getMontreal()
+            val result = api.getNetworkStatus("bixi-montreal")
 
             // Then
             assertTrue(result.isFailure)

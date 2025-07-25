@@ -12,13 +12,15 @@ import androidx.compose.ui.graphics.Color.Companion.Transparent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.domain.LocationUpdateException
+import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
+import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDenied
+import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDeniedForever
+import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
-import co.touchlab.kermit.Logger
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
 import kotlinx.coroutines.flow.Flow
@@ -32,7 +34,7 @@ import kotlinx.coroutines.launch
 internal class FindViewModel(
     private val startLocationUpdateUseCase: StartLocationUpdateUseCase,
     private val getLocationFlowUseCase: GetLocationFlowUseCase,
-    private val getMobilityNetworkListUseCase: GetMobilityNetworkListUseCase,
+    private val loadNearestMobilityNetworkStatusUseCase: LoadNearestMobilityNetworkStatusUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = FindUiState())
     val uiState: StateFlow<FindUiState> = _uiState.asStateFlow()
@@ -42,8 +44,14 @@ internal class FindViewModel(
 
     init {
         viewModelScope.launch {
-            getMobilityNetworkListUseCase().onSuccess { networkList ->
-                Logger.e("$networkList")
+            loadNearestMobilityNetworkStatusUseCase().onFailure { exception ->
+                _uiState.update { previousState ->
+                    previousState.copy(
+                        isProgressIndicatorVisible = false,
+                        isErrorMessageVisible = true,
+                        errorMessage = exception.message,
+                    )
+                }
             }
         }
     }
@@ -103,20 +111,20 @@ internal class FindViewModel(
 
     private fun handleLocationException(exception: Throwable) =
         when (exception) {
-            is LocationUpdateException.PermissionDenied ->
+            is PermissionDenied ->
                 viewModelScope.launch { _uiEventChannel.send(element = FindUiEvent.LaunchLocationPermissionRequest) }
 
-            is LocationUpdateException.PermissionDeniedForever ->
+            is PermissionDeniedForever ->
                 viewModelScope.launch { _uiEventChannel.send(element = OpenAppSettings) }
 
-            is LocationUpdateException.NoTracking ->
+            is NoTracking ->
                 _uiState.update { uiState ->
                     uiState.copy(
                         isErrorMessageVisible = true,
                         errorMessage = "Location tracking is OFF",
                     )
                 }
-            is LocationUpdateException.Waiting ->
+            is Waiting ->
                 _uiState.update { uiState ->
                     uiState.copy(
                         isErrorMessageVisible = true,

@@ -11,9 +11,13 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import io.ktor.resources.Resource
 
 @KoverExclude
-@Resource(path = "v2/networks/bixi-montreal")
-object BixiMontrealResource
-
-@KoverExclude
 @Resource(path = "v2/networks")
-object NetworkListResource
+object MobilityNetworkListResource {
+    @Suppress("unused")
+    @Resource("{networkId}")
+    @KoverExclude
+    class MobilityNetworkStatusResource(
+        val parent: MobilityNetworkListResource = MobilityNetworkListResource,
+        val networkId: String,
+    )
+}

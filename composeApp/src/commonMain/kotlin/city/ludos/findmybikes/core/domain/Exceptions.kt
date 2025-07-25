@@ -36,18 +36,27 @@ sealed class HttpException(
 }
 
 @KoverExclude
-sealed class LocationUpdateException(
+sealed class UserLocationUpdateException(
     message: String? = null,
 ) : Exception(message) {
-    data object PermissionDenied : LocationUpdateException()
+    data object PermissionDenied : UserLocationUpdateException()
 
-    data object PermissionDeniedForever : LocationUpdateException()
+    data object PermissionDeniedForever : UserLocationUpdateException()
 
     data class Error(
         val errorMessage: String?,
-    ) : LocationUpdateException(message = errorMessage)
+    ) : UserLocationUpdateException(message = errorMessage)
 
-    data object NoTracking : LocationUpdateException()
+    data object NoTracking : UserLocationUpdateException()
 
-    data object Waiting : LocationUpdateException()
+    data object Waiting : UserLocationUpdateException()
+}
+
+@KoverExclude
+sealed class MobilityNetworkException : Exception() {
+    data object NotLoaded : MobilityNetworkException()
+
+    data object NullId : MobilityNetworkException()
+
+    data object EmptyLocationList : MobilityNetworkException()
 }

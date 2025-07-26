@@ -1,0 +1,23 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (c) 2025 ludos.city Inc.
+ *
+ * Created on July 26, 2025 by nackko.
+ */
+
+package city.ludos.findmybikes.core.appstate.di
+
+import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.appstate.data.repository.AppStateRepository
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
+import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
+import org.koin.dsl.module
+
+@KoverExclude
+fun appStateModule() =
+    module {
+        single<AppStateRepositoryInterface> { AppStateRepository() }
+        single { GetTabSelectionFlowUseCase(repository = get()) }
+        single { SetTabSelectionUseCase(repository = get()) }
+    }

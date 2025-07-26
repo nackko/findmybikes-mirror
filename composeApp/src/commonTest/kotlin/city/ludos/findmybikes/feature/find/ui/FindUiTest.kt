@@ -7,6 +7,8 @@
 
 package city.ludos.findmybikes.feature.find.ui
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -53,7 +55,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-@OptIn(ExperimentalTestApi::class, ExperimentalPermissionsApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
 class FindUiTest : KoinTest {
     private val testViewModelStoreOwner =
         object : ViewModelStoreOwner {
@@ -121,6 +123,10 @@ class FindUiTest : KoinTest {
                         uiEventFlow = emptyFlow(),
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
+                        onPageSelected = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
                     )
                 }
             }
@@ -150,6 +156,10 @@ class FindUiTest : KoinTest {
                         uiEventFlow = flowOf(FindUiEvent.LaunchLocationPermissionRequest),
                         launchLocationPermissionRequest = { launchLocationPermissionRequestCalled = true },
                         openAppSettings = {},
+                        onPageSelected = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
                     )
                 }
             }
@@ -180,12 +190,84 @@ class FindUiTest : KoinTest {
                         uiEventFlow = flowOf(FindUiEvent.OpenAppSettings),
                         launchLocationPermissionRequest = {},
                         openAppSettings = { openAppSettingsCalled = true },
+                        onPageSelected = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
                     )
                 }
             }
 
             waitForIdle()
             assertTrue(openAppSettingsCalled, "Expected openAppSettings() to be called")
+        }
+
+    @Test
+    fun `UI event flow with HideBottomSheet calls hideBottomSheet`() =
+        runComposeUiTest {
+            var hideBottomSheetCalled = false
+
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isErrorMessageVisible = false,
+                        isNaughtyButtonVisible = false,
+                        errorMessage = null,
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        onNaughtyButtonClick = {},
+                        uiEventFlow = flowOf(FindUiEvent.HideBottomSheet),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = { },
+                        onPageSelected = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        hideBottomSheet = { hideBottomSheetCalled = true },
+                        expandBottomSheet = {},
+                    )
+                }
+            }
+
+            waitForIdle()
+            assertTrue(hideBottomSheetCalled, "Expected hideBottomSheet() to be called")
+        }
+
+    @Test
+    fun `UI event flow with ExpandBottomSheet calls hideBottomSheet`() =
+        runComposeUiTest {
+            var expandBottomSheetCalled = false
+
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isErrorMessageVisible = false,
+                        isNaughtyButtonVisible = false,
+                        errorMessage = null,
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        onNaughtyButtonClick = {},
+                        uiEventFlow = flowOf(FindUiEvent.ExpandBottomSheet),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = { },
+                        onPageSelected = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        hideBottomSheet = {},
+                        expandBottomSheet = { expandBottomSheetCalled = true },
+                    )
+                }
+            }
+
+            waitForIdle()
+            assertTrue(expandBottomSheetCalled, "Expected expandBottomSheetCalled() to be called")
         }
 
     @Test
@@ -210,6 +292,10 @@ class FindUiTest : KoinTest {
                         uiEventFlow = emptyFlow(),
                         openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        onPageSelected = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
                     )
                 }
             }
@@ -241,6 +327,10 @@ class FindUiTest : KoinTest {
                         uiEventFlow = emptyFlow(),
                         openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        onPageSelected = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
                     )
                 }
             }
@@ -271,6 +361,10 @@ class FindUiTest : KoinTest {
                         uiEventFlow = emptyFlow(),
                         openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        onPageSelected = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
                     )
                 }
             }
@@ -302,6 +396,10 @@ class FindUiTest : KoinTest {
                         uiEventFlow = emptyFlow(),
                         openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        onPageSelected = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
                     )
                 }
             }
@@ -333,6 +431,10 @@ class FindUiTest : KoinTest {
                         uiEventFlow = emptyFlow(),
                         openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        onPageSelected = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
                     )
                 }
             }
@@ -364,6 +466,10 @@ class FindUiTest : KoinTest {
                         uiEventFlow = emptyFlow(),
                         openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        onPageSelected = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
                     )
                 }
             }
@@ -394,6 +500,10 @@ class FindUiTest : KoinTest {
                         uiEventFlow = emptyFlow(),
                         openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        onPageSelected = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
                     )
                 }
             }

@@ -15,10 +15,5 @@ value class Distance(
 ) {
     companion object {
         fun fromMeters(m: Double): Distance = Distance(meters = m)
-
-        fun fromKilometers(km: Double): Distance = Distance(meters = km * 1_000)
     }
-
-    val kilometres: Double
-        get() = meters / 1_000
 }

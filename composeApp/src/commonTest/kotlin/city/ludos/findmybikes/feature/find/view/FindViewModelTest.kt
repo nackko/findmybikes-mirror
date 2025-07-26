@@ -8,8 +8,12 @@
 package city.ludos.findmybikes.feature.find.view
 
 import app.cash.turbine.test
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
@@ -20,6 +24,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNe
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.SetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
+import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
 import city.ludos.findmybikes.fake.core.location.data.FakeLocationUpdateStarter
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeFailureLocationRepository
@@ -62,9 +67,12 @@ class FindViewModelTest {
 
             val locationRepo = FakeEmptyLocationRepository()
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
 
             val vm =
                 FindViewModel(
@@ -74,6 +82,8 @@ class FindViewModelTest {
                         locationRepo,
                         mobilityRepo,
                     ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
                 )
 
             // Wait for initial load
@@ -106,16 +116,13 @@ class FindViewModelTest {
 
             val locationRepo = FakeEmptyLocationRepository()
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val getMobilityNetworkListUseCase =
-                GetMobilityNetworkListUseCase(
-                    repository =
-                        FakeSuccessMobilityRepository(
-                            status = dummyMobilityNetworkMultipleStations(),
-                        ),
-                )
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
+
             val vm =
                 FindViewModel(
                     startLocationUpdateUseCase,
@@ -124,6 +131,8 @@ class FindViewModelTest {
                         locationRepo,
                         mobilityRepo,
                     ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
                 )
 
             // Wait for initial load
@@ -149,16 +158,13 @@ class FindViewModelTest {
 
             val locationRepo = FakeEmptyLocationRepository()
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val getMobilityNetworkListUseCase =
-                GetMobilityNetworkListUseCase(
-                    repository =
-                        FakeSuccessMobilityRepository(
-                            status = dummyMobilityNetworkMultipleStations(),
-                        ),
-                )
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
+
             val vm =
                 FindViewModel(
                     startLocationUpdateUseCase,
@@ -167,6 +173,8 @@ class FindViewModelTest {
                         locationRepo,
                         mobilityRepo,
                     ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
                 )
 
             // Wait for initial load
@@ -186,24 +194,20 @@ class FindViewModelTest {
         }
 
     @Test
-    fun `onLocationPermissionGranted with successful location flow hides error and naughty button`() =
+    fun `onPageSelected with ORIGIN emits HideBottomSheet event`() =
         runTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val coordinates = Coordinates(latitude = 45.5, longitude = -73.6)
-            val locationRepo = FakeSuccessLocationRepository(coordinates)
+            val locationRepo = FakeEmptyLocationRepository()
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val getMobilityNetworkListUseCase =
-                GetMobilityNetworkListUseCase(
-                    repository =
-                        FakeSuccessMobilityRepository(
-                            status = dummyMobilityNetworkMultipleStations(),
-                        ),
-                )
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
+
             val vm =
                 FindViewModel(
                     startLocationUpdateUseCase,
@@ -212,6 +216,95 @@ class FindViewModelTest {
                         locationRepo,
                         mobilityRepo,
                     ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
+                )
+
+            // Wait for initial load
+            advanceUntilIdle()
+
+            // Act & Assert: test UI event emission
+            vm.uiEventChannel.test {
+                vm.onPageSelected(ORIGIN)
+
+                // Assert: event should be emitted
+                assertEquals(FindUiEvent.HideBottomSheet, awaitItem())
+
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            Dispatchers.resetMain()
+        }
+
+    @Test
+    fun `onPageSelected with DESTINATION emits ExpandBottomSheet event`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(dispatcher)
+
+            val locationRepo = FakeEmptyLocationRepository()
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
+            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
+
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
+                )
+
+            // Wait for initial load
+            advanceUntilIdle()
+
+            // Act & Assert: test UI event emission
+            vm.uiEventChannel.test {
+                vm.onPageSelected(TabSelection.DESTINATION)
+
+                // Assert: event should be emitted
+                assertEquals(FindUiEvent.ExpandBottomSheet, awaitItem())
+
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            Dispatchers.resetMain()
+        }
+
+    @Test
+    fun `onLocationPermissionGranted with successful location flow hides error and naughty button`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(dispatcher)
+
+            val coordinates = Coordinates(latitude = 45.5, longitude = -73.6)
+            val locationRepo = FakeSuccessLocationRepository(coordinates)
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
+
+            val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
+            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
+
+            val vm =
+                FindViewModel(
+                    startLocationUpdateUseCase,
+                    getLocationFlowUseCase,
+                    createLoadNearestUseCase(
+                        locationRepo,
+                        mobilityRepo,
+                    ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
                 )
 
             // Wait for initial load
@@ -240,16 +333,13 @@ class FindViewModelTest {
 
             val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.PermissionDenied)
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val getMobilityNetworkListUseCase =
-                GetMobilityNetworkListUseCase(
-                    repository =
-                        FakeSuccessMobilityRepository(
-                            status = dummyMobilityNetworkMultipleStations(),
-                        ),
-                )
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
+
             val vm =
                 FindViewModel(
                     startLocationUpdateUseCase,
@@ -258,6 +348,8 @@ class FindViewModelTest {
                         locationRepo,
                         mobilityRepo,
                     ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
                 )
 
             // Wait for initial load
@@ -285,9 +377,12 @@ class FindViewModelTest {
 
             val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.PermissionDeniedForever)
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
 
             val vm =
                 FindViewModel(
@@ -297,6 +392,8 @@ class FindViewModelTest {
                         locationRepo,
                         mobilityRepo,
                     ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
                 )
 
             // Wait for initial load
@@ -324,9 +421,12 @@ class FindViewModelTest {
 
             val locationRepo = FakeFailureLocationRepository(NoTracking)
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
 
             val vm =
                 FindViewModel(
@@ -336,6 +436,8 @@ class FindViewModelTest {
                         locationRepo,
                         mobilityRepo,
                     ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
                 )
 
             // Wait for initial load
@@ -360,16 +462,13 @@ class FindViewModelTest {
 
             val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.Waiting)
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val getMobilityNetworkListUseCase =
-                GetMobilityNetworkListUseCase(
-                    repository =
-                        FakeSuccessMobilityRepository(
-                            status = dummyMobilityNetworkMultipleStations(),
-                        ),
-                )
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
+
             val vm =
                 FindViewModel(
                     startLocationUpdateUseCase,
@@ -378,6 +477,8 @@ class FindViewModelTest {
                         locationRepo,
                         mobilityRepo,
                     ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
                 )
 
             // Wait for initial load
@@ -403,16 +504,13 @@ class FindViewModelTest {
             val errorMessage = "Custom location error"
             val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.Error(errorMessage))
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val getMobilityNetworkListUseCase =
-                GetMobilityNetworkListUseCase(
-                    repository =
-                        FakeSuccessMobilityRepository(
-                            status = dummyMobilityNetworkMultipleStations(),
-                        ),
-                )
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
+
             val vm =
                 FindViewModel(
                     startLocationUpdateUseCase,
@@ -421,6 +519,8 @@ class FindViewModelTest {
                         locationRepo,
                         mobilityRepo,
                     ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
                 )
 
             // Wait for initial load
@@ -448,16 +548,13 @@ class FindViewModelTest {
             val unknownException = RuntimeException("Unknown location error")
             val locationRepo = FakeFailureLocationRepository(unknownException)
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val getMobilityNetworkListUseCase =
-                GetMobilityNetworkListUseCase(
-                    repository =
-                        FakeSuccessMobilityRepository(
-                            status = dummyMobilityNetworkMultipleStations(),
-                        ),
-                )
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
+
             val vm =
                 FindViewModel(
                     startLocationUpdateUseCase,
@@ -466,6 +563,8 @@ class FindViewModelTest {
                         locationRepo,
                         mobilityRepo,
                     ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
                 )
 
             // Wait for initial load
@@ -492,16 +591,13 @@ class FindViewModelTest {
 
             val locationRepo = FakeEmptyLocationRepository()
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val getMobilityNetworkListUseCase =
-                GetMobilityNetworkListUseCase(
-                    repository =
-                        FakeSuccessMobilityRepository(
-                            status = dummyMobilityNetworkMultipleStations(),
-                        ),
-                )
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
+
             val vm =
                 FindViewModel(
                     startLocationUpdateUseCase,
@@ -510,6 +606,8 @@ class FindViewModelTest {
                         locationRepo,
                         mobilityRepo,
                     ),
+                    setTabSelectionUseCase,
+                    getTabSelectionFlowUseCase,
                 )
 
             // Wait for initial load

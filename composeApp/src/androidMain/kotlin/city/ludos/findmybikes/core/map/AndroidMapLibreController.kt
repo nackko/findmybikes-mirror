@@ -23,7 +23,6 @@ import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.expressions.Expression.interpolate
@@ -49,7 +48,6 @@ import org.maplibre.geojson.Point
 
 @KoverExclude
 class AndroidMapLibreController(
-    private val mapView: MapView,
     private val map: MapLibreMap,
 ) : MapController {
     private var locationComponent: LocationComponent? = null

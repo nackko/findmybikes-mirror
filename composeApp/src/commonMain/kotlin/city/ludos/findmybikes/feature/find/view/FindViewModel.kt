@@ -12,13 +12,19 @@ import androidx.compose.ui.graphics.Color.Companion.Transparent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDenied
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDeniedForever
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
+import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
+import city.ludos.findmybikes.feature.find.view.FindUiEvent.HideBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
 import kotlinx.coroutines.channels.Channel
@@ -35,6 +41,8 @@ internal class FindViewModel(
     private val startLocationUpdateUseCase: StartLocationUpdateUseCase,
     private val getLocationFlowUseCase: GetLocationFlowUseCase,
     private val loadNearestMobilityNetworkStatusUseCase: LoadNearestMobilityNetworkStatusUseCase,
+    private val setTabSelectionUseCase: SetTabSelectionUseCase,
+    private val getTabSelectionUseCase: GetTabSelectionFlowUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = FindUiState())
     val uiState: StateFlow<FindUiState> = _uiState.asStateFlow()
@@ -109,6 +117,18 @@ internal class FindViewModel(
 
     fun onNaughtyButtonClick() = viewModelScope.launch { _uiEventChannel.send(element = OpenAppSettings) }
 
+    fun onPageSelected(newPage: TabSelection) {
+        setTabSelectionUseCase(newPage)
+
+        viewModelScope.launch {
+            if (newPage == ORIGIN) {
+                _uiEventChannel.send(HideBottomSheet)
+            } else {
+                _uiEventChannel.send(ExpandBottomSheet)
+            }
+        }
+    }
+
     private fun handleLocationException(exception: Throwable) =
         when (exception) {
             is PermissionDenied ->
@@ -160,6 +180,10 @@ internal sealed class FindUiEvent {
     object OpenAppSettings : FindUiEvent()
 
     object LaunchLocationPermissionRequest : FindUiEvent()
+
+    object ExpandBottomSheet : FindUiEvent()
+
+    object HideBottomSheet : FindUiEvent()
 }
 
 private const val LOCATION_REQUEST_INTERVAL_MILLIS = 3000L

@@ -19,10 +19,13 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.design.theme.Colors
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.feature.find.ui.component.FindTabResources.DESTINATION
 import city.ludos.findmybikes.feature.find.ui.component.FindTabResources.ORIGIN
 import city.ludos.findmybikes.feature.originlist.ui.OriginListView
@@ -36,12 +39,25 @@ import org.jetbrains.compose.resources.StringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FindHorizontalPager(modifier: Modifier = Modifier) {
+internal fun FindHorizontalPager(
+    onPageSelected: (TabSelection) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val pagerState =
         rememberPagerState(
-            initialPage = ORIGIN.ordinal,
+            initialPage = DESTINATION.ordinal,
             pageCount = { FindTabResources.entries.size },
         )
+
+    LaunchedEffect(pagerState) {
+        snapshotFlow {
+            pagerState.currentPage to pagerState.isScrollInProgress
+        }.collect { (page, isScrolling) ->
+            if (!isScrolling) {
+                onPageSelected(TabSelection.entries.getOrElse(index = page) { TabSelection.ORIGIN })
+            }
+        }
+    }
 
     Column(
         modifier =

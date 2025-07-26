@@ -92,13 +92,14 @@ class FindHorizontalPagerTest {
                 CompositionLocalProvider(
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
-                    FindHorizontalPager()
+                    FindHorizontalPager(
+                        onPageSelected = {},
+                    )
                 }
             }
 
             onNodeWithTag(ROOT_COLUMN_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(HORIZONTAL_PAGER_TAG, useUnmergedTree = true).assertIsDisplayed()
-            onNodeWithTag(ORIGIN_TAB_TAG, useUnmergedTree = true).assertIsDisplayed()
-            // onNodeWithTag(DESTINATION_TAB_TAG, useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithTag(DESTINATION_TAB_TAG, useUnmergedTree = true).assertIsDisplayed()
         }
 }

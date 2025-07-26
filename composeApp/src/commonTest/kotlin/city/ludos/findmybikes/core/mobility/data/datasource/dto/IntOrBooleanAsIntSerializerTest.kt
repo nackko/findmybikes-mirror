@@ -26,50 +26,72 @@ class IntOrBooleanAsIntSerializerTest {
         val value: Int? = null,
     )
 
-    @Test
-    fun `deserialize int value`() {
+    @Test fun `deserialize int value`() {
         val result = json.decodeFromString<Wrapper>("""{"value": 42}""")
         assertEquals(42, result.value)
     }
 
-    @Test
-    fun `deserialize boolean true as 1`() {
+    @Test fun `deserialize negative int value`() {
+        val result = json.decodeFromString<Wrapper>("""{"value": -12}""")
+        assertEquals(-12, result.value)
+    }
+
+    @Test fun `deserialize boolean true as 1`() {
         val result = json.decodeFromString<Wrapper>("""{"value": true}""")
         assertEquals(1, result.value)
     }
 
-    @Test
-    fun `deserialize boolean false as 0`() {
+    @Test fun `deserialize boolean false as 0`() {
         val result = json.decodeFromString<Wrapper>("""{"value": false}""")
         assertEquals(0, result.value)
     }
 
-    @Test
-    fun `deserialize string int value`() {
+    @Test fun `deserialize string int value`() {
         val result = json.decodeFromString<Wrapper>("""{"value": "7"}""")
         assertEquals(7, result.value)
     }
 
-    @Test
-    fun `deserialize invalid string returns null`() {
+    @Test fun `deserialize negative string int value`() {
+        val result = json.decodeFromString<Wrapper>("""{"value": "-4"}""")
+        assertEquals(-4, result.value)
+    }
+
+    @Test fun `deserialize string boolean returns null`() {
+        val result = json.decodeFromString<Wrapper>("""{"value": "true"}""")
+        assertNull(result.value)
+    }
+
+    @Test fun `deserialize invalid string returns null`() {
         val result = json.decodeFromString<Wrapper>("""{"value": "foo"}""")
         assertNull(result.value)
     }
 
-    @Test
-    fun `deserialize null returns null`() {
+    @Test fun `deserialize float returns null`() {
+        val result = json.decodeFromString<Wrapper>("""{"value": 1.5}""")
+        assertNull(result.value)
+    }
+
+    @Test fun `deserialize object returns null`() {
+        val result = json.decodeFromString<Wrapper>("""{"value": {"foo":"bar"}}""")
+        assertNull(result.value)
+    }
+
+    @Test fun `deserialize array returns null`() {
+        val result = json.decodeFromString<Wrapper>("""{"value": [1,2,3]}""")
+        assertNull(result.value)
+    }
+
+    @Test fun `deserialize null returns null`() {
         val result = json.decodeFromString<Wrapper>("""{"value": null}""")
         assertNull(result.value)
     }
 
-    @Test
-    fun `serialize int value`() {
+    @Test fun `serialize int value`() {
         val result = json.encodeToString(Wrapper(99))
         assertEquals("""{"value":99}""", result)
     }
 
-    @Test
-    fun `serialize null value`() {
+    @Test fun `serialize null value`() {
         val result = json.encodeToString(Wrapper(null))
         assertEquals("""{}""", result)
     }

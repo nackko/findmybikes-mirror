@@ -11,14 +11,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.feature.map.view.ui.FindMapView
 
 @Composable
-internal fun FindContent(modifier: Modifier = Modifier) {
+internal fun FindContent(
+    onPageSelected: (TabSelection) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier,
     ) {
         FindHorizontalPager(
+            onPageSelected = onPageSelected,
             modifier =
                 Modifier
                     .weight(1f),

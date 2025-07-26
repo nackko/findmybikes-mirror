@@ -145,13 +145,20 @@ class AndroidMapLibreController(
             setProperties(
                 circleColor(Expression.toColor(Expression.get("fillColor"))),
                 circleStrokeColor(Expression.toColor(Expression.get("strokeColor"))),
-                circleStrokeWidth(Expression.get("strokeWidth")),
+                circleStrokeWidth(
+                    interpolate(
+                        linear(),
+                        zoom(),
+                        stop(MAX_ZOOM_OUT_LEVEL, literal(MIN_CIRCLE_STROKE_WIDTH)),
+                        stop(MAX_ZOOM_IN_LEVEL, literal(MAX_CIRCLE_STROKE_WIDTH)),
+                    ),
+                ),
                 circleRadius(
                     interpolate(
                         linear(),
                         zoom(),
-                        stop(MAX_ZOOM_OUT_LEVEL, literal(MIN_RADIUS_PX)),
-                        stop(MAX_ZOOM_IN_LEVEL, literal(MAX_RADIUS_PX)),
+                        stop(MAX_ZOOM_OUT_LEVEL, literal(MIN_CIRCLE_RADIUS)),
+                        stop(MAX_ZOOM_IN_LEVEL, literal(MAX_CIRCLE_RADIUS)),
                     ),
                 ),
             )

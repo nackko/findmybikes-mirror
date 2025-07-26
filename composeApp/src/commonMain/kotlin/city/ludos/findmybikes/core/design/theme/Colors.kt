@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.design.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.Black
+import androidx.compose.ui.graphics.Color.Companion.Gray
 import androidx.compose.ui.graphics.Color.Companion.White
 import city.ludos.findmybikes.core.annotation.KoverExclude
 
@@ -125,10 +126,10 @@ object Colors {
     val markerFillYellowDark = Color(0xFFFFCC02)
     val markerFillRed = Color(0xFFE57373)
 
-    val markerStrokeDarkCriticalAvailabilityDark = Black
+    val markerStrokeDarkCriticalAvailabilityDark = Gray
     val markerStrokeDarkCriticalAvailabilityLight = White
-    val markerStrokeLowAvailabilityDark = White
+    val markerStrokeLowAvailabilityDark = Black
     val markerStrokeLowAvailabilityLight = Black
-    val markerStrokeHighAvailabilityDark = White
+    val markerStrokeHighAvailabilityDark = Black
     val markerStrokeHighAvailabilityLight = Black
 }

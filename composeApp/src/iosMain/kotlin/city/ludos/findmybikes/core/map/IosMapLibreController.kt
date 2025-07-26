@@ -194,12 +194,29 @@ class IosMapLibreController(
         MLNCircleStyleLayer(identifier = CIRCLES_LAYER_ID, source = source).apply {
             circleColor = NSExpression.expressionForKeyPath("fillColor")
             circleStrokeColor = NSExpression.expressionForKeyPath("strokeColor")
-            circleStrokeWidth = NSExpression.expressionForKeyPath("strokeWidth")
 
-            val stops =
+            val strokeWidthStops =
                 mapOf(
-                    MAX_ZOOM_OUT_LEVEL to MIN_RADIUS_PX,
-                    MAX_ZOOM_IN_LEVEL to MAX_RADIUS_PX,
+                    MAX_ZOOM_OUT_LEVEL to MIN_CIRCLE_STROKE_WIDTH,
+                    MAX_ZOOM_IN_LEVEL to MAX_CIRCLE_STROKE_WIDTH,
+                )
+
+            circleStrokeWidth =
+                NSExpression.expressionForFunction(
+                    "mgl_interpolate:withCurveType:parameters:stops:",
+                    arguments =
+                        listOf(
+                            NSExpression.expressionForVariable("zoomLevel"),
+                            NSExpression.expressionForConstantValue("linear"),
+                            NSExpression.expressionForConstantValue(null),
+                            NSExpression.expressionForConstantValue(strokeWidthStops),
+                        ),
+                )
+
+            val radiusStops =
+                mapOf(
+                    MAX_ZOOM_OUT_LEVEL to MIN_CIRCLE_RADIUS,
+                    MAX_ZOOM_IN_LEVEL to MAX_CIRCLE_RADIUS,
                 )
             circleRadius =
                 NSExpression.expressionForFunction(
@@ -209,7 +226,7 @@ class IosMapLibreController(
                             NSExpression.expressionForVariable("zoomLevel"),
                             NSExpression.expressionForConstantValue("linear"),
                             NSExpression.expressionForConstantValue(null),
-                            NSExpression.expressionForConstantValue(stops),
+                            NSExpression.expressionForConstantValue(radiusStops),
                         ),
                 )
         }

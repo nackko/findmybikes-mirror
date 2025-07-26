@@ -32,7 +32,10 @@ internal const val CIRCLE_STROKE_WIDTH = 4.5f
 
 internal const val TRIP_ORIGIN_ICON_OFFSET_Y = -15.0f
 
-internal const val MAX_ZOOM_OUT_LEVEL = 13.75
+internal const val MAX_ZOOM_OUT_LEVEL = 11.75
 internal const val MAX_ZOOM_IN_LEVEL = 21.0
-internal const val MIN_RADIUS_PX = 1f
-internal const val MAX_RADIUS_PX = 35f
+internal const val MIN_CIRCLE_RADIUS = 3f
+internal const val MAX_CIRCLE_RADIUS = 35f
+
+internal const val MIN_CIRCLE_STROKE_WIDTH = 2
+internal const val MAX_CIRCLE_STROKE_WIDTH = 5

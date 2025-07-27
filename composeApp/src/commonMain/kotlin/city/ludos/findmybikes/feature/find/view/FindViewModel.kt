@@ -7,8 +7,6 @@
 
 package city.ludos.findmybikes.feature.find.view
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Color.Companion.Transparent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
@@ -26,7 +24,6 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUs
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.HideBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
-import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
 import kotlinx.coroutines.flow.Flow
@@ -55,7 +52,6 @@ internal class FindViewModel(
             loadNearestMobilityNetworkStatusUseCase().onFailure { exception ->
                 _uiState.update { previousState ->
                     previousState.copy(
-                        isProgressIndicatorVisible = false,
                         isErrorMessageVisible = true,
                         errorMessage = exception.message,
                     )
@@ -71,7 +67,6 @@ internal class FindViewModel(
 
         _uiState.update { uiState ->
             uiState.copy(
-                isProgressIndicatorVisible = false,
                 isNaughtyButtonVisible = true,
             )
         }
@@ -96,7 +91,6 @@ internal class FindViewModel(
                             _uiState.update { uiState ->
                                 uiState.copy(
                                     isProgressIndicatorVisible = false,
-                                    isRefreshing = false,
                                     isErrorMessageVisible = false,
                                 )
                             }
@@ -154,8 +148,6 @@ internal class FindViewModel(
             else ->
                 _uiState.update { uiState ->
                     uiState.copy(
-                        isProgressIndicatorVisible = false,
-                        isRefreshing = false,
                         isErrorMessageVisible = true,
                         errorMessage = "${exception.message}",
                     )
@@ -166,13 +158,9 @@ internal class FindViewModel(
 @KoverExclude
 internal data class FindUiState(
     val isProgressIndicatorVisible: Boolean = false,
-    val isRefreshing: Boolean = false,
     val isErrorMessageVisible: Boolean = false,
     val isNaughtyButtonVisible: Boolean = false,
     val errorMessage: String? = null,
-    val selectedStationId: String? = null,
-    val selectedRowBackground: Color = Transparent,
-    val mobilityNetworkStationList: List<StationUiModel> = emptyList(),
 )
 
 @KoverExclude

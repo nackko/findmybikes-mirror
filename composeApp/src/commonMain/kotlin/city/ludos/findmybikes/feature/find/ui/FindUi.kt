@@ -8,7 +8,6 @@
 package city.ludos.findmybikes.feature.find.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +18,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
@@ -27,14 +25,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.feature.destinationsheet.ui.DestinationSheetView
 import city.ludos.findmybikes.feature.find.ui.component.FindContent
 import city.ludos.findmybikes.feature.find.ui.component.FindErrorText
 import city.ludos.findmybikes.feature.find.ui.component.FindNaughtyButton
@@ -77,6 +77,9 @@ internal fun FindView(modifier: Modifier = Modifier) {
 
     val permissionState = rememberPermissionState(permission = FineLocation)
 
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
     val bottomSheetState =
         rememberBottomSheetScaffoldState(
             bottomSheetState =
@@ -85,6 +88,13 @@ internal fun FindView(modifier: Modifier = Modifier) {
                     skipHiddenState = false,
                 ),
         )
+
+    LaunchedEffect(bottomSheetState.bottomSheetState.currentValue) {
+        if (bottomSheetState.bottomSheetState.currentValue == SheetValue.PartiallyExpanded) {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
 
     FindUi(
         permissionStatus = permissionState.status,
@@ -101,7 +111,11 @@ internal fun FindView(modifier: Modifier = Modifier) {
         openAppSettings = { permissionState.openAppSettings() },
         onPageSelected = viewModel::onPageSelected,
         bottomSheetState = bottomSheetState,
-        hideBottomSheet = { scope.launch { bottomSheetState.bottomSheetState.hide() } },
+        hideBottomSheet = {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+            scope.launch { bottomSheetState.bottomSheetState.hide() }
+        },
         expandBottomSheet = { scope.launch { bottomSheetState.bottomSheetState.expand() } },
         modifier = modifier,
     )
@@ -162,16 +176,12 @@ internal fun FindUi(
         sheetPeekHeight = 0.dp,
         sheetContainerColor = MaterialTheme.colorScheme.inverseSurface,
         sheetContent = {
-            Column(
+            DestinationSheetView(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .fillMaxHeight(0.7f) // <-- here’s the key
-                        .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text("coming soon", style = MaterialTheme.typography.titleLarge)
-            }
+                        .fillMaxHeight(0.7f), // constant
+            )
         },
     ) { paddingValues ->
         Box(

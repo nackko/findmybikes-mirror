@@ -532,7 +532,6 @@ class FindViewModelTest {
 
             // Assert: progress hidden, refreshing stopped, error shown
             assertFalse(vm.uiState.value.isProgressIndicatorVisible)
-            assertFalse(vm.uiState.value.isRefreshing)
             assertTrue(vm.uiState.value.isErrorMessageVisible)
             assertEquals(errorMessage, vm.uiState.value.errorMessage)
 
@@ -576,7 +575,6 @@ class FindViewModelTest {
 
             // Assert: progress hidden, refreshing stopped, error shown
             assertFalse(vm.uiState.value.isProgressIndicatorVisible)
-            assertFalse(vm.uiState.value.isRefreshing)
             assertTrue(vm.uiState.value.isErrorMessageVisible)
             assertEquals("Unknown location error", vm.uiState.value.errorMessage)
 

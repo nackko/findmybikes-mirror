@@ -124,61 +124,7 @@ class OriginListViewModelTest {
                         isRefreshing = false,
                         isErrorMessageVisible = false,
                         errorMessage = null,
-                        selectedTripOriginId = "st-1",
-                        mobilityNetworkStationList = expectedStationList,
-                    ),
-                actual = vm.uiState.value,
-            )
-
-            Dispatchers.resetMain()
-        }
-
-    @Test
-    fun `uiState updates on success with multiple stations selects first station`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val network = dummyMobilityNetworkMultipleStations()
-            val repoMobility = FakeSuccessMobilityRepository(network)
-            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(repoMobility)
-            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(repoMobility)
-
-            val fakeLocationRepo = FakeSuccessLocationRepository()
-            val getTripOriginFlowUseCase = GetTripOriginFlowUseCase(fakeLocationRepo)
-            val setTripOriginUseCase = SetTripOriginUseCase(fakeLocationRepo)
-
-            val getLocationFlowUseCase = GetLocationFlowUseCase(fakeLocationRepo)
-            val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
-            val getCurrentMobilityNetworkIdFlowUseCase = GetCurrentMobilityNetworkIdFlowUseCase(repoMobility)
-
-            val vm =
-                OriginListViewModel(
-                    getCurrentMobilityNetworkIdFlowUseCase,
-                    getMobilityNetworkStatusFlowUseCase,
-                    refreshMobilityNetworkStatusUseCase,
-                    getTripOriginFlowUseCase,
-                    setTripOriginUseCase,
-                    getLocationFlowUseCase,
-                    getRowStylingUseCase,
-                )
-
-            advanceUntilIdle()
-
-            val expectedStationList =
-                listOf(
-                    StationUiModel("> 1h", "Station Three", "st-3", 0),
-                    StationUiModel("> 1h", "Station Two", "st-2", 3),
-                    StationUiModel("> 1h", "Station One", "st-1", 5),
-                )
-            assertEquals(
-                expected =
-                    OriginListUiState(
-                        isProgressIndicatorVisible = false,
-                        isRefreshing = false,
-                        isErrorMessageVisible = false,
-                        errorMessage = null,
-                        selectedTripOriginId = "st-3",
+                        selectedTripOriginId = null,
                         mobilityNetworkStationList = expectedStationList,
                     ),
                 actual = vm.uiState.value,
@@ -260,7 +206,7 @@ class OriginListViewModelTest {
 
             // let init & combine pipelines run
             advanceUntilIdle()
-            assertEquals("st-3", vm.uiState.value.selectedTripOriginId)
+            assertEquals(null, vm.uiState.value.selectedTripOriginId)
 
             // click -> advance -> assert
             vm.onRowClick("st-2")
@@ -306,14 +252,14 @@ class OriginListViewModelTest {
 
             advanceUntilIdle()
             assertFalse(vm.uiState.value.isRefreshing)
-            assertEquals("st-3", vm.uiState.value.selectedTripOriginId)
+            assertEquals(null, vm.uiState.value.selectedTripOriginId)
 
             vm.onPullToRefresh()
             assertTrue(vm.uiState.value.isRefreshing)
 
             advanceUntilIdle()
             assertFalse(vm.uiState.value.isRefreshing)
-            assertEquals("st-3", vm.uiState.value.selectedTripOriginId)
+            assertEquals(null, vm.uiState.value.selectedTripOriginId)
 
             Dispatchers.resetMain()
         }

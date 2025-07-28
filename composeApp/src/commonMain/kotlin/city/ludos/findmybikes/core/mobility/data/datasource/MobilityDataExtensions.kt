@@ -23,6 +23,10 @@ import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.entity.StationAvailability
 import city.ludos.findmybikes.core.mobility.domain.entity.Vehicle
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
+import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
+import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.CRITICAL
+import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.HIGH
+import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.LOW
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -85,6 +89,13 @@ fun StationDto.toDomain(): Station =
         hasPaymentTerminal = extra.hasPaymentTerminal ?: false,
     )
 
+fun Int.toAvailabilityLevel(): AvailabilityLevel =
+    when (this) {
+        in 0..CRITICAL_LEVEL_VEHICLE_COUNT_UPPER_BOUND -> CRITICAL
+        in LOW_LEVEL_VEHICLE_COUNT_LOWER_BOUND..LOW_LEVEL_VEHICLE_COUNT_UPPER_BOUND -> LOW
+        else -> HIGH
+    }
+
 @OptIn(ExperimentalTime::class)
 fun VehicleDto.toDomain() =
     Vehicle(
@@ -103,3 +114,7 @@ fun VehicleDto.toDomain() =
     )
 
 private const val DOUBLE_ZULU_REMOVE_REGEX = "([+-]\\d{2}:\\d{2})Z$"
+
+private const val CRITICAL_LEVEL_VEHICLE_COUNT_UPPER_BOUND = 1
+private const val LOW_LEVEL_VEHICLE_COUNT_LOWER_BOUND = 2
+private const val LOW_LEVEL_VEHICLE_COUNT_UPPER_BOUND = 4

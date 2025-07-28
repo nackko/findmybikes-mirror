@@ -56,7 +56,7 @@ internal class FakeEmptyLocationRepository(
  * Fake LocationRepository that starts with one coordinate (or any failure you choose),
  * supports trip‑origin, and has configurable search behavior.
  */
-internal class FakeSuccessLocationRepository(
+internal open class FakeSuccessLocationRepository(
     private val coordinatesResult: Result<Coordinates> =
         Result.success(
             Coordinates(latitude = 45.53543, longitude = -73.5822),

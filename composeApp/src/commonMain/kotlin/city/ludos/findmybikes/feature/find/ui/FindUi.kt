@@ -64,11 +64,14 @@ internal fun FindView(modifier: Modifier = Modifier) {
     val viewModel: FindViewModel =
         viewModel {
             FindViewModel(
-                startLocationUpdateUseCase = getKoin().get(),
-                getLocationFlowUseCase = getKoin().get(),
+                startUserLocationUpdateUseCase = getKoin().get(),
+                getUserLocationFlowUseCase = getKoin().get(),
                 loadNearestMobilityNetworkStatusUseCase = getKoin().get(),
                 getTabSelectionUseCase = getKoin().get(),
                 setTabSelectionUseCase = getKoin().get(),
+                getMobilityNetworkStatusFlowUseCase = getKoin().get(),
+                getTripOriginFlowUseCase = getKoin().get(),
+                setTripOriginUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()
@@ -174,7 +177,7 @@ internal fun FindUi(
             )
         },
         sheetPeekHeight = 0.dp,
-        sheetSwipeEnabled = false,
+        // sheetSwipeEnabled = false,
         sheetContainerColor = MaterialTheme.colorScheme.inverseSurface,
         sheetContent = {
             DestinationSheetView(

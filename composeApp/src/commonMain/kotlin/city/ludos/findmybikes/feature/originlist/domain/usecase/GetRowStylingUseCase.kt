@@ -8,10 +8,7 @@
 package city.ludos.findmybikes.feature.originlist.domain.usecase
 
 import androidx.compose.ui.graphics.Color
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.CRITICAL
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.HIGH
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.LOW
+import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
 
 internal typealias IsSelected = Boolean
 internal typealias IsDarkMode = Boolean
@@ -40,22 +37,11 @@ class GetRowStylingUseCase(
         inverseOnSurface: Color,
     ): RowStyling =
         stylingStrategy.getRowStyling(
-            availabilityLevel = getAvailabilityLevel(availabilityCount),
+            availabilityLevel = availabilityCount.toAvailabilityLevel(),
             isSelected = isSelected,
             isDarkMode = isDarkMode,
             surface = surface,
             onSurface = onSurface,
             inverseOnSurface = inverseOnSurface,
         )
-
-    private fun getAvailabilityLevel(count: Int): AvailabilityLevel =
-        when (count) {
-            in 0..CRITICAL_LEVEL_VEHICLE_COUNT_UPPER_BOUND -> CRITICAL
-            in LOW_LEVEL_VEHICLE_COUNT_LOWER_BOUND..LOW_LEVEL_VEHICLE_COUNT_UPPER_BOUND -> LOW
-            else -> HIGH
-        }
 }
-
-private const val CRITICAL_LEVEL_VEHICLE_COUNT_UPPER_BOUND = 1
-private const val LOW_LEVEL_VEHICLE_COUNT_LOWER_BOUND = 2
-private const val LOW_LEVEL_VEHICLE_COUNT_UPPER_BOUND = 4

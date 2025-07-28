@@ -63,7 +63,7 @@ class FindHorizontalPagerTest {
                     single {
                         OriginListViewModel(
                             getMobilityNetworkStatusFlowUseCase = get(),
-                            getLocationFlowUseCase = get(),
+                            getUserLocationFlowUseCase = get(),
                             getRowStylingUseCase = get(),
                             refreshMobilityNetworkStatusUseCase = get(),
                             getTripOriginFlowUseCase = get(),

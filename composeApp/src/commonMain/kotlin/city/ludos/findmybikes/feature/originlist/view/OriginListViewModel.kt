@@ -45,7 +45,7 @@ internal class OriginListViewModel(
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
     private val getTripOriginFlowUseCase: GetTripOriginFlowUseCase,
     private val setTripOriginUseCase: SetTripOriginUseCase,
-    private val getLocationFlowUseCase: GetLocationFlowUseCase,
+    private val getUserLocationFlowUseCase: GetLocationFlowUseCase,
     private val getRowStylingUseCase: GetRowStylingUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = OriginListUiState())
@@ -122,7 +122,7 @@ internal class OriginListViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun combineStationListWithUserCoordinates() {
         val locationFlow =
-            getLocationFlowUseCase()
+            getUserLocationFlowUseCase()
                 .map { result ->
                     result.fold(
                         onSuccess = { coordinates ->
@@ -158,17 +158,7 @@ internal class OriginListViewModel(
             .combine(locationFlow) { stationList, loc ->
                 stationList
                     .sortedBy { it.coordinates.distanceTo(loc).meters }
-                    .also { stationList ->
-                        if (getTripOriginFlowUseCase().value == null && stationList.isNotEmpty()) {
-                            setTripOriginUseCase(
-                                tripOrigin =
-                                    TripOrigin(
-                                        id = stationList.first().id,
-                                        coordinates = stationList.first().coordinates,
-                                    ),
-                            )
-                        }
-                    }.map { it.toUiModel(userCoordinates = loc) }
+                    .map { it.toUiModel(userCoordinates = loc) }
             }.onEach { list ->
                 _uiState.update { prev ->
                     prev.copy(

@@ -8,13 +8,13 @@
 package city.ludos.findmybikes.fake.core.location.data.datasource
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.location.data.datasource.LocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.UserLocationDataSource
 import kotlinx.coroutines.flow.Flow
 
-class FakeLocationDataSource(
+class FakeUserLocationDataSource(
     private val locationFlow: Flow<Result<Coordinates>>,
     private val startLocationSpyLambda: (Long) -> Unit = { },
-) : LocationDataSource {
+) : UserLocationDataSource {
     override fun getLocationFlow(): Flow<Result<Coordinates>> = locationFlow
 
     override suspend fun startLocationUpdate(intervalMillis: Long) = startLocationSpyLambda(intervalMillis)

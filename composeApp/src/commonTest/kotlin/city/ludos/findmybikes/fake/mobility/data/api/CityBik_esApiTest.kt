@@ -51,7 +51,7 @@ class CityBik_esApiTest {
                         }
                     }
                 }
-            val api = CityBik_esApi(client)
+            val api = CityBikEsApi(client)
 
             // When
             val result = api.getNetworkStatus("bixi-montreal")
@@ -73,7 +73,7 @@ class CityBik_esApiTest {
                         addHandler { respondError(HttpStatusCode.InternalServerError) }
                     }
                 }
-            val api = CityBik_esApi(client)
+            val api = CityBikEsApi(client)
 
             // When
             val result = api.getNetworkStatus("bixi-montreal")

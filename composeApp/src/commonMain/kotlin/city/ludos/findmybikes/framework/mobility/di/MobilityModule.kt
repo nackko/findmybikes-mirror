@@ -9,14 +9,16 @@ package city.ludos.findmybikes.framework.mobility.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.mobility.data.datasource.MobilityDataSource
-import city.ludos.findmybikes.framework.mobility.data.api.CityBik_esApi
-import city.ludos.findmybikes.framework.mobility.data.datasource.CityBik_esBikeMobilityDatasource
+import city.ludos.findmybikes.framework.mobility.data.api.CityBikEsApi
+import city.ludos.findmybikes.framework.mobility.data.datasource.CityBikEsBikeMobilityDatasource
+import city.ludos.findmybikes.framework.network.di.CITYBIKES_HTTP_CLIENT_NAME
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 @KoverExclude
 fun mobilityModule() =
     module {
-        single<CityBik_esApi> { CityBik_esApi(httpClient = get()) }
+        single<CityBikEsApi> { CityBikEsApi(httpClient = get(qualifier = named(CITYBIKES_HTTP_CLIENT_NAME))) }
 
-        single<MobilityDataSource> { CityBik_esBikeMobilityDatasource(api = get()) }
+        single<MobilityDataSource> { CityBikEsBikeMobilityDatasource(api = get()) }
     }

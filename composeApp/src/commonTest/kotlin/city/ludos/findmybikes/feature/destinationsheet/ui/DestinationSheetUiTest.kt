@@ -11,26 +11,30 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.PROGRESS_INDICATOR_TAG
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.SEARCH_RESULT_ITEM_TAG
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class DestinationSheetUiTest {
     @Test
-    fun `initial state shows title and search field by tags`() =
+    fun `initial state shows content and search field by tags`() =
         runComposeUiTest {
             setContent {
                 DestinationSheetUi(
                     searchFieldText = "",
+                    isSearchProgressIndicatorVisible = false,
+                    searchResultList = emptyList(),
                     onSearchFieldValueChange = {},
+                    onSearchResultClick = {},
                 )
             }
 
-            // Content is shown via its test tag
             onNodeWithTag(CONTENT_TAG).assertIsDisplayed()
-            // Search field is present and editable
             onNodeWithTag(SEARCH_FIELD_TAG).assertIsDisplayed()
         }
 
@@ -41,11 +45,13 @@ class DestinationSheetUiTest {
             setContent {
                 DestinationSheetUi(
                     searchFieldText = initial,
+                    isSearchProgressIndicatorVisible = false,
+                    searchResultList = emptyList(),
                     onSearchFieldValueChange = {},
+                    onSearchResultClick = {},
                 )
             }
 
-            // The passed-in text appears in the field
             onNodeWithTag(SEARCH_FIELD_TAG).assertIsDisplayed()
             onNodeWithTag(SEARCH_FIELD_TAG).assertTextContains(initial)
         }
@@ -57,15 +63,67 @@ class DestinationSheetUiTest {
             setContent {
                 DestinationSheetUi(
                     searchFieldText = "",
+                    isSearchProgressIndicatorVisible = false,
+                    searchResultList = emptyList(),
                     onSearchFieldValueChange = { captured = it },
+                    onSearchResultClick = {},
                 )
             }
 
-            // Type into the field by tag
             onNodeWithTag(SEARCH_FIELD_TAG)
                 .performTextInput("new query")
 
             waitForIdle()
-            assertEquals("new query", captured, "Expected onSearchFieldValueChange to be called with the entered text")
+            assertEquals(
+                "new query",
+                captured,
+                "Expected onSearchFieldValueChange to be called with the entered text",
+            )
+        }
+
+    @Test
+    fun `progress indicator is shown when loading`() =
+        runComposeUiTest {
+            setContent {
+                DestinationSheetUi(
+                    searchFieldText = "",
+                    isSearchProgressIndicatorVisible = true,
+                    searchResultList = emptyList(),
+                    onSearchFieldValueChange = {},
+                    onSearchResultClick = {},
+                )
+            }
+
+            onNodeWithTag(PROGRESS_INDICATOR_TAG).assertIsDisplayed()
+        }
+
+    @Test
+    fun `search results list displays items and item click invokes callback`() =
+        runComposeUiTest {
+            val results =
+                listOf(
+                    SearchResultUiModel.Result(id = "1", title = "Place A", subtitle = ""),
+                    SearchResultUiModel.Result(id = "2", title = "Place B", subtitle = ""),
+                )
+            var clickedId: String? = null
+
+            setContent {
+                DestinationSheetUi(
+                    searchFieldText = "",
+                    isSearchProgressIndicatorVisible = false,
+                    searchResultList = results,
+                    onSearchFieldValueChange = {},
+                    onSearchResultClick = { clickedId = "2" },
+                )
+            }
+
+            results.forEach { item ->
+                onNodeWithTag("$SEARCH_RESULT_ITEM_TAG:${item.id}")
+                    .assertIsDisplayed()
+                    .assertTextContains(item.title)
+            }
+
+            onNodeWithTag("$SEARCH_RESULT_ITEM_TAG:2").performClick()
+            assertEquals("2", clickedId)
         }
 }

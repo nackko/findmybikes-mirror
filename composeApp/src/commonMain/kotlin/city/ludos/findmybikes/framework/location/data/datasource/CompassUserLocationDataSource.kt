@@ -9,7 +9,7 @@ package city.ludos.findmybikes.framework.location.data.datasource
 
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.location.data.datasource.LocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.UserLocationDataSource
 import dev.jordond.compass.Priority
 import dev.jordond.compass.geolocation.Geolocator
 import dev.jordond.compass.geolocation.LocationRequest
@@ -21,9 +21,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 
-class CompassLocationDataSource(
+class CompassUserLocationDataSource(
     private val compassClient: Geolocator,
-) : LocationDataSource {
+) : UserLocationDataSource {
     override fun getLocationFlow(): Flow<Result<Coordinates>> =
         compassClient.trackingStatus
             .map { trackingStatus ->

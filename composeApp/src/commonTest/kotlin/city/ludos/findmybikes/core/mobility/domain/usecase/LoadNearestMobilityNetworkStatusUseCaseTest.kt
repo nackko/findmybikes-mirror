@@ -46,7 +46,11 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
 
             val coords = Coordinates(0.0, 0.0)
-            val locationUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository(coords))
+            // <-- wrap coords in Result.success(...) here:
+            val locationUseCase =
+                GetLocationFlowUseCase(
+                    FakeSuccessLocationRepository(Result.success(coords)),
+                )
 
             val netList = dummyNetworkList()
             val mobilityRepo =
@@ -57,7 +61,13 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
             val listUseCase = GetMobilityNetworkListUseCase(mobilityRepo)
             val setIdUseCase = SetCurrentMobilityNetworkIdUseCase(mobilityRepo)
             val refreshUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo)
-            val useCase = makeUseCase(locationUseCase, listUseCase, setId = setIdUseCase, refresh = refreshUseCase)
+            val useCase =
+                makeUseCase(
+                    locationUseCase,
+                    listUseCase,
+                    setId = setIdUseCase,
+                    refresh = refreshUseCase,
+                )
 
             // act
             advanceUntilIdle()
@@ -74,7 +84,11 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
     @Test
     fun `failure in network list yields failure`() =
         runTest {
-            val locationUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository(Coordinates(0.0, 0.0)))
+            val locationUseCase =
+                GetLocationFlowUseCase(
+                    // <-- and here:
+                    FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0))),
+                )
             val failure = RuntimeException("no list")
             val mobilityRepo = FakeFailureMobilityRepository(failure)
             val listUseCase = GetMobilityNetworkListUseCase(mobilityRepo)
@@ -97,7 +111,11 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
     @Test
     fun `empty network list throws EmptyLocationList`() =
         runTest {
-            val locationUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository(Coordinates(0.0, 0.0)))
+            val locationUseCase =
+                GetLocationFlowUseCase(
+                    // <-- and here:
+                    FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0))),
+                )
             // a repo that returns an empty list
             val mobilityRepo =
                 FakeSuccessMobilityRepository(

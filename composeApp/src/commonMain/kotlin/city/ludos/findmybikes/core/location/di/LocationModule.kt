@@ -9,12 +9,16 @@ package city.ludos.findmybikes.core.location.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
-import city.ludos.findmybikes.core.location.data.LocationUpdateStarter
+import city.ludos.findmybikes.core.location.data.UserLocationUpdateStarter
 import city.ludos.findmybikes.core.location.data.repository.LocationRepository
+import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetTripOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LocationUpdateStarterInterface
-import city.ludos.findmybikes.core.mobility.domain.usecase.SetTripOriginUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,9 +32,17 @@ fun locationModule() =
             CoroutineScope(SupervisorJob() + Dispatchers.Default)
         }
 
-        single<LocationRepositoryInterface> { LocationRepository(dataSource = get(), scope = get()) }
+        single<LocationRepositoryInterface> {
+            LocationRepository(
+                userLocationDataSource = get(),
+                searchLocationDataSource = get(),
+                scope = get(),
+            )
+        }
 
-        single<LocationUpdateStarterInterface> { LocationUpdateStarter(dataSource = get()) }
+        single<LocationUpdateStarterInterface> { UserLocationUpdateStarter(dataSource = get()) }
+
+        single<ThrottledSearchUseCaseInterface> { ThrottledSearchUseCase() }
 
         single { GetLocationFlowUseCase(repository = get()) }
 
@@ -39,4 +51,8 @@ fun locationModule() =
         single { GetTripOriginFlowUseCase(repository = get()) }
 
         single { SetTripOriginUseCase(repository = get()) }
+
+        single { GetSearchResultFlowUseCase(repository = get()) }
+
+        single { SubmitSearchQueryUseCase(repository = get()) }
     }

@@ -8,7 +8,6 @@
 package city.ludos.findmybikes.framework.network
 
 import city.ludos.findmybikes.BuildKonfig
-import city.ludos.findmybikes.core.annotation.KoverExclude
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.DefaultRequest
@@ -30,13 +29,14 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.isSuccess
 import io.ktor.http.takeFrom
+import io.ktor.http.userAgent
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 
-fun HttpClientConfig<*>.configure() {
-    install(plugin = Resources)
-    install(plugin = ContentNegotiation) {
+fun HttpClientConfig<*>.configureBase() {
+    install(Resources)
+    install(ContentNegotiation) {
         json(
             Json {
                 ignoreUnknownKeys = true
@@ -46,28 +46,22 @@ fun HttpClientConfig<*>.configure() {
             },
         )
     }
-    install(plugin = DefaultRequest) {
-        header(HttpHeaders.ContentType, Json)
-        header(HttpHeaders.Accept, Json)
-        url {
-            takeFrom(urlString = BaseUrlHolder.baseUrl)
-        }
-    }
-    install(plugin = HttpTimeout) {
+    install(HttpTimeout) {
         connectTimeoutMillis = BuildKonfig.CONNECT_TIMEOUT_MILLIS
         requestTimeoutMillis = BuildKonfig.REQUEST_TIMEOUT_MILLIS
         socketTimeoutMillis = BuildKonfig.SOCKET_TIMEOUT_MILLIS
     }
-    install(plugin = Logging) {
-        logger = @KoverExclude object : Logger {
-            override fun log(message: String) {
-                co.touchlab.kermit.Logger
-                    .d(messageString = message)
+    install(Logging) {
+        logger =
+            object : Logger {
+                override fun log(message: String) {
+                    co.touchlab.kermit.Logger
+                        .d(messageString = message)
+                }
             }
-        }
         level = if (BuildKonfig.DEBUG) INFO else NONE
     }
-    install(plugin = HttpRequestRetry) {
+    install(HttpRequestRetry) {
         maxRetries = MAX_RETRY_COUNT
         exponentialDelay()
         retryIf { request, response ->
@@ -82,11 +76,35 @@ fun HttpClientConfig<*>.configure() {
             if (!response.status.isSuccess()) {
                 val errorText = response.bodyAsText()
                 when (response.status.value) {
-                    in 400..499 -> throw ClientRequestException(response = response, cachedResponseText = errorText)
-                    in 500..599 -> throw ServerResponseException(response = response, cachedResponseText = errorText)
-                    else -> throw ResponseException(response = response, cachedResponseText = errorText)
+                    in 400..499 -> throw ClientRequestException(response, errorText)
+                    in 500..599 -> throw ServerResponseException(response, errorText)
+                    else -> throw ResponseException(response, errorText)
                 }
             }
+        }
+    }
+}
+
+fun HttpClientConfig<*>.configureCitybikEs() {
+    configureBase()
+    install(plugin = DefaultRequest) {
+        header(HttpHeaders.ContentType, Json)
+        header(HttpHeaders.Accept, Json)
+        userAgent("#findmybikes/${BuildKonfig.VERSION_NAME} (contact@ludos.city)")
+        url {
+            takeFrom(urlString = CityBikEsUrlHolder.baseUrl)
+        }
+    }
+}
+
+fun HttpClientConfig<*>.configureNominatim() {
+    configureBase()
+    install(plugin = DefaultRequest) {
+        header(HttpHeaders.ContentType, Json)
+        header(HttpHeaders.Accept, Json)
+        userAgent("#findmybikes/${BuildKonfig.VERSION_NAME} (contact@ludos.city)")
+        url {
+            takeFrom(urlString = NominatimUrlHolder.baseUrl)
         }
     }
 }

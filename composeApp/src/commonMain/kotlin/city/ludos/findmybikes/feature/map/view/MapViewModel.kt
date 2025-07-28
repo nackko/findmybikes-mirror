@@ -11,8 +11,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetTripOriginFlowUseCase
 import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
 import city.ludos.findmybikes.feature.map.domain.usecase.GetMarkerStylingUseCase
 import kotlinx.coroutines.flow.MutableStateFlow

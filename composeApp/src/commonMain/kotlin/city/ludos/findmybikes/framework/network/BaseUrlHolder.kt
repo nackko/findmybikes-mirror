@@ -7,10 +7,19 @@
 
 package city.ludos.findmybikes.framework.network
 
+import city.ludos.findmybikes.BuildKonfig
 import city.ludos.findmybikes.BuildKonfig.CITYBIK_ES_BASE_URL
+import city.ludos.findmybikes.core.annotation.KoverExclude
 import kotlin.concurrent.Volatile
 
-object BaseUrlHolder {
+@KoverExclude
+object CityBikEsUrlHolder {
     @Volatile
     var baseUrl: String = CITYBIK_ES_BASE_URL
+}
+
+@KoverExclude
+object NominatimUrlHolder {
+    @Volatile
+    var baseUrl: String = BuildKonfig.NOMINATIM_BASE_URL
 }

@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.core.location.data
 
-import city.ludos.findmybikes.fake.core.location.data.datasource.FakeLocationDataSource
+import city.ludos.findmybikes.fake.core.location.data.datasource.FakeUserLocationDataSource
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -22,11 +22,11 @@ class LocationUpdateStarterTest {
             var startLocationUpdateCalled = false
             var receivedInterval = -1L
             val fakeDataSource =
-                FakeLocationDataSource(emptyFlow(), startLocationSpyLambda = { interval ->
+                FakeUserLocationDataSource(emptyFlow(), startLocationSpyLambda = { interval ->
                     startLocationUpdateCalled = true
                     receivedInterval = interval
                 })
-            val starter = LocationUpdateStarter(fakeDataSource)
+            val starter = UserLocationUpdateStarter(fakeDataSource)
 
             // Act
             starter.startLocationUpdate(514L)

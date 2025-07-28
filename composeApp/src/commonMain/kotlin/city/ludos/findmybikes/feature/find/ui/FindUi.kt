@@ -174,13 +174,15 @@ internal fun FindUi(
             )
         },
         sheetPeekHeight = 0.dp,
+        sheetSwipeEnabled = false,
         sheetContainerColor = MaterialTheme.colorScheme.inverseSurface,
         sheetContent = {
             DestinationSheetView(
+                onSearchResultClick = { hideBottomSheet() },
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .fillMaxHeight(0.7f), // constant
+                        .fillMaxHeight(SHEET_HEIGHT_SCREEN_PERCENTS), // constant
             )
         },
     ) { paddingValues ->
@@ -226,4 +228,5 @@ internal fun FindUi(
 internal const val NAUGHTY_BUTTON_TAG = "FindUi:NaughtyButton"
 internal const val SCAFFOLD_TAG = "FindUi:Scaffold"
 internal const val TOP_APP_BAR_TAG = "FindUi:TopAppBar"
-internal const val MAP_TAG = "FindUi:Map"
+
+private const val SHEET_HEIGHT_SCREEN_PERCENTS = 0.72f

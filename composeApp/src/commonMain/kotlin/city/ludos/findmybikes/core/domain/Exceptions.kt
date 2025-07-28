@@ -60,3 +60,10 @@ sealed class MobilityNetworkException : Exception() {
 
     data object EmptyLocationList : MobilityNetworkException()
 }
+
+@KoverExclude
+sealed class LocationSearchException : Exception() {
+    data object NoQuery : LocationSearchException()
+
+    data object NoResult : LocationSearchException()
+}

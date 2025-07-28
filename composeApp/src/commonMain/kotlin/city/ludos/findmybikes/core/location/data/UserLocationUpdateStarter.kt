@@ -7,11 +7,11 @@
 
 package city.ludos.findmybikes.core.location.data
 
-import city.ludos.findmybikes.core.location.data.datasource.LocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.UserLocationDataSource
 import city.ludos.findmybikes.core.mobility.domain.usecase.LocationUpdateStarterInterface
 
-class LocationUpdateStarter(
-    private val dataSource: LocationDataSource,
+class UserLocationUpdateStarter(
+    private val dataSource: UserLocationDataSource,
 ) : LocationUpdateStarterInterface {
     override suspend fun startLocationUpdate(intervalMillis: Long) {
         dataSource.startLocationUpdate(intervalMillis = intervalMillis)

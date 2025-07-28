@@ -209,7 +209,9 @@ loadEnvironment()
 buildkonfig {
 
     println("💡 BuildKonfig setup...")
+    val versionName = getEnvVar("VERSION_NAME") ?: "local_build"
     val citybikEsBaseUrl = getEnvVar(key = "CITYBIK_ES_BASE_URL")
+    val nominatimBaseUrl = getEnvVar(key = "NOMINATIM_BASE_URL")
     val connectTimeoutMillis = getEnvVar(key = getConnectTimeoutMillisEnvKey())
     val requestTimeoutMillis = getEnvVar(key = getRequestTimeoutMillisEnvKey())
     val socketTimeoutMillis = getEnvVar(key = getSocketTimeoutMillisEnvKey())
@@ -219,9 +221,15 @@ buildkonfig {
 
     defaultConfigs {
         buildConfigField(type = BOOLEAN, name = "DEBUG", value = isDebug().toString())
+        println("ℹ️ Version name")
+        buildConfigField(type = STRING, name = "VERSION_NAME", value = versionName)
+        println("   ↳ set VERSION_NAME as $versionName")
         println("ℹ️ Citybik.es Base Url")
         buildConfigField(type = STRING, name = "CITYBIK_ES_BASE_URL", value = citybikEsBaseUrl.orEmpty())
         println("   ↳ set CITYBIK_ES_BASE_URL as $citybikEsBaseUrl")
+        println("ℹ️ openstreetmap nominatim Base Url")
+        buildConfigField(type = STRING, name = "NOMINATIM_BASE_URL", value = nominatimBaseUrl.orEmpty())
+        println("   ↳ set NOMINATIM_BASE_URL as $nominatimBaseUrl")
         println("ℹ️ Network Timeout Configuration")
         buildConfigField(type = LONG, name = "CONNECT_TIMEOUT_MILLIS", value = connectTimeoutMillis)
         println("   ↳ set CONNECT_TIMEOUT_MILLIS as $connectTimeoutMillis")
@@ -244,6 +252,7 @@ fun loadEnvironment() {
     val whitelist =
         setOf(
             "CITYBIK_ES_BASE_URL",
+            "NOMINATIM_BASE_URL",
             "MAPTILER_API_KEY",
             getConnectTimeoutMillisEnvKey(),
             getRequestTimeoutMillisEnvKey(),

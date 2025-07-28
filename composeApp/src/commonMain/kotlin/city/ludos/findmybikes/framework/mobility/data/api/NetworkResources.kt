@@ -21,3 +21,11 @@ object MobilityNetworkListResource {
         val networkId: String,
     )
 }
+
+@KoverExclude
+@Resource(path = "search")
+data class NominatimSearchResource(
+    val q: String,
+    val format: String = "jsonv2",
+    val addressdetails: String = "1",
+)

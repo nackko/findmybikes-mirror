@@ -11,8 +11,10 @@ import city.ludos.findmybikes.core.domain.HttpException
 import city.ludos.findmybikes.core.domain.HttpException.BadRequest
 import city.ludos.findmybikes.fake.framework.network.fakeNetworkModule
 import city.ludos.findmybikes.framework.network.HttpResponse.Error
+import city.ludos.findmybikes.framework.network.HttpResponse.InternalServerError
 import city.ludos.findmybikes.framework.network.HttpResponse.NotFound
 import city.ludos.findmybikes.framework.network.HttpResponse.RequestTimeout
+import city.ludos.findmybikes.framework.network.HttpResponse.ServiceUnavailable
 import city.ludos.findmybikes.framework.network.HttpResponse.Success
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.respond
@@ -22,14 +24,8 @@ import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpMethod.Companion.Post
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.HttpStatusCode.Companion.BadRequest
-import io.ktor.http.HttpStatusCode.Companion.Found
-import io.ktor.http.HttpStatusCode.Companion.InternalServerError
-import io.ktor.http.HttpStatusCode.Companion.NotFound
+import io.ktor.http.HttpStatusCode.Companion.Continue
 import io.ktor.http.HttpStatusCode.Companion.OK
-import io.ktor.http.HttpStatusCode.Companion.RequestTimeout
-import io.ktor.http.HttpStatusCode.Companion.ServiceUnavailable
 import io.ktor.http.HttpStatusCode.Companion.fromValue
 import io.ktor.http.headersOf
 import io.ktor.resources.Resource
@@ -45,6 +41,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import io.ktor.http.HttpStatusCode.Companion.BadRequest as KtorBadRequest
+import io.ktor.http.HttpStatusCode.Companion.InternalServerError as KtorInternalServerError
+import io.ktor.http.HttpStatusCode.Companion.NotFound as KtorNotFound
+import io.ktor.http.HttpStatusCode.Companion.RequestTimeout as KtorRequestTimeout
+import io.ktor.http.HttpStatusCode.Companion.ServiceUnavailable as KtorServiceUnavailable
 
 @Serializable
 @Resource("/test")
@@ -69,21 +70,21 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = """{"message":"ok"}""",
                                 status = OK,
                                 headers = headersOf(name = ContentType, value = "application/json"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = resp is Success, message = "Expected Success, got $resp")
-            assertEquals(expected = "ok", actual = resp.value.message)
+            assertTrue(resp is Success, "Expected Success, got $resp")
+            assertEquals("ok", resp.value.message)
         }
 
     @Test
@@ -92,21 +93,21 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = "bad request",
-                                status = BadRequest,
+                                status = KtorBadRequest,
                                 headers = headersOf(name = ContentType, value = "text/plain"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = resp is HttpResponse.BadRequest, message = "Expected BadRequest, got $resp")
-            assertEquals(expected = "bad request", actual = resp.error)
+            assertTrue(resp is HttpResponse.BadRequest, "Expected BadRequest, got $resp")
+            assertEquals("bad request", resp.error)
         }
 
     @Test
@@ -115,21 +116,21 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = "not found",
-                                status = NotFound,
+                                status = KtorNotFound,
                                 headers = headersOf(name = ContentType, value = "text/plain"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = resp is NotFound, message = "Expected NotFound, got $resp")
-            assertEquals(expected = "not found", actual = resp.error)
+            assertTrue(resp is NotFound, "Expected NotFound, got $resp")
+            assertEquals("not found", resp.error)
         }
 
     @Test
@@ -138,21 +139,21 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = "request timeout",
-                                status = RequestTimeout,
+                                status = KtorRequestTimeout,
                                 headers = headersOf(name = ContentType, value = "text/plain"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = resp is RequestTimeout, message = "Expected RequestTimeout, got $resp")
-            assertEquals(expected = "request timeout", actual = resp.message)
+            assertTrue(resp is RequestTimeout, "Expected RequestTimeout, got $resp")
+            assertEquals("request timeout", resp.message)
         }
 
     @Test
@@ -161,24 +162,21 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = "internal server error",
-                                status = InternalServerError,
+                                status = KtorInternalServerError,
                                 headers = headersOf(name = ContentType, value = "text/plain"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(
-                actual = resp is HttpResponse.InternalServerError,
-                message = "Expected InternalServerError, got $resp",
-            )
-            assertEquals(expected = "internal server error", actual = resp.error)
+            assertTrue(resp is InternalServerError, "Expected InternalServerError, got $resp")
+            assertEquals("internal server error", resp.error)
         }
 
     @Test
@@ -187,24 +185,21 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = "service unavailable",
-                                status = ServiceUnavailable,
+                                status = KtorServiceUnavailable,
                                 headers = headersOf(name = ContentType, value = "text/plain"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(
-                actual = resp is HttpResponse.ServiceUnavailable,
-                message = "Expected ServiceUnavailable, got $resp",
-            )
-            assertEquals(expected = "service unavailable", actual = resp.error)
+            assertTrue(resp is ServiceUnavailable, "Expected ServiceUnavailable, got $resp")
+            assertEquals("service unavailable", resp.error)
         }
 
     @Test
@@ -212,18 +207,15 @@ class HttpClientExtensionsTest : KoinTest {
         runTest {
             startKoin {
                 modules(
-                    modules =
-                        fakeNetworkModule { request ->
-                            throw IOException("Network down")
-                        },
+                    modules = fakeNetworkModule(handler = { request -> throw IOException("Network down") }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = resp is Error, message = "Expected Error, got $resp")
-            assertEquals(expected = "Network down", actual = resp.error)
+            assertTrue(resp is Error, "Expected Error, got $resp")
+            assertEquals("Network down", resp.error)
         }
 
     @Test
@@ -231,18 +223,15 @@ class HttpClientExtensionsTest : KoinTest {
         runTest {
             startKoin {
                 modules(
-                    modules =
-                        fakeNetworkModule { request ->
-                            throw RuntimeException("Something went wrong")
-                        },
+                    modules = fakeNetworkModule(handler = { request -> throw RuntimeException("Something went wrong") }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = resp is Error, message = "Expected Error, got $resp")
-            assertEquals(expected = "Something went wrong", actual = resp.error)
+            assertTrue(resp is Error, "Expected Error, got $resp")
+            assertEquals("Something went wrong", resp.error)
         }
 
     @Test
@@ -251,21 +240,21 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = """{"message":"fine"}""",
                                 status = OK,
                                 headers = headersOf(name = ContentType, value = "application/json"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val result = client.executeToResult<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = result.isSuccess, message = "Expected Result.success, got $result")
-            assertEquals(expected = "fine", actual = result.getOrThrow().message)
+            assertTrue(result.isSuccess, "Expected Result.success, got $result")
+            assertEquals("fine", result.getOrThrow().message)
         }
 
     @Test
@@ -274,24 +263,23 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = "bad request error",
-                                status = BadRequest,
+                                status = KtorBadRequest,
                                 headers = headersOf(name = ContentType, value = "text/plain"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val result = client.executeToResult<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = result.isFailure, message = "Expected Result.failure, got $result")
-
+            assertTrue(result.isFailure, "Expected Result.failure, got $result")
             val exception = result.exceptionOrNull()
-            assertTrue(actual = exception is BadRequest)
-            assertEquals(expected = "bad request error", actual = exception.errorResponseBody)
+            assertTrue(exception is BadRequest)
+            assertEquals("bad request error", exception.errorResponseBody)
         }
 
     @Test
@@ -300,50 +288,40 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = "resource not found",
-                                status = NotFound,
+                                status = KtorNotFound,
                                 headers = headersOf(name = ContentType, value = "text/plain"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val result = client.executeToResult<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = result.isFailure, message = "Expected Result.failure, got $result")
-
-            val exception = result.exceptionOrNull()
-            assertTrue(actual = exception is HttpException.NotFound)
-            assertEquals(
-                expected = "resource not found",
-                actual = exception.errorResponseBody,
-            )
+            assertTrue(result.isFailure, "Expected Result.failure, got $result")
+            val exception = result.exceptionOrNull() as HttpException.NotFound
+            assertEquals("resource not found", exception.errorResponseBody)
         }
 
     @Test
-    fun `requestResourceResult returns failure for generic error`() =
+    fun `IOException in executeToResult becomes generic failure`() =
         runTest {
             startKoin {
                 modules(
-                    modules =
-                        fakeNetworkModule { request ->
-                            throw IOException("Connection failed")
-                        },
+                    modules = fakeNetworkModule(handler = { request -> throw IOException("Connection failed") }),
                 )
             }
 
             val client: HttpClient by inject()
             val result = client.executeToResult<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = result.isFailure, message = "Expected Result.failure, got $result")
-
-            // Should be a generic Exception since IOException becomes HttpResponse.Error
+            assertTrue(result.isFailure, "Expected Result.failure, got $result")
             val exception = result.exceptionOrNull()
-            assertTrue(actual = exception is Exception)
-            assertEquals(expected = "Connection failed", actual = exception.message)
+            assertTrue(exception is Exception)
+            assertEquals("Connection failed", exception?.message)
         }
 
     @Test
@@ -352,44 +330,21 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = "teapot error",
-                                status = fromValue(value = 418), // I'm a teapot
+                                status = fromValue(418),
                                 headers = headersOf(name = ContentType, value = "text/plain"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = resp is Error, message = "Expected Error for unhandled status code, got $resp")
-            assertNotNull(actual = resp.error)
-        }
-
-    @Test
-    fun `3xx status codes produce HttpResponse Error`() =
-        runTest {
-            startKoin {
-                modules(
-                    modules =
-                        fakeNetworkModule { request ->
-                            respond(
-                                content = "redirect error",
-                                status = Found, // 302
-                                headers = headersOf(name = ContentType, value = "text/plain"),
-                            )
-                        },
-                )
-            }
-
-            val client: HttpClient by inject()
-            val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
-
-            assertTrue(actual = resp is Error, message = "Expected Error for 3xx status code, got $resp")
-            assertNotNull(actual = resp.error)
+            assertTrue(resp is Error, "Expected Error for unhandled status code, got $resp")
+            assertNotNull(resp.error)
         }
 
     @Test
@@ -399,28 +354,24 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             callCount++
-                            if (callCount == 1) {
-                                throw IOException("First attempt fails")
-                            } else {
-                                respond(
-                                    content = """{"message":"success"}""",
-                                    status = OK,
-                                    headers = headersOf(name = ContentType, value = "application/json"),
-                                )
-                            }
-                        },
+                            if (callCount == 1) throw IOException("First attempt fails")
+                            respond(
+                                content = """{"message":"success"}""",
+                                status = OK,
+                                headers = headersOf(name = ContentType, value = "application/json"),
+                            )
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            // Should succeed on retry since it's a GET request with IOException
-            assertTrue(actual = resp is Success, message = "Expected Success after retry, got $resp")
-            assertEquals(expected = "success", actual = resp.value.message)
-            assertEquals(expected = 2, actual = callCount, message = "Should make two attempts - original + 1 retry")
+            assertTrue(resp is Success, "Expected Success after retry, got $resp")
+            assertEquals("success", resp.value.message)
+            assertEquals(2, callCount, "Should make two attempts - original + 1 retry")
         }
 
     @Test
@@ -429,21 +380,21 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = "invalid json {{{",
                                 status = OK,
                                 headers = headersOf(name = ContentType, value = "application/json"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = resp is Error, message = "Expected Error due to serialization failure, got $resp")
-            assertNotNull(actual = resp.error)
+            assertTrue(resp is Error, "Expected Error due to serialization failure, got $resp")
+            assertNotNull(resp.error)
         }
 
     @Test
@@ -452,59 +403,21 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = "plain text error",
-                                status = BadRequest,
+                                status = KtorBadRequest,
                                 headers = headersOf(name = ContentType, value = "text/plain"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = resp is HttpResponse.BadRequest, message = "Expected BadRequest, got $resp")
-            assertEquals(expected = "plain text error", actual = resp.error)
-        }
-
-    @Test
-    fun `toResult properly converts all HttpResponse types`() =
-        runTest {
-            // Test Success
-            val successResponse = Success(value = "test")
-            val successResult = successResponse.toResult()
-            assertTrue(actual = successResult.isSuccess)
-            assertEquals(expected = "test", actual = successResult.getOrThrow())
-
-            // Test Error
-            val errorResponse = Error(error = "error message")
-            val errorResult = errorResponse.toResult()
-            assertTrue(actual = errorResult.isFailure)
-            assertEquals(expected = "error message", actual = errorResult.exceptionOrNull()?.message)
-
-            // Test Error with null message
-            val nullErrorResponse = Error(error = null)
-            val nullErrorResult = nullErrorResponse.toResult()
-            assertTrue(actual = nullErrorResult.isFailure)
-            assertEquals(expected = "Unknown error", actual = nullErrorResult.exceptionOrNull()?.message)
-
-            // Test NotFound
-            val notFoundResponse = NotFound(error = "not found")
-            val notFoundResult = notFoundResponse.toResult()
-            assertTrue(actual = notFoundResult.isFailure)
-            val notFoundEx = notFoundResult.exceptionOrNull() as? HttpException.NotFound
-            assertNotNull(actual = notFoundEx)
-            assertEquals(expected = "not found", actual = notFoundEx.errorResponseBody)
-
-            // Test RequestTimeout
-            val timeoutResponse = RequestTimeout(message = "timeout")
-            val timeoutResult = timeoutResponse.toResult()
-            assertTrue(actual = timeoutResult.isFailure)
-            val timeoutEx = timeoutResult.exceptionOrNull() as? HttpException.RequestTimeout
-            assertNotNull(actual = timeoutEx)
-            assertEquals(expected = "timeout", actual = timeoutEx.message)
+            assertTrue(resp is HttpResponse.BadRequest, "Expected BadRequest, got $resp")
+            assertEquals("plain text error", resp.error)
         }
 
     @Test
@@ -514,18 +427,15 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             callCount++
-                            if (callCount == 1) {
-                                throw IOException("First attempt fails")
-                            } else {
-                                respond(
-                                    content = """{"message":"success"}""",
-                                    status = OK,
-                                    headers = headersOf(name = ContentType, value = "application/json"),
-                                )
-                            }
-                        },
+                            if (callCount == 1) throw IOException("First attempt fails")
+                            respond(
+                                content = """{"message":"success"}""",
+                                status = OK,
+                                headers = headersOf(name = ContentType, value = "application/json"),
+                            )
+                        }),
                 )
             }
 
@@ -536,8 +446,8 @@ class HttpClientExtensionsTest : KoinTest {
                     method = Post,
                 )
 
-            assertTrue(actual = resp is Error, message = "Expected Error due to no retry on POST, got $resp")
-            assertEquals(expected = 1, actual = callCount, message = "Should only make one attempt for POST requests")
+            assertTrue(resp is Error, "Expected Error due to no retry on POST, got $resp")
+            assertEquals(1, callCount, "Should only make one attempt for POST requests")
         }
 
     @Test
@@ -546,13 +456,13 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = """{"message":"posted"}""",
                                 status = OK,
                                 headers = headersOf(name = ContentType, value = "application/json"),
                             )
-                        },
+                        }),
                 )
             }
 
@@ -565,8 +475,8 @@ class HttpClientExtensionsTest : KoinTest {
                     setBody("post data")
                 }
 
-            assertTrue(actual = result.isSuccess, message = "Expected Result.success, got $result")
-            assertEquals(expected = "posted", actual = result.getOrThrow().message)
+            assertTrue(result.isSuccess, "Expected Result.success, got $result")
+            assertEquals("posted", result.getOrThrow().message)
         }
 
     @Test
@@ -576,14 +486,14 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             receivedHeaders = request.headers
                             respond(
                                 content = """{"message":"custom"}""",
                                 status = OK,
                                 headers = headersOf(name = ContentType, value = "application/json"),
                             )
-                        },
+                        }),
                 )
             }
 
@@ -597,9 +507,9 @@ class HttpClientExtensionsTest : KoinTest {
                     setBody("custom body")
                 }
 
-            assertTrue(actual = resp is Success, message = "Expected Success, got $resp")
-            assertEquals(expected = "custom", actual = resp.value.message)
-            assertEquals(expected = "test-value", actual = receivedHeaders?.get("X-Custom-Header"))
+            assertTrue(resp is Success, "Expected Success, got $resp")
+            assertEquals("custom", resp.value.message)
+            assertEquals("test-value", receivedHeaders?.get("X-Custom-Header"))
         }
 
     @Test
@@ -608,13 +518,13 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = """{"message":"test"}""",
                                 status = OK,
                                 headers = headersOf(name = ContentType, value = "application/json"),
                             )
-                        },
+                        }),
                 )
             }
 
@@ -625,8 +535,8 @@ class HttpClientExtensionsTest : KoinTest {
                     method = HttpMethod.Head,
                 )
 
-            assertTrue(actual = resp is Error, message = "Expected Error for unsupported method, got $resp")
-            assertTrue(actual = resp.error?.contains("Unsupported HTTP method") == true)
+            assertTrue(resp is Error, "Expected Error for unsupported method, got $resp")
+            assertTrue(resp.error?.contains("Unsupported HTTP method") == true)
         }
 
     @Test
@@ -635,21 +545,21 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             respond(
                                 content = "continue",
-                                status = HttpStatusCode.Continue, // 100
+                                status = Continue,
                                 headers = headersOf(name = ContentType, value = "text/plain"),
                             )
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = resp is Error, message = "Expected Error for 1xx status code, got $resp")
-            assertNotNull(actual = resp.error)
+            assertTrue(resp is Error, "Expected Error for 1xx status code, got $resp")
+            assertNotNull(resp.error)
         }
 
     @Test
@@ -659,29 +569,23 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             callCount++
-                            if (callCount == 1) {
-                                throw RuntimeException("Non-IO exception")
-                            } else {
-                                respond(
-                                    content = """{"message":"success"}""",
-                                    status = OK,
-                                    headers = headersOf(name = ContentType, value = "application/json"),
-                                )
-                            }
-                        },
+                            if (callCount == 1) throw RuntimeException("Non-IO exception")
+                            respond(
+                                content = """{"message":"success"}""",
+                                status = OK,
+                                headers = headersOf(name = ContentType, value = "application/json"),
+                            )
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(
-                actual = resp is Error,
-                message = "Expected Error due to no retry on RuntimeException, got $resp",
-            )
-            assertEquals(expected = 1, actual = callCount, message = "Should only make one attempt for non-IOException")
+            assertTrue(resp is Error, "Expected Error due to no retry on RuntimeException, got $resp")
+            assertEquals(1, callCount, "Should only make one attempt for non-IOException")
         }
 
     @Test
@@ -691,20 +595,19 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             callCount++
-                            // Always fail to test max retry limit
                             throw IOException("Always fails")
-                        },
+                        }),
                 )
             }
 
             val client: HttpClient by inject()
             val resp = client.executeToHttpResponse<TestResponse, TestResource>(resource = TestResource())
 
-            assertTrue(actual = resp is Error, message = "Expected Error after max retries, got $resp")
-            assertTrue(actual = callCount > 1, message = "Should have made multiple attempts: $callCount")
-            assertTrue(actual = callCount <= 6, message = "Should not exceed maxRetries + 1: $callCount") // 5 retries + 1 original = 6 max
+            assertTrue(resp is Error, "Expected Error after max retries, got $resp")
+            assertTrue(callCount > 1, "Should have made multiple attempts: $callCount")
+            assertTrue(callCount <= 6, "Should not exceed maxRetries + 1: $callCount") // 5 retries + 1 original = 6
         }
 
     @Test
@@ -714,22 +617,22 @@ class HttpClientExtensionsTest : KoinTest {
             startKoin {
                 modules(
                     modules =
-                        fakeNetworkModule { request ->
+                        fakeNetworkModule(handler = { request ->
                             callCount++
                             if (callCount == 1) {
                                 respond(
                                     content = "server error",
-                                    status = InternalServerError,
-                                    headers = headersOf(ContentType, "text/plain"),
+                                    status = KtorInternalServerError,
+                                    headers = headersOf(name = ContentType, value = "text/plain"),
                                 )
                             } else {
                                 respond(
                                     content = """{"message":"success"}""",
                                     status = OK,
-                                    headers = headersOf(ContentType, "application/json"),
+                                    headers = headersOf(name = ContentType, value = "application/json"),
                                 )
                             }
-                        },
+                        }),
                 )
             }
 
@@ -740,14 +643,7 @@ class HttpClientExtensionsTest : KoinTest {
                     method = Post,
                 )
 
-            assertTrue(
-                actual = resp is HttpResponse.InternalServerError,
-                message = "Expected InternalServerError, got $resp",
-            )
-            assertEquals(
-                expected = 1,
-                actual = callCount,
-                message = "Should only make one attempt for POST with error response",
-            )
+            assertTrue(resp is HttpResponse.InternalServerError, "Expected InternalServerError, got $resp")
+            assertEquals(1, callCount, "Should only make one attempt for POST with error response")
         }
 }

@@ -13,8 +13,7 @@ import city.ludos.findmybikes.framework.mobility.data.api.MobilityNetworkListRes
 import city.ludos.findmybikes.framework.network.executeToResult
 import io.ktor.client.HttpClient
 
-@Suppress("ClassName")
-class CityBik_esApi(
+class CityBikEsApi(
     private val httpClient: HttpClient,
 ) {
     suspend fun getNetworkStatus(networkId: String): Result<MobilityNetworkStatusResponseDto> =

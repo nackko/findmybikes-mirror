@@ -1,0 +1,17 @@
+meta {
+  name: mtl
+  type: http
+  seq: 1
+}
+
+get {
+  url: https://nominatim.openstreetmap.org/search?q=montréal&format=json&addressdetails=0
+  body: none
+  auth: inherit
+}
+
+params:query {
+  q: montréal
+  format: json
+  addressdetails: 0
+}

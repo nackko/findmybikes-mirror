@@ -10,7 +10,7 @@ package city.ludos.findmybikes.core.location.data.datasource
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import kotlinx.coroutines.flow.Flow
 
-interface LocationDataSource {
+interface UserLocationDataSource {
     fun getLocationFlow(): Flow<Result<Coordinates>>
 
     suspend fun startLocationUpdate(intervalMillis: Long)

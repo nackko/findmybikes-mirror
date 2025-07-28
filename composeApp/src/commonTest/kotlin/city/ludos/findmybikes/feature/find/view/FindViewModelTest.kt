@@ -31,6 +31,8 @@ import city.ludos.findmybikes.fake.core.location.data.repository.FakeFailureLoca
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkMultipleStations
+import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
+import city.ludos.findmybikes.feature.find.view.FindUiEvent.HideBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.LaunchLocationPermissionRequest
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
 import kotlinx.coroutines.Dispatchers
@@ -48,8 +50,14 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class FindViewModelTest {
     private fun createLoadNearestUseCase(
-        locationRepository: LocationRepositoryInterface = FakeSuccessLocationRepository(Coordinates(45.5, -73.6)),
-        mobilityRepository: MobilityRepositoryInterface = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations()),
+        locationRepository: LocationRepositoryInterface =
+            FakeSuccessLocationRepository(
+                Result.success(Coordinates(45.5, -73.6)),
+            ),
+        mobilityRepository: MobilityRepositoryInterface =
+            FakeSuccessMobilityRepository(
+                status = dummyMobilityNetworkMultipleStations(),
+            ),
     ): LoadNearestMobilityNetworkStatusUseCase =
         LoadNearestMobilityNetworkStatusUseCase(
             getLocationUseCase = GetLocationFlowUseCase(locationRepository),
@@ -66,7 +74,10 @@ class FindViewModelTest {
             Dispatchers.setMain(dispatcher)
 
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -78,10 +89,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )
@@ -115,7 +123,10 @@ class FindViewModelTest {
             Dispatchers.setMain(dispatcher)
 
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -127,10 +138,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )
@@ -157,7 +165,10 @@ class FindViewModelTest {
             Dispatchers.setMain(dispatcher)
 
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -169,10 +180,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )
@@ -200,7 +208,10 @@ class FindViewModelTest {
             Dispatchers.setMain(dispatcher)
 
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -212,10 +223,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )
@@ -228,7 +236,7 @@ class FindViewModelTest {
                 vm.onPageSelected(ORIGIN)
 
                 // Assert: event should be emitted
-                assertEquals(FindUiEvent.HideBottomSheet, awaitItem())
+                assertEquals(HideBottomSheet, awaitItem())
 
                 cancelAndIgnoreRemainingEvents()
             }
@@ -243,7 +251,10 @@ class FindViewModelTest {
             Dispatchers.setMain(dispatcher)
 
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -255,10 +266,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )
@@ -271,7 +279,7 @@ class FindViewModelTest {
                 vm.onPageSelected(TabSelection.DESTINATION)
 
                 // Assert: event should be emitted
-                assertEquals(FindUiEvent.ExpandBottomSheet, awaitItem())
+                assertEquals(ExpandBottomSheet, awaitItem())
 
                 cancelAndIgnoreRemainingEvents()
             }
@@ -286,8 +294,12 @@ class FindViewModelTest {
             Dispatchers.setMain(dispatcher)
 
             val coordinates = Coordinates(latitude = 45.5, longitude = -73.6)
-            val locationRepo = FakeSuccessLocationRepository(coordinates)
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            // wrap in Result.success:
+            val locationRepo = FakeSuccessLocationRepository(Result.success(coordinates))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -299,10 +311,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )
@@ -331,8 +340,14 @@ class FindViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.PermissionDenied)
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val locationRepo =
+                FakeFailureLocationRepository(
+                    UserLocationUpdateException.PermissionDenied,
+                )
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -344,10 +359,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )
@@ -375,8 +387,14 @@ class FindViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.PermissionDeniedForever)
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val locationRepo =
+                FakeFailureLocationRepository(
+                    UserLocationUpdateException.PermissionDeniedForever,
+                )
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -388,10 +406,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )
@@ -420,7 +435,10 @@ class FindViewModelTest {
             Dispatchers.setMain(dispatcher)
 
             val locationRepo = FakeFailureLocationRepository(NoTracking)
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -432,10 +450,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )
@@ -460,8 +475,14 @@ class FindViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.Waiting)
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val locationRepo =
+                FakeFailureLocationRepository(
+                    UserLocationUpdateException.Waiting,
+                )
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -473,10 +494,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )
@@ -502,8 +520,14 @@ class FindViewModelTest {
             Dispatchers.setMain(dispatcher)
 
             val errorMessage = "Custom location error"
-            val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.Error(errorMessage))
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val locationRepo =
+                FakeFailureLocationRepository(
+                    UserLocationUpdateException.Error(errorMessage),
+                )
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -515,10 +539,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )
@@ -546,7 +567,10 @@ class FindViewModelTest {
 
             val unknownException = RuntimeException("Unknown location error")
             val locationRepo = FakeFailureLocationRepository(unknownException)
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -558,10 +582,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )
@@ -588,7 +609,10 @@ class FindViewModelTest {
             Dispatchers.setMain(dispatcher)
 
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    status = dummyMobilityNetworkMultipleStations(),
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getLocationFlowUseCase = GetLocationFlowUseCase(locationRepo)
@@ -600,10 +624,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startLocationUpdateUseCase,
                     getLocationFlowUseCase,
-                    createLoadNearestUseCase(
-                        locationRepo,
-                        mobilityRepo,
-                    ),
+                    createLoadNearestUseCase(locationRepo, mobilityRepo),
                     setTabSelectionUseCase,
                     getTabSelectionFlowUseCase,
                 )

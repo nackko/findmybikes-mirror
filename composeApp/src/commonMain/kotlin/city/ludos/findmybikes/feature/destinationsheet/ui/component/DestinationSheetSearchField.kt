@@ -1,0 +1,86 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (c) 2025 ludos.city Inc.
+ *
+ * Created on July 27, 2025 by nackko.
+ */
+
+package city.ludos.findmybikes.feature.destinationsheet.ui.component
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment.Companion.CenterEnd
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import city.ludos.findmybikes.core.design.layout.Size.Medium
+import city.ludos.findmybikes.core.design.layout.Size.Small
+import city.ludos.findmybikes.feature.destinationsheet.ui.SEARCH_FIELD_TAG
+import findmybikes.composeapp.generated.resources.Res
+import findmybikes.composeapp.generated.resources.openstreetmap_power
+import findmybikes.composeapp.generated.resources.search_field_label
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun DestinationSheetSearchField(
+    searchFieldText: String,
+    isProgressIndicatorVisible: Boolean,
+    onSearchFieldValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+    ) {
+        OutlinedTextField(
+            value = searchFieldText,
+            onValueChange = onSearchFieldValueChange,
+            label = {
+                Text(text = stringResource(Res.string.search_field_label))
+            },
+            trailingIcon = {
+                if (isProgressIndicatorVisible) {
+                    CircularProgressIndicator(
+                        strokeWidth = Small.XXs,
+                        modifier =
+                            Modifier
+                                .testTag(PROGRESS_INDICATOR_TAG)
+                                .size(Medium.S),
+                    )
+                }
+            },
+            singleLine = true,
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    focusedLabelColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    focusedTextColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    unfocusedLabelColor = MaterialTheme.colorScheme.inverseOnSurface,
+                ),
+            modifier =
+                Modifier
+                    .testTag(tag = SEARCH_FIELD_TAG)
+                    .fillMaxWidth(),
+        )
+
+        Box(
+            contentAlignment = CenterEnd,
+            modifier =
+                Modifier
+                    .fillMaxWidth(),
+        ) {
+            Text(
+                text = stringResource(Res.string.openstreetmap_power),
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    }
+}
+
+internal const val PROGRESS_INDICATOR_TAG = "DestinationSheetSearchField:ProgressIndicator"

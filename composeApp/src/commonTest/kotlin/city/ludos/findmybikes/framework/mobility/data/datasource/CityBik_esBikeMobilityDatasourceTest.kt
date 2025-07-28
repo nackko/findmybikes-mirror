@@ -9,7 +9,7 @@ package city.ludos.findmybikes.framework.mobility.data.datasource
 
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkStatusResponseDto
-import city.ludos.findmybikes.framework.mobility.data.api.CityBik_esApi
+import city.ludos.findmybikes.framework.mobility.data.api.CityBikEsApi
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -55,8 +55,8 @@ class CityBik_esBikeMobilityDatasourceTest {
                     }
                 }
 
-            val api = CityBik_esApi(client)
-            val datasource = CityBik_esBikeMobilityDatasource(api)
+            val api = CityBikEsApi(client)
+            val datasource = CityBikEsBikeMobilityDatasource(api)
 
             // When
             val result = datasource.getStatus("id")

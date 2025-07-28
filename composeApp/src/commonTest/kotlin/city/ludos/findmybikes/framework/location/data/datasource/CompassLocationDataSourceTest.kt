@@ -34,7 +34,7 @@ class CompassLocationDataSourceTest {
                     trackingStatusFlow = flowOf(TrackingStatus.Idle),
                     onStopTracking = { stopTrackingCalled = true },
                 )
-            val dataSource = CompassLocationDataSource(fakeGeolocator)
+            val dataSource = CompassUserLocationDataSource(fakeGeolocator)
 
             // Act
             dataSource.getLocationFlow().test {
@@ -61,7 +61,7 @@ class CompassLocationDataSourceTest {
                         intervalMillis = request.interval
                     },
                 )
-            val dataSource = CompassLocationDataSource(fakeGeolocator)
+            val dataSource = CompassUserLocationDataSource(fakeGeolocator)
 
             dataSource.startLocationUpdate(intervalMillis = intervalMillis)
 
@@ -89,7 +89,7 @@ class CompassLocationDataSourceTest {
                 )
             val trackingUpdate = TrackingStatus.Update(location)
             val fakeGeolocator = FakeGeolocator(flowOf(trackingUpdate))
-            val dataSource = CompassLocationDataSource(fakeGeolocator)
+            val dataSource = CompassUserLocationDataSource(fakeGeolocator)
 
             // Act & Assert
             dataSource.getLocationFlow().test {
@@ -112,7 +112,7 @@ class CompassLocationDataSourceTest {
             val error = GeolocatorResult.GeolocationFailed(errorMessage)
             val trackingError = TrackingStatus.Error(error)
             val fakeGeolocator = FakeGeolocator(flowOf(trackingError))
-            val dataSource = CompassLocationDataSource(fakeGeolocator)
+            val dataSource = CompassUserLocationDataSource(fakeGeolocator)
 
             // Act & Assert
             dataSource.getLocationFlow().test {
@@ -130,7 +130,7 @@ class CompassLocationDataSourceTest {
         runTest {
             // Arrange
             val fakeGeolocator = FakeGeolocator(flowOf(TrackingStatus.Idle))
-            val dataSource = CompassLocationDataSource(fakeGeolocator)
+            val dataSource = CompassUserLocationDataSource(fakeGeolocator)
 
             // Act & Assert
             dataSource.getLocationFlow().test {
@@ -146,7 +146,7 @@ class CompassLocationDataSourceTest {
         runTest {
             // Arrange
             val fakeGeolocator = FakeGeolocator(flowOf(TrackingStatus.Tracking))
-            val dataSource = CompassLocationDataSource(fakeGeolocator)
+            val dataSource = CompassUserLocationDataSource(fakeGeolocator)
 
             // Act & Assert
             dataSource.getLocationFlow().test {
@@ -164,7 +164,7 @@ class CompassLocationDataSourceTest {
             val geolocatorError = GeolocatorResult.PermissionDenied(forever = false)
             val trackingError = TrackingStatus.Error(geolocatorError)
             val fakeGeolocator = FakeGeolocator(flowOf(trackingError))
-            val dataSource = CompassLocationDataSource(fakeGeolocator)
+            val dataSource = CompassUserLocationDataSource(fakeGeolocator)
 
             // Act & Assert
             dataSource.getLocationFlow().test {
@@ -182,7 +182,7 @@ class CompassLocationDataSourceTest {
             val geolocatorError = GeolocatorResult.PermissionDenied(forever = true)
             val trackingError = TrackingStatus.Error(geolocatorError)
             val fakeGeolocator = FakeGeolocator(flowOf(trackingError))
-            val dataSource = CompassLocationDataSource(fakeGeolocator)
+            val dataSource = CompassUserLocationDataSource(fakeGeolocator)
 
             // Act & Assert
             dataSource.getLocationFlow().test {

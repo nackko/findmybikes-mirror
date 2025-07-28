@@ -10,11 +10,10 @@ package city.ludos.findmybikes.framework.mobility.data.datasource
 import city.ludos.findmybikes.core.mobility.data.datasource.MobilityDataSource
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkListResponseDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
-import city.ludos.findmybikes.framework.mobility.data.api.CityBik_esApi
+import city.ludos.findmybikes.framework.mobility.data.api.CityBikEsApi
 
-@Suppress("ClassName")
-class CityBik_esBikeMobilityDatasource(
-    private val api: CityBik_esApi,
+class CityBikEsBikeMobilityDatasource(
+    private val api: CityBikEsApi,
 ) : MobilityDataSource {
     override suspend fun getStatus(networkId: String): Result<MobilityNetworkStatusResponseDto> =
         api.getNetworkStatus(networkId = networkId)

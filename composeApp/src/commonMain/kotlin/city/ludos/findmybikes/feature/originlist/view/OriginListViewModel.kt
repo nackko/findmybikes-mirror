@@ -14,8 +14,8 @@ import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
-import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetOriginStationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
@@ -43,8 +43,8 @@ internal class OriginListViewModel(
     private val getCurrentMobilityNetworkIdFlowUseCase: GetCurrentMobilityNetworkIdFlowUseCase,
     private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
-    private val getOriginStationFlowUseCase: GetOriginStationFlowUseCase,
-    private val setOriginStationUseCase: SetOriginStationUseCase,
+    private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
+    private val setTripOriginStationUseCase: SetTripOriginStationUseCase,
     private val getUserOriginFlowUseCase: GetUserOriginFlowUseCase,
     private val getRowStylingUseCase: GetRowStylingUseCase,
 ) : ViewModel() {
@@ -80,7 +80,7 @@ internal class OriginListViewModel(
             ?.find { station ->
                 station.id == stationId
             }?.let { station ->
-                setOriginStationUseCase(
+                setTripOriginStationUseCase(
                     TripStep.OriginStation(
                         id = stationId,
                         coordinates = station.coordinates,
@@ -112,7 +112,7 @@ internal class OriginListViewModel(
     }
 
     private fun observeTripOrigin() {
-        getOriginStationFlowUseCase()
+        getTripOriginStationFlowUseCase()
             .onEach { originStation ->
                 _uiState.update { prev ->
                     prev.copy(

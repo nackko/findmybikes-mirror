@@ -56,13 +56,31 @@ class LocationRepository(
     },
     scope: CoroutineScope,
 ) : LocationRepositoryInterface {
-    private val _originStationFlow =
+    private val _tripOriginStationFlow =
         MutableStateFlow<OriginStation?>(null)
 
-    override val originStationFlow: StateFlow<OriginStation?> = _originStationFlow
+    override val tripOriginStationFlow: StateFlow<OriginStation?> = _tripOriginStationFlow
 
-    override fun setOriginStation(originStation: OriginStation?) {
-        _originStationFlow.value = originStation
+    override fun setTripOriginStation(originStation: OriginStation?) {
+        _tripOriginStationFlow.value = originStation
+    }
+
+    private val _tripDestinationStationFlow =
+        MutableStateFlow<TripStep.DestinationStation?>(null)
+
+    override val tripDestinationStationFlow: StateFlow<TripStep.DestinationStation?> = _tripDestinationStationFlow
+
+    override fun setTripDestinationStation(destinationStation: TripStep.DestinationStation?) {
+        _tripDestinationStationFlow.value = destinationStation
+    }
+
+    private val _tripDestinationFlow =
+        MutableStateFlow<TripStep.Destination?>(null)
+
+    override val tripDestinationFlow: StateFlow<TripStep.Destination?> = _tripDestinationFlow
+
+    override fun setTripDestination(destination: TripStep.Destination?) {
+        _tripDestinationFlow.value = destination
     }
 
     private val _searchResultFlow =

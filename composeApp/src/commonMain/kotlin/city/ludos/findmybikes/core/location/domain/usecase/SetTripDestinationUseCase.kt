@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city Inc.
  *
- * Created on July 27, 2025 by nackko.
+ * Created on July 29, 2025 by nackko.
  */
 
 package city.ludos.findmybikes.core.location.domain.usecase
@@ -10,8 +10,8 @@ package city.ludos.findmybikes.core.location.domain.usecase
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 
-class SetOriginStationUseCase(
+class SetTripDestinationUseCase(
     private val repository: LocationRepositoryInterface,
 ) {
-    operator fun invoke(tripOriginStation: TripStep.OriginStation?): Unit = repository.setOriginStation(originStation = tripOriginStation)
+    operator fun invoke(destination: TripStep.Destination?): Unit = repository.setTripDestination(destination = destination)
 }

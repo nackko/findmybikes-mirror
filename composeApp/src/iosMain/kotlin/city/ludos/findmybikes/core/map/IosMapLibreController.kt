@@ -16,8 +16,14 @@ import MapLibre.MLNSymbolStyleLayer
 import MapLibre.MLNUserTrackingModeFollow
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.Destination
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.DestinationStation
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStation
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginUser
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
 import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
+import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.cValue
@@ -66,18 +72,58 @@ class IosMapLibreController(
             )
         style.addSource(source)
 
-        style.layerWithIdentifier(identifier = ORIGIN_LAYER_ID)?.let { originLayer ->
+        style.layerWithIdentifier(identifier = TRIP_ORIGIN_STATION_LAYER_ID)?.let { originLayer ->
             style.insertLayer(layer = buildLayer(source), belowLayer = originLayer)
         } ?: run {
             style.addLayer(layer = buildLayer(source))
         }
     }
 
-    override fun setTripOriginMarker(
-        origin: Coordinates,
+    override fun setTripStepMarker(
+        step: TripStep,
         iconData: ByteArray,
     ) {
         val style = map.style ?: return
+
+        val layerId =
+            when (step) {
+                is Destination -> TRIP_DESTINATION_LAYER_ID
+                is DestinationStation -> TODO()
+                is OriginStation -> TRIP_ORIGIN_STATION_LAYER_ID
+                is OriginUser -> TODO()
+            }
+
+        val sourceId =
+            when (step) {
+                is Destination -> TRIP_DESTINATION_SOURCE_ID
+                is DestinationStation -> TODO()
+                is OriginStation -> TRIP_ORIGIN_STATION_SOURCE_ID
+                is OriginUser -> TODO()
+            }
+
+        val iconId =
+            when (step) {
+                is Destination -> TRIP_DESTINATION_ICON_ID
+                is DestinationStation -> TODO()
+                is OriginStation -> TRIP_ORIGIN_STATION_ICON_ID
+                is OriginUser -> TODO()
+            }
+
+        val iconOffsetY =
+            when (step) {
+                is Destination -> TRIP_DESTINATION_ICON_OFFSET_Y
+                is DestinationStation -> TODO()
+                is OriginStation -> TRIP_ORIGIN_STATION_ICON_OFFSET_Y
+                is OriginUser -> TODO()
+            } * TRIP_ICONS_OFFSET_SCALE_FACTOR
+
+        val iconiOSScale =
+            when (step) {
+                is Destination -> TRIP_DESTINATION_ICON_SCALE
+                is DestinationStation -> TODO()
+                is OriginStation -> TRIP_ORIGIN_STATION_ICON_SCALE
+                is OriginUser -> TODO()
+            }
 
         // Decode PNG bytes into a UIImage
         val nsData =
@@ -85,25 +131,28 @@ class IosMapLibreController(
                 NSData.dataWithBytes(pinned.addressOf(0), iconData.size.toULong())
             }
         val uiImage = UIImage.imageWithData(nsData) ?: return
-        style.setImage(uiImage, ORIGIN_ICON_ID)
+
+        if (style.imageForName(iconId) == null) {
+            style.setImage(uiImage, iconId)
+        }
 
         // Remove any existing origin source/layer
-        style.layerWithIdentifier(ORIGIN_LAYER_ID)?.let { style.removeLayer(it) }
-        style.sourceWithIdentifier(ORIGIN_SOURCE_ID)?.let { style.removeSource(it) }
+        style.layerWithIdentifier(layerId)?.let { style.removeLayer(it) }
+        style.sourceWithIdentifier(sourceId)?.let { style.removeSource(it) }
 
         // Create a point feature & source
         val feature =
             MLNPointFeature().apply {
                 setCoordinate(
                     CLLocationCoordinate2DMake(
-                        latitude = origin.latitude,
-                        longitude = origin.longitude,
+                        latitude = step.coordinates.latitude,
+                        longitude = step.coordinates.longitude,
                     ),
                 )
             }
         val source =
             MLNShapeSource(
-                identifier = ORIGIN_SOURCE_ID,
+                identifier = sourceId,
                 features = listOf(feature),
                 options = null,
             )
@@ -112,17 +161,17 @@ class IosMapLibreController(
         // Build the symbol layer
         val symbolLayer =
             MLNSymbolStyleLayer(
-                identifier = ORIGIN_LAYER_ID,
+                identifier = layerId,
                 source = source,
             ).apply {
-                iconImageName = NSExpression.expressionForConstantValue(ORIGIN_ICON_ID)
-                iconScale = NSExpression.expressionForConstantValue(ORIGIN_ICON_SCALE)
+                iconImageName = NSExpression.expressionForConstantValue(iconId)
+                iconScale = NSExpression.expressionForConstantValue(iconiOSScale)
                 iconOffset =
                     NSExpression.expressionForConstantValue(
                         NSValue.valueWithCGVector(
                             CGVectorMake(
                                 0.0,
-                                (TRIP_ORIGIN_ICON_OFFSET_Y * TRIP_ORIGIN_ICON_OFFSET_SCALE_FACTOR).toDouble(),
+                                (iconOffsetY).toDouble(),
                             ),
                         ),
                     )
@@ -132,6 +181,34 @@ class IosMapLibreController(
         style.layerWithIdentifier(CIRCLES_LAYER_ID)?.let { circleLayer ->
             style.insertLayer(symbolLayer, aboveLayer = circleLayer)
         }
+    }
+
+    override fun animateToFrame(
+        coordinateListToFrame: List<Coordinates>,
+        animationDurationMillis: Int,
+        paddingPx: Int,
+    ) {
+        map.style ?: return
+
+        val bounds = calculateBounds(coordinateListToFrame)
+
+        // Convert paddingPx to UIEdgeInsets
+        val screenScale = UIScreen.mainScreen.scale
+        val paddingPoints = paddingPx.toDouble() / screenScale
+
+        val padding =
+            UIEdgeInsetsMake(
+                top = paddingPoints,
+                left = paddingPoints,
+                bottom = paddingPoints,
+                right = paddingPoints,
+            )
+
+        map.setVisibleCoordinateBounds(
+            bounds = bounds,
+            edgePadding = padding,
+            animated = true,
+        )
     }
 
     override fun animateToFrameWithUserLocation(
@@ -145,32 +222,39 @@ class IosMapLibreController(
             val userLat = userCoordinate.useContents { latitude }
             val userLon = userCoordinate.useContents { longitude }
 
-            // Create coordinates array
-            val bounds =
-                cValue<MLNCoordinateBounds> {
-                    sw.latitude = minOf(userLat, toFrame.latitude)
-                    sw.longitude = minOf(userLon, toFrame.longitude)
-                    ne.latitude = maxOf(userLat, toFrame.latitude)
-                    ne.longitude = maxOf(userLon, toFrame.longitude)
-                }
-
-            // Convert paddingPx to UIEdgeInsets
-            val screenScale = UIScreen.mainScreen.scale
-            val paddingPoints = paddingPx.toDouble() / screenScale
-
-            val padding =
-                UIEdgeInsetsMake(
-                    top = paddingPoints,
-                    left = paddingPoints,
-                    bottom = paddingPoints,
-                    right = paddingPoints,
-                )
-
-            map.setVisibleCoordinateBounds(
-                bounds = bounds,
-                edgePadding = padding,
-                animated = true,
+            animateToFrame(
+                coordinateListToFrame =
+                    listOf(
+                        Coordinates(userLat, userLon),
+                        toFrame,
+                    ),
+                animationDurationMillis = animationDurationMillis,
+                paddingPx = paddingPx,
             )
+        }
+    }
+
+    private fun calculateBounds(coordinateList: List<Coordinates>): CValue<MLNCoordinateBounds> {
+        require(coordinateList.isNotEmpty()) { "Coordinates list cannot be empty" }
+
+        val first = coordinateList.first()
+        var minLat = first.latitude
+        var maxLat = first.latitude
+        var minLon = first.longitude
+        var maxLon = first.longitude
+
+        coordinateList.forEach { coord ->
+            minLat = minOf(minLat, coord.latitude)
+            maxLat = maxOf(maxLat, coord.latitude)
+            minLon = minOf(minLon, coord.longitude)
+            maxLon = maxOf(maxLon, coord.longitude)
+        }
+
+        return cValue<MLNCoordinateBounds> {
+            sw.latitude = minLat
+            sw.longitude = minLon
+            ne.latitude = maxLat
+            ne.longitude = maxLon
         }
     }
 
@@ -241,12 +325,7 @@ class IosMapLibreController(
     }
 }
 
-private const val ORIGIN_ICON_ID = "origin-icon"
-private const val ORIGIN_ICON_SCALE = 0.4
-private const val ORIGIN_SOURCE_ID = "ORIGIN_SOURCE_ID"
-private const val ORIGIN_LAYER_ID = "ORIGIN_LAYER_ID"
+private const val TRIP_ORIGIN_STATION_ICON_SCALE = 0.4
+private const val TRIP_DESTINATION_ICON_SCALE = 0.6
 
-private const val CIRCLES_LAYER_ID = "LAYER_ID"
-
-private const val TRIP_ORIGIN_ICON_OFFSET_SCALE_FACTOR = 3
-private const val CIRCLES_SOURCE_ID = "SOURCE_ID"
+private const val TRIP_ICONS_OFFSET_SCALE_FACTOR = 3

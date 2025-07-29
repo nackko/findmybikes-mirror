@@ -13,9 +13,17 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
 interface LocationRepositoryInterface {
-    val originStationFlow: StateFlow<TripStep.OriginStation?>
+    val tripOriginStationFlow: StateFlow<TripStep.OriginStation?>
 
-    fun setOriginStation(originStation: TripStep.OriginStation?)
+    fun setTripOriginStation(originStation: TripStep.OriginStation?)
+
+    val tripDestinationStationFlow: StateFlow<TripStep.DestinationStation?>
+
+    fun setTripDestinationStation(destinationStation: TripStep.DestinationStation?)
+
+    val tripDestinationFlow: StateFlow<TripStep.Destination?>
+
+    fun setTripDestination(destination: TripStep.Destination?)
 
     val searchResultFlow: StateFlow<Result<List<SearchResult>>>
 

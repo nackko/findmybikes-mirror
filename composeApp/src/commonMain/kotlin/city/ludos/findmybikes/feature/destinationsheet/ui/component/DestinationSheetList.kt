@@ -20,10 +20,12 @@ import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.no_search_result
 import org.jetbrains.compose.resources.stringResource
 
+internal typealias SearchResultId = String
+
 @Composable
 internal fun DestinationSheetList(
     searchResultList: List<SearchResultUiModel>,
-    onSearchResultClick: () -> Unit,
+    onSearchResultClick: (SearchResultId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -37,7 +39,7 @@ internal fun DestinationSheetList(
                     modifier =
                         Modifier
                             .testTag("$SEARCH_RESULT_ITEM_TAG:${searchResult.id}")
-                            .clickable { onSearchResultClick() }
+                            .clickable { onSearchResultClick(searchResult.id) }
                             .defaultMinSize(minHeight = Large.Xs),
                 ) {
                     DestinationSheetListItemTitle(

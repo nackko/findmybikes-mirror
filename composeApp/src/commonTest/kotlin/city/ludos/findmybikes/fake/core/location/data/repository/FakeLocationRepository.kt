@@ -19,28 +19,50 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
- * Fake LocationRepository with fully configurable user‑location, trip‑origin, and search behavior.
+ * Fake LocationRepository with fully configurable flows, search behavior, and test hooks.
  */
 internal class FakeEmptyLocationRepository(
     // trip‑origin
     initialTripOrigin: TripStep.OriginStation? = null,
+    // initial destinationStation
+    initialDestinationStation: TripStep.DestinationStation? = null,
+    // initial destination
+    initialDestination: TripStep.Destination? = null,
     // initial value for searchResultFlow
     initialSearchResult: Result<List<SearchResult>> =
         Result.failure(LocationSearchException.NoQuery),
-    // stub to run when submitSearchQuery(...) is called
+    // stub to produce a result when submitSearchQuery(...) is called
     private val searchStub: suspend (String) -> Result<List<SearchResult>> =
         { initialSearchResult },
+    // optional callback invoked on each submitSearchQuery
+    private val onSubmit: suspend (String) -> Unit = {},
 ) : LocationRepositoryInterface {
     // user‑location = empty SharedFlow
     private val _originUserFlow = MutableSharedFlow<Result<TripStep.OriginUser>>(replay = 1)
     override val originUserFlow: SharedFlow<Result<TripStep.OriginUser>> = _originUserFlow.asSharedFlow()
 
     // trip‑origin
-    private val _originStationFlow = MutableStateFlow(initialTripOrigin)
-    override val originStationFlow: StateFlow<TripStep.OriginStation?> = _originStationFlow
+    private val _tripOriginStationFlow = MutableStateFlow(initialTripOrigin)
+    override val tripOriginStationFlow: StateFlow<TripStep.OriginStation?> = _tripOriginStationFlow
 
-    override fun setOriginStation(originStation: TripStep.OriginStation?) {
-        _originStationFlow.value = originStation
+    override fun setTripOriginStation(originStation: TripStep.OriginStation?) {
+        _tripOriginStationFlow.value = originStation
+    }
+
+    // destinationStation
+    private val _tripDestinationStationFlow = MutableStateFlow(initialDestinationStation)
+    override val tripDestinationStationFlow: StateFlow<TripStep.DestinationStation?> = _tripDestinationStationFlow
+
+    override fun setTripDestinationStation(destinationStation: TripStep.DestinationStation?) {
+        _tripDestinationStationFlow.value = destinationStation
+    }
+
+    // destination
+    private val _tripDestinationFlow = MutableStateFlow(initialDestination)
+    override val tripDestinationFlow: StateFlow<TripStep.Destination?> = _tripDestinationFlow
+
+    override fun setTripDestination(destination: TripStep.Destination?) {
+        _tripDestinationFlow.value = destination
     }
 
     // search‑results
@@ -48,13 +70,21 @@ internal class FakeEmptyLocationRepository(
     override val searchResultFlow: StateFlow<Result<List<SearchResult>>> = _searchResultFlow
 
     override suspend fun submitSearchQuery(query: String) {
+        onSubmit(query)
         _searchResultFlow.value = searchStub(query)
+    }
+
+    /**
+     * Test helper: manually push a new search result into the flow.
+     */
+    fun updateSearchResults(result: Result<List<SearchResult>>) {
+        _searchResultFlow.value = result
     }
 }
 
 /**
- * Fake LocationRepository that starts with one coordinate (or any failure you choose),
- * supports trip‑origin, and has configurable search behavior.
+ * Fake LocationRepository that emits one successful user-location, supports trip‑origin, destination,
+ * and has configurable search behavior and test hooks.
  */
 internal open class FakeSuccessLocationRepository(
     private val coordinatesResult: Result<Coordinates> =
@@ -62,10 +92,13 @@ internal open class FakeSuccessLocationRepository(
             Coordinates(latitude = 45.53543, longitude = -73.5822),
         ),
     initialTripOrigin: TripStep.OriginStation? = null,
+    initialDestinationStation: TripStep.DestinationStation? = null,
+    initialDestination: TripStep.Destination? = null,
     initialSearchResult: Result<List<SearchResult>> =
         Result.failure(LocationSearchException.NoQuery),
     private val searchStub: suspend (String) -> Result<List<SearchResult>> =
         { initialSearchResult },
+    private val onSubmit: suspend (String) -> Unit = {},
 ) : LocationRepositoryInterface {
     // user‑location
     private val _originUserFlow =
@@ -75,11 +108,27 @@ internal open class FakeSuccessLocationRepository(
     override val originUserFlow: SharedFlow<Result<TripStep.OriginUser>> = _originUserFlow.asSharedFlow()
 
     // trip‑origin
-    private val _originStationFlow = MutableStateFlow(initialTripOrigin)
-    override val originStationFlow: StateFlow<TripStep.OriginStation?> = _originStationFlow
+    private val _tripOriginStationFlow = MutableStateFlow(initialTripOrigin)
+    override val tripOriginStationFlow: StateFlow<TripStep.OriginStation?> = _tripOriginStationFlow
 
-    override fun setOriginStation(originStation: TripStep.OriginStation?) {
-        _originStationFlow.value = originStation
+    override fun setTripOriginStation(originStation: TripStep.OriginStation?) {
+        _tripOriginStationFlow.value = originStation
+    }
+
+    // destinationStation
+    private val _tripDestinationStationFlow = MutableStateFlow(initialDestinationStation)
+    override val tripDestinationStationFlow: StateFlow<TripStep.DestinationStation?> = _tripDestinationStationFlow
+
+    override fun setTripDestinationStation(destinationStation: TripStep.DestinationStation?) {
+        _tripDestinationStationFlow.value = destinationStation
+    }
+
+    // destination
+    private val _tripDestinationFlow = MutableStateFlow(initialDestination)
+    override val tripDestinationFlow: StateFlow<TripStep.Destination?> = _tripDestinationFlow
+
+    override fun setTripDestination(destination: TripStep.Destination?) {
+        _tripDestinationFlow.value = destination
     }
 
     // search‑results
@@ -87,21 +136,32 @@ internal open class FakeSuccessLocationRepository(
     override val searchResultFlow: StateFlow<Result<List<SearchResult>>> = _searchResultFlow
 
     override suspend fun submitSearchQuery(query: String) {
+        onSubmit(query)
         _searchResultFlow.value = searchStub(query)
+    }
+
+    /**
+     * Test helper: manually push a new search result into the flow.
+     */
+    fun updateSearchResults(result: Result<List<SearchResult>>) {
+        _searchResultFlow.value = result
     }
 }
 
 /**
- * Fake LocationRepository that starts with one failure for user‑location,
- * supports trip‑origin, and has configurable search behavior.
+ * Fake LocationRepository that emits one failure for user‑location, supports trip‑origin, destination,
+ * and has configurable search behavior and test hooks.
  */
 internal class FakeFailureLocationRepository(
     private val locationException: Exception,
     initialTripOrigin: TripStep.OriginStation? = null,
+    initialDestinationStation: TripStep.DestinationStation? = null,
+    initialDestination: TripStep.Destination? = null,
     initialSearchResult: Result<List<SearchResult>> =
         Result.failure(LocationSearchException.NoQuery),
     private val searchStub: suspend (String) -> Result<List<SearchResult>> =
         { initialSearchResult },
+    private val onSubmit: suspend (String) -> Unit = {},
 ) : LocationRepositoryInterface {
     // user‑location
     private val _originUserFlow =
@@ -111,11 +171,27 @@ internal class FakeFailureLocationRepository(
     override val originUserFlow: SharedFlow<Result<TripStep.OriginUser>> = _originUserFlow.asSharedFlow()
 
     // trip‑origin
-    private val _originStationFlow = MutableStateFlow(initialTripOrigin)
-    override val originStationFlow: StateFlow<TripStep.OriginStation?> = _originStationFlow
+    private val _tripOriginStationFlow = MutableStateFlow(initialTripOrigin)
+    override val tripOriginStationFlow: StateFlow<TripStep.OriginStation?> = _tripOriginStationFlow
 
-    override fun setOriginStation(originStation: TripStep.OriginStation?) {
-        _originStationFlow.value = originStation
+    override fun setTripOriginStation(originStation: TripStep.OriginStation?) {
+        _tripOriginStationFlow.value = originStation
+    }
+
+    // destinationStation
+    private val _tripDestinationStationFlow = MutableStateFlow(initialDestinationStation)
+    override val tripDestinationStationFlow: StateFlow<TripStep.DestinationStation?> = _tripDestinationStationFlow
+
+    override fun setTripDestinationStation(destinationStation: TripStep.DestinationStation?) {
+        _tripDestinationStationFlow.value = destinationStation
+    }
+
+    // destination
+    private val _tripDestinationFlow = MutableStateFlow(initialDestination)
+    override val tripDestinationFlow: StateFlow<TripStep.Destination?> = _tripDestinationFlow
+
+    override fun setTripDestination(destination: TripStep.Destination?) {
+        _tripDestinationFlow.value = destination
     }
 
     // search‑results
@@ -123,6 +199,14 @@ internal class FakeFailureLocationRepository(
     override val searchResultFlow: StateFlow<Result<List<SearchResult>>> = _searchResultFlow
 
     override suspend fun submitSearchQuery(query: String) {
+        onSubmit(query)
         _searchResultFlow.value = searchStub(query)
+    }
+
+    /**
+     * Test helper: manually push a new search result into the flow.
+     */
+    fun updateSearchResults(result: Result<List<SearchResult>>) {
+        _searchResultFlow.value = result
     }
 }

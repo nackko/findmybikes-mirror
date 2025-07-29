@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city Inc.
  *
- * Created on July 27, 2025 by nackko.
+ * Created on July 29, 2025 by nackko.
  */
 
 package city.ludos.findmybikes.core.location.domain.usecase
@@ -11,8 +11,8 @@ import city.ludos.findmybikes.core.domain.location.repository.LocationRepository
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import kotlinx.coroutines.flow.StateFlow
 
-class GetOriginStationFlowUseCase(
+class GetTripDestinationFlowUseCase(
     private val repository: LocationRepositoryInterface,
 ) {
-    operator fun invoke(): StateFlow<TripStep.OriginStation?> = repository.originStationFlow
+    operator fun invoke(): StateFlow<TripStep.Destination?> = repository.tripDestinationFlow
 }

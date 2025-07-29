@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 
 @Composable
 fun DestinationSheetListItemSubtitle(
@@ -20,6 +21,10 @@ fun DestinationSheetListItemSubtitle(
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall,
-        modifier = modifier,
+        modifier =
+            modifier
+                .testTag(tag = LIST_ITEM_SUBTITLE_TAG),
     )
 }
+
+internal const val LIST_ITEM_SUBTITLE_TAG = "DestinationSheetListItemSubtitle:text"

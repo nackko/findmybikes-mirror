@@ -12,16 +12,33 @@ import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 
 @KoverExclude
 sealed class TripStep(
-    open val coordinates: Coordinates?,
+    open val coordinates: Coordinates,
 ) {
+    @KoverExclude
     data class OriginUser(
         override val coordinates: Coordinates,
     ) : TripStep(coordinates)
 
+    @KoverExclude
     data class OriginStation(
         override val coordinates: Coordinates,
         val id: String,
         val name: String,
         val vehicleCount: Int,
+    ) : TripStep(coordinates)
+
+    @KoverExclude
+    data class DestinationStation(
+        override val coordinates: Coordinates,
+        val id: String,
+        val name: String,
+        val slotCount: Int,
+    ) : TripStep(coordinates)
+
+    @KoverExclude
+    data class Destination(
+        override val coordinates: Coordinates,
+        val name: String,
+        val address: String,
     ) : TripStep(coordinates)
 }

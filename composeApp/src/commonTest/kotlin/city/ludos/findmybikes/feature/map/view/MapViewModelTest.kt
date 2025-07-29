@@ -10,7 +10,8 @@ package city.ludos.findmybikes.feature.map.view
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
@@ -54,9 +55,10 @@ class MapViewModelTest {
             val repoMobility = FakeSuccessMobilityRepository(network)
             val getStatus = GetMobilityNetworkStatusFlowUseCase(repoMobility)
 
-            // stub trip‐origin flow as always null
+            // stub flows as always null
             val fakeLocationRepo = FakeEmptyLocationRepository()
-            val getTripOrigin = GetOriginStationFlowUseCase(fakeLocationRepo)
+            val getTripOrigin = GetTripOriginStationFlowUseCase(fakeLocationRepo)
+            val getDestination = GetTripDestinationFlowUseCase(fakeLocationRepo)
 
             val fakeStrategy =
                 MarkerStylingStrategy { _, level ->
@@ -68,15 +70,14 @@ class MapViewModelTest {
             val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
             val getTabSelection =
                 GetTabSelectionFlowUseCase(
-                    FakeEmptyAppStateRepository(
-                        TabSelection.ORIGIN,
-                    ),
+                    FakeEmptyAppStateRepository(TabSelection.ORIGIN),
                 )
 
             val vm =
                 MapViewModel(
                     getStatus,
                     getTripOrigin,
+                    getDestination,
                     getMarkerStyling,
                     getTabSelection,
                 )
@@ -112,9 +113,9 @@ class MapViewModelTest {
             val repoMobility = FakeSuccessMobilityRepository(network)
             val getStatus = GetMobilityNetworkStatusFlowUseCase(repoMobility)
 
-            // stub trip‐origin flow as always null
             val fakeLocationRepo = FakeEmptyLocationRepository()
-            val getTripOrigin = GetOriginStationFlowUseCase(fakeLocationRepo)
+            val getTripOrigin = GetTripOriginStationFlowUseCase(fakeLocationRepo)
+            val getDestination = GetTripDestinationFlowUseCase(fakeLocationRepo)
 
             val fakeStrategy =
                 MarkerStylingStrategy { isDark, level ->
@@ -126,15 +127,14 @@ class MapViewModelTest {
             val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
             val getTabSelection =
                 GetTabSelectionFlowUseCase(
-                    FakeEmptyAppStateRepository(
-                        TabSelection.ORIGIN,
-                    ),
+                    FakeEmptyAppStateRepository(TabSelection.ORIGIN),
                 )
 
             val vm =
                 MapViewModel(
                     getStatus,
                     getTripOrigin,
+                    getDestination,
                     getMarkerStyling,
                     getTabSelection,
                 )
@@ -170,9 +170,9 @@ class MapViewModelTest {
             val repoMobility = FakeSuccessMobilityRepository(network)
             val getStatus = GetMobilityNetworkStatusFlowUseCase(repoMobility)
 
-            // stub trip‐origin flow as always null
             val fakeLocationRepo = FakeEmptyLocationRepository()
-            val getTripOrigin = GetOriginStationFlowUseCase(fakeLocationRepo)
+            val getTripOrigin = GetTripOriginStationFlowUseCase(fakeLocationRepo)
+            val getDestination = GetTripDestinationFlowUseCase(fakeLocationRepo)
 
             val fakeStrategy =
                 MarkerStylingStrategy { _, level ->
@@ -184,15 +184,14 @@ class MapViewModelTest {
             val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
             val getTabSelection =
                 GetTabSelectionFlowUseCase(
-                    FakeEmptyAppStateRepository(
-                        TabSelection.DESTINATION,
-                    ),
+                    FakeEmptyAppStateRepository(TabSelection.DESTINATION),
                 )
 
             val vm =
                 MapViewModel(
                     getStatus,
                     getTripOrigin,
+                    getDestination,
                     getMarkerStyling,
                     getTabSelection,
                 )
@@ -228,9 +227,9 @@ class MapViewModelTest {
             val repoMobility = FakeSuccessMobilityRepository(network)
             val getStatus = GetMobilityNetworkStatusFlowUseCase(repoMobility)
 
-            // stub trip‐origin flow as always null
             val fakeLocationRepo = FakeEmptyLocationRepository()
-            val getTripOrigin = GetOriginStationFlowUseCase(fakeLocationRepo)
+            val getTripOrigin = GetTripOriginStationFlowUseCase(fakeLocationRepo)
+            val getDestination = GetTripDestinationFlowUseCase(fakeLocationRepo)
 
             val fakeStrategy =
                 MarkerStylingStrategy { isDark, level ->
@@ -242,15 +241,14 @@ class MapViewModelTest {
             val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
             val getTabSelection =
                 GetTabSelectionFlowUseCase(
-                    FakeEmptyAppStateRepository(
-                        TabSelection.DESTINATION,
-                    ),
+                    FakeEmptyAppStateRepository(TabSelection.DESTINATION),
                 )
 
             val vm =
                 MapViewModel(
                     getStatus,
                     getTripOrigin,
+                    getDestination,
                     getMarkerStyling,
                     getTabSelection,
                 )

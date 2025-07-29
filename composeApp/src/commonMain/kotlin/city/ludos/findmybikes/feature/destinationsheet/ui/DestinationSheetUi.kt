@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.DestinationSheetContent
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.SearchResultId
 import city.ludos.findmybikes.feature.destinationsheet.view.DestinationSheetViewModel
 import org.koin.mp.KoinPlatform.getKoin
 
@@ -30,6 +31,7 @@ internal fun DestinationSheetView(
                 getSearchResultFlowUseCase = getKoin().get(),
                 throttledSearchUseCase = getKoin().get(),
                 submitSearchQueryUseCase = getKoin().get(),
+                setTripDestinationUseCase = getKoin().get(),
             )
         }
 
@@ -40,8 +42,8 @@ internal fun DestinationSheetView(
         searchFieldText = uiState.searchFieldText,
         isSearchProgressIndicatorVisible = uiState.isSearchProgressIndicatorVisible,
         searchResultList = uiState.searchResultList,
-        onSearchResultClick = {
-            viewModel.onSearchResultClick()
+        onSearchResultClick = { searchResultId ->
+            viewModel.onSearchResultClick(searchResultId = searchResultId)
             onSearchResultClick()
         },
         modifier = modifier,
@@ -54,7 +56,7 @@ internal fun DestinationSheetUi(
     isSearchProgressIndicatorVisible: Boolean,
     searchResultList: List<SearchResultUiModel>,
     onSearchFieldValueChange: (String) -> Unit,
-    onSearchResultClick: () -> Unit,
+    onSearchResultClick: (SearchResultId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     DestinationSheetContent(

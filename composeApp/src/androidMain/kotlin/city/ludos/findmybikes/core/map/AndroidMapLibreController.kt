@@ -13,6 +13,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.Destination
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.DestinationStation
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStation
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginUser
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
 import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -52,7 +57,7 @@ class AndroidMapLibreController(
 ) : MapController {
     private var locationComponent: LocationComponent? = null
 
-    private var tripOriginSymbolBitmap: Bitmap? = null
+    private var tripStepSymbolBitmap: Bitmap? = null
 
     override fun setStyle(styleUrl: MapStyleUrl) {
         map.setStyle(Style.Builder().fromUri(styleUrl.url))
@@ -69,42 +74,84 @@ class AndroidMapLibreController(
                 GeoJsonSource(CIRCLES_SOURCE_ID, FeatureCollection.fromFeatures(features)),
             )
 
-            style.addLayerBelow(buildCirclesLayer(), TRIP_ORIGIN_LAYER_ID)
+            style.addLayerBelow(buildCirclesLayer(), TRIP_ORIGIN_STATION_LAYER_ID)
         }
     }
 
-    override fun setTripOriginMarker(
-        origin: Coordinates,
+    override fun setTripStepMarker(
+        step: TripStep,
         iconData: ByteArray,
     ) {
+        val layerId =
+            when (step) {
+                is Destination -> TRIP_DESTINATION_LAYER_ID
+                is DestinationStation -> TODO()
+                is OriginStation -> TRIP_ORIGIN_STATION_LAYER_ID
+                is OriginUser -> TODO()
+            }
+
+        val sourceId =
+            when (step) {
+                is Destination -> TRIP_DESTINATION_SOURCE_ID
+                is DestinationStation -> TODO()
+                is OriginStation -> TRIP_ORIGIN_STATION_SOURCE_ID
+                is OriginUser -> TODO()
+            }
+
+        val iconId =
+            when (step) {
+                is Destination -> TRIP_DESTINATION_ICON_ID
+                is DestinationStation -> TODO()
+                is OriginStation -> TRIP_ORIGIN_STATION_ICON_ID
+                is OriginUser -> TODO()
+            }
+
+        val iconOffsetY =
+            when (step) {
+                is Destination -> TRIP_DESTINATION_ICON_OFFSET_Y
+                is DestinationStation -> TODO()
+                is OriginStation -> TRIP_ORIGIN_STATION_ICON_OFFSET_Y
+                is OriginUser -> TODO()
+            }
+
+        val iconSize =
+            when (step) {
+                is Destination -> TRIP_DESTINATION_ICON_SIZE
+                is DestinationStation -> TODO()
+                is OriginStation -> TRIP_ORIGIN_STATION_ICON_SIZE
+                is OriginUser -> TODO()
+            }
+
         map.getStyle { style ->
-            if (tripOriginSymbolBitmap == null) {
-                tripOriginSymbolBitmap = BitmapFactory.decodeByteArray(iconData, 0, iconData.size)
-                tripOriginSymbolBitmap?.let { bitmap ->
-                    style.addImage(TRIP_ORIGIN_ICON_ID, bitmap)
+            if (style.getImage(iconId) == null) {
+                BitmapFactory.decodeByteArray(iconData, 0, iconData.size)?.let { icon ->
+                    style.addImage(iconId, icon)
                 }
             }
 
-            style.removeLayer(TRIP_ORIGIN_LAYER_ID)
-            style.removeSource(TRIP_ORIGIN_SOURCE_ID)
+            style.removeLayer(layerId)
+            style.removeSource(sourceId)
 
             style.addSource(
                 GeoJsonSource(
-                    TRIP_ORIGIN_SOURCE_ID,
+                    sourceId,
                     Feature.fromGeometry(
-                        Point.fromLngLat(origin.longitude, origin.latitude),
+                        Point.fromLngLat(
+                            step.coordinates.longitude,
+                            step.coordinates.latitude,
+                        ),
                     ),
                 ),
             )
 
             val symbolLayer =
-                SymbolLayer(TRIP_ORIGIN_LAYER_ID, TRIP_ORIGIN_SOURCE_ID).apply {
+                SymbolLayer(layerId, sourceId).apply {
                     withProperties(
-                        iconImage(TRIP_ORIGIN_ICON_ID),
+                        iconImage(iconId),
                         iconAllowOverlap(true),
-                        iconOffset(arrayOf(0.0f, TRIP_ORIGIN_ICON_OFFSET_Y)),
+                        iconOffset(arrayOf(0.0f, iconOffsetY)),
                         iconIgnorePlacement(true),
-                        iconSize(TRIP_ORIGIN_ICON_SIZE),
+                        iconSize(iconSize),
                     )
                 }
             style.addLayerAbove(symbolLayer, CIRCLES_LAYER_ID)
@@ -118,21 +165,38 @@ class AndroidMapLibreController(
     ) {
         map.getStyle { _ ->
             locationComponent?.lastKnownLocation?.let { userLocation ->
-                val bounds =
-                    LatLngBounds
-                        .Builder()
-                        .include(LatLng(userLocation.latitude, userLocation.longitude))
-                        .include(LatLng(toFrame.latitude, toFrame.longitude))
-                        .build()
-
-                map.easeCamera(
-                    CameraUpdateFactory.newLatLngBounds(
-                        bounds,
-                        paddingPx,
+                animateToFrame(
+                    listOf(
+                        toFrame,
+                        Coordinates(
+                            userLocation.latitude,
+                            userLocation.longitude,
+                        ),
                     ),
                     animationDurationMillis,
+                    paddingPx,
                 )
             }
+        }
+    }
+
+    override fun animateToFrame(
+        coordinateListToFrame: List<Coordinates>,
+        animationDurationMillis: Int,
+        paddingPx: Int,
+    ) {
+        map.getStyle { _ ->
+            val boundsBuilder = LatLngBounds.Builder()
+            coordinateListToFrame.forEach { coordinates ->
+                boundsBuilder.include(LatLng(coordinates.latitude, coordinates.longitude))
+            }
+            map.easeCamera(
+                CameraUpdateFactory.newLatLngBounds(
+                    boundsBuilder.build(),
+                    paddingPx,
+                ),
+                animationDurationMillis,
+            )
         }
     }
 
@@ -204,10 +268,5 @@ class AndroidMapLibreController(
     }
 }
 
-private const val CIRCLES_LAYER_ID = "LAYER_ID"
-private const val CIRCLES_SOURCE_ID = "SOURCE_ID"
-
-private const val TRIP_ORIGIN_LAYER_ID = "ORIGIN_LAYER_ID"
-private const val TRIP_ORIGIN_SOURCE_ID = "ORIGIN_SOURCE_ID"
-private const val TRIP_ORIGIN_ICON_ID = "origin-icon"
-private const val TRIP_ORIGIN_ICON_SIZE = 1.1f
+private const val TRIP_ORIGIN_STATION_ICON_SIZE = 1.1f
+private const val TRIP_DESTINATION_ICON_SIZE = 1.5f

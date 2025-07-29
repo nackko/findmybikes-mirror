@@ -11,9 +11,11 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.location.data.UserLocationUpdateStarter
 import city.ludos.findmybikes.core.location.data.repository.LocationRepository
-import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetOriginStationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
@@ -48,9 +50,13 @@ fun locationModule() =
 
         single { StartLocationUpdateUseCase(starter = get()) }
 
-        single { GetOriginStationFlowUseCase(repository = get()) }
+        single { GetTripOriginStationFlowUseCase(repository = get()) }
 
-        single { SetOriginStationUseCase(repository = get()) }
+        single { SetTripOriginStationUseCase(repository = get()) }
+
+        single { GetTripDestinationFlowUseCase(repository = get()) }
+
+        single { SetTripDestinationUseCase(repository = get()) }
 
         single { GetSearchResultFlowUseCase(repository = get()) }
 

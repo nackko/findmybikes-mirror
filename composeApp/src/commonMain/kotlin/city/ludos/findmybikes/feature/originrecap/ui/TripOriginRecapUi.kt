@@ -30,7 +30,7 @@ fun TripOriginRecapView(modifier: Modifier = Modifier) {
     val viewModel: OriginRecapViewModel =
         viewModel {
             OriginRecapViewModel(
-                getOriginStationFlowUseCase = getKoin().get(),
+                getTripOriginStationFlowUseCase = getKoin().get(),
                 getTripOriginRecapStylingUseCase = getKoin().get(),
             )
         }

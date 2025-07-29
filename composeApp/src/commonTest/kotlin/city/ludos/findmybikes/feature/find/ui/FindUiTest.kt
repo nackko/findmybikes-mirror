@@ -21,9 +21,11 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
-import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetOriginStationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
@@ -86,23 +88,25 @@ class FindUiTest : KoinTest {
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
                     single { GetMarkerStylingUseCase(stylingStrategy = get()) }
                     single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
-                    single { GetOriginStationFlowUseCase(repository = get()) }
+                    single { GetTripOriginStationFlowUseCase(repository = get()) }
                     single { GetCurrentMobilityNetworkIdFlowUseCase(repository = get()) }
                     single { GetSearchResultFlowUseCase(repository = get()) }
                     single { SubmitSearchQueryUseCase(repository = get()) }
-                    single { SetOriginStationUseCase(repository = get()) }
+                    single { SetTripOriginStationUseCase(repository = get()) }
                     single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
                     single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
                     single<ThrottledSearchUseCaseInterface> { ThrottledSearchUseCase() }
                     single { GetTabSelectionFlowUseCase(repository = get()) }
+                    single { GetTripDestinationFlowUseCase(repository = get()) }
+                    single { SetTripDestinationUseCase(repository = get()) }
                     single {
                         OriginListViewModel(
                             getMobilityNetworkStatusFlowUseCase = get(),
                             getUserOriginFlowUseCase = get(),
                             getRowStylingUseCase = get(),
                             refreshMobilityNetworkStatusUseCase = get(),
-                            getOriginStationFlowUseCase = get(),
-                            setOriginStationUseCase = get(),
+                            getTripOriginStationFlowUseCase = get(),
+                            setTripOriginStationUseCase = get(),
                             getCurrentMobilityNetworkIdFlowUseCase = get(),
                         )
                     }

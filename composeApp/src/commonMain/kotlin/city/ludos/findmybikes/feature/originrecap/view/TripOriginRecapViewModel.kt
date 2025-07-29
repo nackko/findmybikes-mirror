@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color.Companion.Black
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
 import city.ludos.findmybikes.feature.originrecap.domain.usecase.GetTripOriginRecapStylingUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,14 +24,14 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 
 internal class OriginRecapViewModel(
-    getOriginStationFlowUseCase: GetOriginStationFlowUseCase,
+    getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
     getTripOriginRecapStylingUseCase: GetTripOriginRecapStylingUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = OriginRecapUiState())
     val uiState: StateFlow<OriginRecapUiState> = _uiState.asStateFlow()
 
     init {
-        getOriginStationFlowUseCase()
+        getTripOriginStationFlowUseCase()
             .filterNotNull()
             .onEach { tripOrigin ->
                 _uiState.update { previousUiState ->

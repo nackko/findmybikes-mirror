@@ -20,8 +20,8 @@ import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
-import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetOriginStationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
@@ -50,8 +50,8 @@ internal class FindViewModel(
     private val startUserLocationUpdateUseCase: StartLocationUpdateUseCase,
     private val getUserLocationFlowUseCase: GetUserOriginFlowUseCase,
     private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
-    private val getOriginStationFlowUseCase: GetOriginStationFlowUseCase,
-    private val setOriginStationUseCase: SetOriginStationUseCase,
+    private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
+    private val setTripOriginStationUseCase: SetTripOriginStationUseCase,
     private val loadNearestMobilityNetworkStatusUseCase: LoadNearestMobilityNetworkStatusUseCase,
     private val setTabSelectionUseCase: SetTabSelectionUseCase,
     private val getTabSelectionUseCase: GetTabSelectionFlowUseCase,
@@ -144,7 +144,7 @@ internal class FindViewModel(
     private fun tripOriginAutoSelect() {
         combine(
             getMobilityNetworkStatusFlowUseCase(),
-            getOriginStationFlowUseCase(),
+            getTripOriginStationFlowUseCase(),
             getUserLocationFlowUseCase(),
         ) { networkStatus, tripOrigin, userLocationResult ->
             Triple(networkStatus, tripOrigin, userLocationResult)
@@ -163,7 +163,7 @@ internal class FindViewModel(
                     .filter { station -> station.availability.freeBikeCount.toAvailabilityLevel() != CRITICAL }
                     .minByOrNull { station -> station.coordinates.distanceTo(destination = originUser.coordinates).meters }
                     ?.let { tripOriginStation ->
-                        setOriginStationUseCase(
+                        setTripOriginStationUseCase(
                             TripStep.OriginStation(
                                 id = tripOriginStation.id,
                                 coordinates = tripOriginStation.coordinates,

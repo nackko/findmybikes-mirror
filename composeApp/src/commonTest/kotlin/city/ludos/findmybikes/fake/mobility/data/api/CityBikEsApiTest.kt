@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city Inc.
  *
- * Created on July 09, 2025 by nackko.
+ * Created on July 30, 2025 by nackko.
  */
 
 package city.ludos.findmybikes.framework.mobility.data.api
@@ -26,8 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-@Suppress("ClassName")
-class CityBik_esApiTest {
+class CityBikEsApiTest {
     private val json = Json { encodeDefaults = true }
 
     @Test

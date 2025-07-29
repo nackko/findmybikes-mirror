@@ -34,8 +34,9 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
             MapViewModel(
                 getMobilityNetworkStatusFlowUseCase = getKoin().get(),
                 getMarkerStylingUseCase = getKoin().get(),
-                getOriginStationFlowUseCase = getKoin().get(),
+                getTripOriginStationFlowUseCase = getKoin().get(),
                 getTabSelectionFlowUseCase = getKoin().get(),
+                getTripDestinationFlowUseCase = getKoin().get(),
             )
         }
 
@@ -57,15 +58,29 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
         )
     }
 
-    LaunchedEffect(uiState.tripOriginCoordinates, mapController) {
-        uiState.tripOriginCoordinates?.let { originCoordinates ->
-            val iconBytes: ByteArray = Res.readBytes(path = ORIGIN_ICON_PATH)
+    LaunchedEffect(uiState.tripOriginStation, mapController) {
+        uiState.tripOriginStation?.let { tripOriginStation ->
+            val iconBytes: ByteArray = Res.readBytes(path = ORIGIN_STATION_ICON_PATH)
 
-            mapController?.setTripOriginMarker(origin = originCoordinates, iconData = iconBytes)
+            mapController?.setTripStepMarker(
+                step = tripOriginStation,
+                iconData = iconBytes,
+            )
             mapController?.animateToFrameWithUserLocation(
-                toFrame = originCoordinates,
+                toFrame = tripOriginStation.coordinates,
                 animationDurationMillis = CAMERA_ANIMATION_DURATION_MILLIS,
                 paddingPx = CAMERA_FRAME_PADDING_PX,
+            )
+        }
+    }
+
+    LaunchedEffect(uiState.tripDestination, mapController) {
+        uiState.tripDestination?.let { tripDestination ->
+            val iconBytes: ByteArray = Res.readBytes(path = DESTINATION_ICON_PATH)
+
+            mapController?.setTripStepMarker(
+                step = tripDestination,
+                iconData = iconBytes,
             )
         }
     }
@@ -91,6 +106,7 @@ internal fun MapUi(
     }
 }
 
-private const val ORIGIN_ICON_PATH = "files/icon_pin_a_black.png"
+private const val ORIGIN_STATION_ICON_PATH = "files/icon_pin_a_black.png"
+private const val DESTINATION_ICON_PATH = "files/icon_pin_search_black.png"
 private const val CAMERA_FRAME_PADDING_PX = 200
 private const val CAMERA_ANIMATION_DURATION_MILLIS = 1000

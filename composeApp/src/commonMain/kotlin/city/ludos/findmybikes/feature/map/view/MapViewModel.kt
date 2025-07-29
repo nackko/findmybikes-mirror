@@ -12,8 +12,9 @@ import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
-import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
@@ -29,7 +30,8 @@ import kotlinx.coroutines.flow.update
 
 internal class MapViewModel(
     private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
-    private val getOriginStationFlowUseCase: GetOriginStationFlowUseCase,
+    private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
+    private val getTripDestinationFlowUseCase: GetTripDestinationFlowUseCase,
     private val getMarkerStylingUseCase: GetMarkerStylingUseCase,
     private val getTabSelectionFlowUseCase: GetTabSelectionFlowUseCase,
 ) : ViewModel() {
@@ -40,6 +42,7 @@ internal class MapViewModel(
 
     init {
         observeOriginStation()
+        observeDestination()
         observeTabSelection()
     }
 
@@ -69,11 +72,22 @@ internal class MapViewModel(
     }
 
     private fun observeOriginStation() {
-        getOriginStationFlowUseCase()
-            .onEach { tripOrigin ->
+        getTripOriginStationFlowUseCase()
+            .onEach { originStation ->
                 _uiState.update { prev ->
                     prev.copy(
-                        tripOriginCoordinates = tripOrigin?.coordinates,
+                        tripOriginStation = originStation, // ?.coordinates,
+                    )
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    private fun observeDestination() {
+        getTripDestinationFlowUseCase()
+            .onEach { destination ->
+                _uiState.update { prev ->
+                    prev.copy(
+                        tripDestination = destination,
                     )
                 }
             }.launchIn(viewModelScope)
@@ -111,5 +125,7 @@ internal class MapViewModel(
 @KoverExclude
 internal data class MapUiState(
     val styledMarkerList: List<MarkerLocationAndStyle> = emptyList(),
-    val tripOriginCoordinates: Coordinates? = null,
+    // val tripOriginStation: Coordinates? = null,
+    val tripOriginStation: TripStep.OriginStation? = null,
+    val tripDestination: TripStep.Destination? = null,
 )

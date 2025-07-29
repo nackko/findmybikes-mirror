@@ -25,7 +25,7 @@ internal fun DestinationSheetContent(
     isSearchProgressIndicatorVisible: Boolean,
     searchResultList: List<SearchResultUiModel>,
     onSearchFieldValueChange: (String) -> Unit,
-    onSearchResultClick: () -> Unit,
+    onSearchResultClick: (SearchResultId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(

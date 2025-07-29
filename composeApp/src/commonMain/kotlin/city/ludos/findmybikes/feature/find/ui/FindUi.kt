@@ -25,7 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment.Companion.Center
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -194,7 +194,7 @@ internal fun FindUi(
                 Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
-            contentAlignment = Center,
+            contentAlignment = TopCenter,
         ) {
             when {
                 isProgressIndicatorVisible -> // component -- unused for now see FMB-62

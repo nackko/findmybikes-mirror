@@ -11,24 +11,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import city.ludos.findmybikes.core.design.layout.Padding.Medium
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.feature.find.ui.component.FindTabResources.DESTINATION
 import city.ludos.findmybikes.feature.find.ui.component.FindTabResources.ORIGIN
 import city.ludos.findmybikes.feature.originlist.ui.OriginListView
+import city.ludos.findmybikes.feature.originrecap.ui.TripOriginRecapView
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.icon_pin_a
 import findmybikes.composeapp.generated.resources.icon_pin_b
@@ -86,11 +87,13 @@ internal fun FindHorizontalPager(
                             Modifier
                                 .testTag(tag = DESTINATION_TAB_TAG)
                                 .fillMaxSize(),
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = TopCenter,
                     ) {
-                        Text(
-                            text = "Coming soon",
-                            style = MaterialTheme.typography.titleLarge,
+                        TripOriginRecapView(
+                            modifier =
+                                Modifier
+                                    .testTag(tag = TRIP_ORIGIN_RECAP_TAG)
+                                    .padding(top = Medium.M),
                         )
                     }
                 }
@@ -137,3 +140,4 @@ internal const val ROOT_COLUMN_TAG = "FindTabs:RootColumn"
 internal const val HORIZONTAL_PAGER_TAG = "FindTabs:HorizontalPager"
 internal const val ORIGIN_TAB_TAG = "FindTabs:OriginTab"
 internal const val DESTINATION_TAB_TAG = "FindTabs:DestinationTab"
+internal const val TRIP_ORIGIN_RECAP_TAG = "FindTabs:TripOriginRecap"

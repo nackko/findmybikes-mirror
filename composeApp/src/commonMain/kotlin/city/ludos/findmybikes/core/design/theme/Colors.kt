@@ -132,4 +132,9 @@ object Colors {
     val markerStrokeLowAvailabilityLight = Black
     val markerStrokeHighAvailabilityDark = Black
     val markerStrokeHighAvailabilityLight = Black
+
+    // trip origin recap
+    val tripOriginRecapAvailabilityHigh = Color(0xFF00C853)
+    val tripOriginRecapAvailabilityLow = Color(0xFFFFD600)
+    val tripOriginRecapAvailabilityCritical = Color(0xFFD50000)
 }

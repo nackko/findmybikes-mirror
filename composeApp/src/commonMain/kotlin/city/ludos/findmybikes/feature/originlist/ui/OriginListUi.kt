@@ -94,7 +94,7 @@ internal fun OriginListUi(
     stationList: List<StationUiModel>,
     selectedStationId: String,
     getRowStyling: (
-        AvailabilityCount,
+        AvailabilityCount, // FMB-109 change that for a plain AvailabilityLevel
         IsSelected,
         IsDarkMode,
         Surface,

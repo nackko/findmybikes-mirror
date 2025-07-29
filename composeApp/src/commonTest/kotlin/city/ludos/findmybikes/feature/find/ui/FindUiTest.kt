@@ -44,6 +44,9 @@ import city.ludos.findmybikes.feature.originlist.ui.ERROR_TAG
 import city.ludos.findmybikes.feature.originlist.ui.PROGRESS_TAG
 import city.ludos.findmybikes.feature.originlist.ui.STATION_LIST_TAG
 import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel
+import city.ludos.findmybikes.feature.originrecap.data.DefaultTripOriginRecapStylingStrategy
+import city.ludos.findmybikes.feature.originrecap.domain.usecase.GetTripOriginRecapStylingUseCase
+import city.ludos.findmybikes.feature.originrecap.domain.usecase.TripOriginRecapStylingStrategy
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
 import com.mohamedrejeb.calf.permissions.PermissionStatus
 import kotlinx.coroutines.flow.emptyFlow
@@ -84,6 +87,8 @@ class FindUiTest : KoinTest {
                     single { GetSearchResultFlowUseCase(repository = get()) }
                     single { SubmitSearchQueryUseCase(repository = get()) }
                     single { SetTripOriginUseCase(repository = get()) }
+                    single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
+                    single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
                     single<ThrottledSearchUseCaseInterface> { ThrottledSearchUseCase() }
                     single {
                         OriginListViewModel(

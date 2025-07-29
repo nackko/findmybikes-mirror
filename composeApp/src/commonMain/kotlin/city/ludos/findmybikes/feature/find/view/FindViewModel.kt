@@ -167,6 +167,8 @@ internal class FindViewModel(
                             TripOrigin(
                                 id = tripOriginStation.id,
                                 coordinates = tripOriginStation.coordinates,
+                                name = tripOriginStation.name,
+                                vehicleCount = tripOriginStation.availability.freeBikeCount,
                             ),
                         )
                     }

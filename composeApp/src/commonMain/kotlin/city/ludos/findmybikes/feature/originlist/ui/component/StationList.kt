@@ -45,7 +45,7 @@ import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStyling
 import city.ludos.findmybikes.feature.originlist.domain.usecase.Surface
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
 import findmybikes.composeapp.generated.resources.Res
-import findmybikes.composeapp.generated.resources.availability_count_header
+import findmybikes.composeapp.generated.resources.availability_count
 import findmybikes.composeapp.generated.resources.walk_duration_header_content_description
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -135,7 +135,7 @@ internal fun StationList(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = stringResource(resource = Res.string.availability_count_header),
+                            text = stringResource(resource = Res.string.availability_count),
                             color = MaterialTheme.colorScheme.inverseOnSurface,
                             fontWeight = FontWeight.Bold,
                             modifier =

@@ -14,4 +14,6 @@ import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 data class TripOrigin(
     val id: String,
     val coordinates: Coordinates?,
+    val name: String,
+    val vehicleCount: Int,
 )

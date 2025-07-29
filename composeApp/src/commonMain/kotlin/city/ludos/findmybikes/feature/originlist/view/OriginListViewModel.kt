@@ -73,19 +73,22 @@ internal class OriginListViewModel(
     )
 
     internal fun onRowClick(stationId: String) =
-        setTripOriginUseCase(
-            TripOrigin(
-                id = stationId,
-                coordinates =
-                    getMobilityNetworkStatusFlowUseCase()
-                        .value
-                        .getOrNull()
-                        ?.stationList
-                        ?.find { station ->
-                            station.id == stationId
-                        }?.coordinates,
-            ),
-        )
+        getMobilityNetworkStatusFlowUseCase()
+            .value
+            .getOrNull()
+            ?.stationList
+            ?.find { station ->
+                station.id == stationId
+            }?.let { station ->
+                setTripOriginUseCase(
+                    TripOrigin(
+                        id = stationId,
+                        coordinates = station.coordinates,
+                        name = station.name,
+                        vehicleCount = station.availability.freeBikeCount,
+                    ),
+                )
+            }
 
     internal fun onPullToRefresh() {
         _uiState.update { uiState ->

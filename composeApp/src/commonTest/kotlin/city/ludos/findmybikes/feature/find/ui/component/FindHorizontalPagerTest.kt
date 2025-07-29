@@ -30,6 +30,9 @@ import city.ludos.findmybikes.feature.originlist.data.DefaultRowStylingStrategy
 import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStylingStrategy
 import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel
+import city.ludos.findmybikes.feature.originrecap.data.DefaultTripOriginRecapStylingStrategy
+import city.ludos.findmybikes.feature.originrecap.domain.usecase.GetTripOriginRecapStylingUseCase
+import city.ludos.findmybikes.feature.originrecap.domain.usecase.TripOriginRecapStylingStrategy
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -60,6 +63,8 @@ class FindHorizontalPagerTest {
                     single { GetTripOriginFlowUseCase(repository = get()) }
                     single { GetCurrentMobilityNetworkIdFlowUseCase(repository = get()) }
                     single { SetTripOriginUseCase(repository = get()) }
+                    single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
+                    single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
                     single {
                         OriginListViewModel(
                             getMobilityNetworkStatusFlowUseCase = get(),
@@ -101,5 +106,6 @@ class FindHorizontalPagerTest {
             onNodeWithTag(ROOT_COLUMN_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(HORIZONTAL_PAGER_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(DESTINATION_TAB_TAG, useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithTag(TRIP_ORIGIN_RECAP_TAG, useUnmergedTree = true).assertIsDisplayed()
         }
 }

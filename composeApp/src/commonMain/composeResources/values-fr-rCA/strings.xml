@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-  <!-- Displayed in the interface on top of the vehicle list -->
-  <string name="availability_count_header">#vélos</string>
+  <!-- in the form of #[vehilce] -->
+  <string name="availability_count">#vélos</string>
   <!-- Displayed in the ui next to the open settings button -->
   <string name="location_permission_required">Permission de geolocation requise</string>
   <!-- Displayed in the ui on the opening screen -->
@@ -18,6 +18,8 @@
   <string name="tab_destination_icon_content_description">Destination</string>
   <!-- Corresponds to tab A in the tabbed view. For screen readers -->
   <string name="tab_origin_icon_content_description">Origine</string>
+  <!-- So that visually impaired people can understand what info is displayed -->
+  <string name="trip_origin_recap_icon_content_description">résumé de l\'origine du trajet</string>
   <!-- displayed in the ui when an error is of unknown origin -->
   <string name="unknown_error">Erreur indéterminée</string>
   <!-- Used in lists when a walk icon is displayed as header -->

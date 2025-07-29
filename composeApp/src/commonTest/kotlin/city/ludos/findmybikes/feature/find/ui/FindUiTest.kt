@@ -18,6 +18,8 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
+import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
@@ -30,6 +32,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
@@ -75,6 +78,7 @@ class FindUiTest : KoinTest {
                 module {
                     single<MobilityRepositoryInterface> { FakeSuccessMobilityRepository(status = dummyMobilityNetworkSingleStation()) }
                     single<LocationRepositoryInterface> { FakeSuccessLocationRepository() }
+                    single<AppStateRepositoryInterface> { FakeEmptyAppStateRepository() }
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
                     single<MarkerStylingStrategy> { DefaultMarkerStylingStrategy() }
                     single { GetMobilityNetworkStatusFlowUseCase(repository = get()) }
@@ -90,6 +94,7 @@ class FindUiTest : KoinTest {
                     single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
                     single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
                     single<ThrottledSearchUseCaseInterface> { ThrottledSearchUseCase() }
+                    single { GetTabSelectionFlowUseCase(repository = get()) }
                     single {
                         OriginListViewModel(
                             getMobilityNetworkStatusFlowUseCase = get(),

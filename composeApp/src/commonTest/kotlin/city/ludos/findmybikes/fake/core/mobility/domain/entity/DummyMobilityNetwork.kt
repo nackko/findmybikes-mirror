@@ -83,7 +83,7 @@ internal fun dummyMobilityNetworkMultipleStations() =
                     availability =
                         StationAvailability(
                             freeBikeCount = 3,
-                            emptySlotCount = 7,
+                            emptySlotCount = 2,
                             totalSlotCount = 10,
                             hasEbike = false,
                             availableEbikeCount = 0,
@@ -100,7 +100,7 @@ internal fun dummyMobilityNetworkMultipleStations() =
                     availability =
                         StationAvailability(
                             freeBikeCount = 0,
-                            emptySlotCount = 12,
+                            emptySlotCount = 1,
                             totalSlotCount = 12,
                             hasEbike = true,
                             availableEbikeCount = 0,

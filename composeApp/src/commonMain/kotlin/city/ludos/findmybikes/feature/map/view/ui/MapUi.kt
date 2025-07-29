@@ -35,6 +35,7 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
                 getMobilityNetworkStatusFlowUseCase = getKoin().get(),
                 getMarkerStylingUseCase = getKoin().get(),
                 getOriginStationFlowUseCase = getKoin().get(),
+                getTabSelectionFlowUseCase = getKoin().get(),
             )
         }
 
@@ -90,6 +91,6 @@ internal fun MapUi(
     }
 }
 
-private const val ORIGIN_ICON_PATH = "files/icon_pin_a.png"
+private const val ORIGIN_ICON_PATH = "files/icon_pin_a_black.png"
 private const val CAMERA_FRAME_PADDING_PX = 200
 private const val CAMERA_ANIMATION_DURATION_MILLIS = 1000

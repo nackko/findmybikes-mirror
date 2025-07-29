@@ -66,7 +66,11 @@ class IosMapLibreController(
             )
         style.addSource(source)
 
-        style.addLayer(buildLayer(source))
+        style.layerWithIdentifier(identifier = ORIGIN_LAYER_ID)?.let { originLayer ->
+            style.insertLayer(layer = buildLayer(source), belowLayer = originLayer)
+        } ?: run {
+            style.addLayer(layer = buildLayer(source))
+        }
     }
 
     override fun setTripOriginMarker(

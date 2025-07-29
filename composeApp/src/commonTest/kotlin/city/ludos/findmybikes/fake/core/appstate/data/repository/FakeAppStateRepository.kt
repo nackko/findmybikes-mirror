@@ -12,8 +12,10 @@ import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-internal class FakeEmptyAppStateRepository : AppStateRepositoryInterface {
-    private val _tabSelection = MutableStateFlow<TabSelection>(TabSelection.DESTINATION)
+internal class FakeEmptyAppStateRepository(
+    initialTabSelection: TabSelection = TabSelection.DESTINATION,
+) : AppStateRepositoryInterface {
+    private val _tabSelection = MutableStateFlow(initialTabSelection)
     override val tabSelection: StateFlow<TabSelection> = _tabSelection
 
     override fun setTabSelection(tabSelection: TabSelection) {

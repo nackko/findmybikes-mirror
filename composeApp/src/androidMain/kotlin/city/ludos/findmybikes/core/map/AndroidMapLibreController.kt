@@ -69,7 +69,7 @@ class AndroidMapLibreController(
                 GeoJsonSource(CIRCLES_SOURCE_ID, FeatureCollection.fromFeatures(features)),
             )
 
-            style.addLayer(buildCirclesLayer())
+            style.addLayerBelow(buildCirclesLayer(), TRIP_ORIGIN_LAYER_ID)
         }
     }
 
@@ -107,9 +107,7 @@ class AndroidMapLibreController(
                         iconSize(TRIP_ORIGIN_ICON_SIZE),
                     )
                 }
-            style.layers.find { layer -> layer.id == CIRCLES_LAYER_ID }?.let { _ ->
-                style.addLayerAbove(symbolLayer, CIRCLES_LAYER_ID)
-            }
+            style.addLayerAbove(symbolLayer, CIRCLES_LAYER_ID)
         }
     }
 

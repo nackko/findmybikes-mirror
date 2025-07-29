@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.feature.map.domain.usecase
 
-import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
+import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
 
 data class MarkerStyling(
     val borderColorHex: String,
@@ -19,10 +19,10 @@ class GetMarkerStylingUseCase(
 ) {
     operator fun invoke(
         isDarkTheme: Boolean,
-        availabilityCount: Int,
+        availabilityLevel: AvailabilityLevel,
     ): MarkerStyling =
         stylingStrategy.getMarkerStyling(
             isDarkTheme = isDarkTheme,
-            availabilityLevel = availabilityCount.toAvailabilityLevel(),
+            availabilityLevel = availabilityLevel,
         )
 }

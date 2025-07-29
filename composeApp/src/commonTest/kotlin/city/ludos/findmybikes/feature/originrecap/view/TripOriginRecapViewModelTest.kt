@@ -9,8 +9,8 @@ package city.ludos.findmybikes.feature.originrecap.view
 
 import androidx.compose.ui.graphics.Color
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.location.domain.entity.TripOrigin
-import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginFlowUseCase
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.feature.triporigin.data.fakeTripOriginRecapStylingStrategy
 import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
@@ -38,7 +38,7 @@ class TripOriginRecapViewModelTest {
 
             // Use a fake repo that starts with no TripOrigin
             val locationRepo = FakeEmptyLocationRepository(initialTripOrigin = null)
-            val getTripOriginFlow = GetTripOriginFlowUseCase(locationRepo)
+            val getTripOriginFlow = GetOriginStationFlowUseCase(locationRepo)
 
             // Stub styling to any map (won't be used before emission)
             val stylingStrategy =
@@ -54,7 +54,7 @@ class TripOriginRecapViewModelTest {
             // Act: create the ViewModel
             val vm =
                 OriginRecapViewModel(
-                    getTripOriginFlowUseCase = getTripOriginFlow,
+                    getOriginStationFlowUseCase = getTripOriginFlow,
                     getTripOriginRecapStylingUseCase = stylingUseCase,
                 )
 
@@ -80,14 +80,14 @@ class TripOriginRecapViewModelTest {
 
             // Prepare a fake repo and a TripOrigin
             val origin =
-                TripOrigin(
+                TripStep.OriginStation(
                     id = "st-42",
                     coordinates = Coordinates(1.23, 4.56),
                     name = "Test Station",
                     vehicleCount = 3,
                 )
             val locationRepo = FakeEmptyLocationRepository(initialTripOrigin = null)
-            val getTripOriginFlow = GetTripOriginFlowUseCase(locationRepo)
+            val getTripOriginFlow = GetOriginStationFlowUseCase(locationRepo)
 
             // Stub styling so LOW → Purple
             val stylingStrategy =
@@ -99,7 +99,7 @@ class TripOriginRecapViewModelTest {
             // Create VM
             val vm =
                 OriginRecapViewModel(
-                    getTripOriginFlowUseCase = getTripOriginFlow,
+                    getOriginStationFlowUseCase = getTripOriginFlow,
                     getTripOriginRecapStylingUseCase = stylingUseCase,
                 )
 
@@ -110,7 +110,7 @@ class TripOriginRecapViewModelTest {
             assertTrue(vm.uiState.value.isProgressIndicatorVisible)
 
             // Act: emit the TripOrigin
-            locationRepo.setTripOrigin(origin)
+            locationRepo.setOriginStation(origin)
             advanceUntilIdle()
 
             // Assert: state reflects the emitted origin

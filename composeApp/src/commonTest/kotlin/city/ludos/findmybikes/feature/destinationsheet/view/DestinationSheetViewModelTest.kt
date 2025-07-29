@@ -12,7 +12,7 @@ import city.ludos.findmybikes.core.domain.LocationSearchException.NoQuery
 import city.ludos.findmybikes.core.domain.LocationSearchException.NoResult
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
-import city.ludos.findmybikes.core.location.domain.entity.TripOrigin
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.fake.core.location.domain.usecase.FakeThrottledSearchUseCase
@@ -53,13 +53,13 @@ private class StubLocationRepository(
         _searchResultFlow.value = result
     }
 
-    private val _userLocationFlow = MutableSharedFlow<Result<Coordinates>>(replay = 1)
-    override val userLocationFlow = _userLocationFlow.asSharedFlow()
-    private val _tripOriginFlow = MutableStateFlow<TripOrigin?>(null)
-    override val tripOriginFlow = _tripOriginFlow.asStateFlow()
+    private val _originUserFlow = MutableSharedFlow<Result<TripStep.OriginUser>>(replay = 1)
+    override val originUserFlow = _originUserFlow.asSharedFlow()
+    private val _originStationFlow = MutableStateFlow<TripStep.OriginStation?>(null)
+    override val originStationFlow = _originStationFlow.asStateFlow()
 
-    override fun setTripOrigin(tripOrigin: TripOrigin?) {
-        _tripOriginFlow.tryEmit(tripOrigin)
+    override fun setOriginStation(originStation: TripStep.OriginStation?) {
+        _originStationFlow.tryEmit(originStation)
     }
 }
 

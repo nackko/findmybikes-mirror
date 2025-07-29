@@ -54,10 +54,10 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
             OriginListViewModel(
                 getMobilityNetworkStatusFlowUseCase = getKoin().get(),
                 getRowStylingUseCase = getKoin().get(),
-                getUserLocationFlowUseCase = getKoin().get(),
+                getUserOriginFlowUseCase = getKoin().get(),
                 refreshMobilityNetworkStatusUseCase = getKoin().get(),
-                getTripOriginFlowUseCase = getKoin().get(),
-                setTripOriginUseCase = getKoin().get(),
+                getOriginStationFlowUseCase = getKoin().get(),
+                setOriginStationUseCase = getKoin().get(),
                 getCurrentMobilityNetworkIdFlowUseCase = getKoin().get(),
             )
         }

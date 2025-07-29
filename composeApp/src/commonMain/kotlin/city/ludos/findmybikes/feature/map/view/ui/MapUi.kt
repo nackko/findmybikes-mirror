@@ -34,7 +34,7 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
             MapViewModel(
                 getMobilityNetworkStatusFlowUseCase = getKoin().get(),
                 getMarkerStylingUseCase = getKoin().get(),
-                getTripOriginFlowUseCase = getKoin().get(),
+                getOriginStationFlowUseCase = getKoin().get(),
             )
         }
 

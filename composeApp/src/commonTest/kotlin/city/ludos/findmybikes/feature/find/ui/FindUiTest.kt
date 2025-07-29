@@ -19,16 +19,16 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
+import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
@@ -78,26 +78,26 @@ class FindUiTest : KoinTest {
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
                     single<MarkerStylingStrategy> { DefaultMarkerStylingStrategy() }
                     single { GetMobilityNetworkStatusFlowUseCase(repository = get()) }
-                    single { GetLocationFlowUseCase(repository = get()) }
+                    single { GetUserOriginFlowUseCase(repository = get()) }
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
                     single { GetMarkerStylingUseCase(stylingStrategy = get()) }
                     single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
-                    single { GetTripOriginFlowUseCase(repository = get()) }
+                    single { GetOriginStationFlowUseCase(repository = get()) }
                     single { GetCurrentMobilityNetworkIdFlowUseCase(repository = get()) }
                     single { GetSearchResultFlowUseCase(repository = get()) }
                     single { SubmitSearchQueryUseCase(repository = get()) }
-                    single { SetTripOriginUseCase(repository = get()) }
+                    single { SetOriginStationUseCase(repository = get()) }
                     single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
                     single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
                     single<ThrottledSearchUseCaseInterface> { ThrottledSearchUseCase() }
                     single {
                         OriginListViewModel(
                             getMobilityNetworkStatusFlowUseCase = get(),
-                            getUserLocationFlowUseCase = get(),
+                            getUserOriginFlowUseCase = get(),
                             getRowStylingUseCase = get(),
                             refreshMobilityNetworkStatusUseCase = get(),
-                            getTripOriginFlowUseCase = get(),
-                            setTripOriginUseCase = get(),
+                            getOriginStationFlowUseCase = get(),
+                            setOriginStationUseCase = get(),
                             getCurrentMobilityNetworkIdFlowUseCase = get(),
                         )
                     }

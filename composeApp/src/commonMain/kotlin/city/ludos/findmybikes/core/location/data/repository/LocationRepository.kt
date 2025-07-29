@@ -15,17 +15,38 @@ import city.ludos.findmybikes.core.location.data.datasource.SearchLocationDataSo
 import city.ludos.findmybikes.core.location.data.datasource.UserLocationDataSource
 import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResponseDto
 import city.ludos.findmybikes.core.location.data.datasource.dto.toDomain
-import city.ludos.findmybikes.core.location.domain.entity.TripOrigin
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 
 class LocationRepository(
     userLocationDataSource: UserLocationDataSource,
     private val searchLocationDataSource: SearchLocationDataSource,
+    private val userLocationResultMapper: (
+        Result<Coordinates>,
+    ) -> Result<TripStep.OriginUser> = { locationResult ->
+        locationResult.fold(
+            onSuccess = { userCoordinates ->
+                Result.success(
+                    value =
+                        TripStep.OriginUser(
+                            coordinates = userCoordinates,
+                        ),
+                )
+            },
+            onFailure = { exception ->
+                Result.failure(
+                    exception = exception,
+                )
+            },
+        )
+    },
     private val searchResultListMapper: (
         SearchResponseDto,
     ) -> List<SearchResult> = { responseDto ->
@@ -35,13 +56,13 @@ class LocationRepository(
     },
     scope: CoroutineScope,
 ) : LocationRepositoryInterface {
-    private val _tripOriginFlow =
-        MutableStateFlow<TripOrigin?>(null)
+    private val _originStationFlow =
+        MutableStateFlow<OriginStation?>(null)
 
-    override val tripOriginFlow: StateFlow<TripOrigin?> = _tripOriginFlow
+    override val originStationFlow: StateFlow<OriginStation?> = _originStationFlow
 
-    override fun setTripOrigin(tripOrigin: TripOrigin?) {
-        _tripOriginFlow.value = tripOrigin
+    override fun setOriginStation(originStation: OriginStation?) {
+        _originStationFlow.value = originStation
     }
 
     private val _searchResultFlow =
@@ -68,14 +89,15 @@ class LocationRepository(
         _searchResultFlow.value = domainResult
     }
 
-    private val _userLocationFlow =
+    private val _originUserFlow =
         userLocationDataSource
             .getLocationFlow()
+            .map(transform = userLocationResultMapper)
             .shareIn(
                 scope = scope,
                 started = Eagerly,
                 replay = 1,
             )
 
-    override val userLocationFlow: SharedFlow<Result<Coordinates>> = _userLocationFlow
+    override val originUserFlow: SharedFlow<Result<TripStep.OriginUser>> = _originUserFlow
 }

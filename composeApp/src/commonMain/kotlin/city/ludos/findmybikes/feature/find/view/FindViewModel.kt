@@ -19,12 +19,12 @@ import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
-import city.ludos.findmybikes.core.location.domain.entity.TripOrigin
-import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginUseCase
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
@@ -48,10 +48,10 @@ import kotlinx.coroutines.launch
 
 internal class FindViewModel(
     private val startUserLocationUpdateUseCase: StartLocationUpdateUseCase,
-    private val getUserLocationFlowUseCase: GetLocationFlowUseCase,
+    private val getUserLocationFlowUseCase: GetUserOriginFlowUseCase,
     private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
-    private val getTripOriginFlowUseCase: GetTripOriginFlowUseCase,
-    private val setTripOriginUseCase: SetTripOriginUseCase,
+    private val getOriginStationFlowUseCase: GetOriginStationFlowUseCase,
+    private val setOriginStationUseCase: SetOriginStationUseCase,
     private val loadNearestMobilityNetworkStatusUseCase: LoadNearestMobilityNetworkStatusUseCase,
     private val setTabSelectionUseCase: SetTabSelectionUseCase,
     private val getTabSelectionUseCase: GetTabSelectionFlowUseCase,
@@ -144,7 +144,7 @@ internal class FindViewModel(
     private fun tripOriginAutoSelect() {
         combine(
             getMobilityNetworkStatusFlowUseCase(),
-            getTripOriginFlowUseCase(),
+            getOriginStationFlowUseCase(),
             getUserLocationFlowUseCase(),
         ) { networkStatus, tripOrigin, userLocationResult ->
             Triple(networkStatus, tripOrigin, userLocationResult)
@@ -158,13 +158,13 @@ internal class FindViewModel(
                 } else {
                     null
                 }
-            }.map { (stationList, userLocation) ->
+            }.map { (stationList, originUser) ->
                 stationList
                     .filter { station -> station.availability.freeBikeCount.toAvailabilityLevel() != CRITICAL }
-                    .minByOrNull { station -> station.coordinates.distanceTo(destination = userLocation).meters }
+                    .minByOrNull { station -> station.coordinates.distanceTo(destination = originUser.coordinates).meters }
                     ?.let { tripOriginStation ->
-                        setTripOriginUseCase(
-                            TripOrigin(
+                        setOriginStationUseCase(
+                            TripStep.OriginStation(
                                 id = tripOriginStation.id,
                                 coordinates = tripOriginStation.coordinates,
                                 name = tripOriginStation.name,

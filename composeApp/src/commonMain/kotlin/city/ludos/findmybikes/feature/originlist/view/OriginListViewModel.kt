@@ -13,12 +13,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
-import city.ludos.findmybikes.core.location.domain.entity.TripOrigin
-import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginUseCase
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
@@ -43,9 +43,9 @@ internal class OriginListViewModel(
     private val getCurrentMobilityNetworkIdFlowUseCase: GetCurrentMobilityNetworkIdFlowUseCase,
     private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
-    private val getTripOriginFlowUseCase: GetTripOriginFlowUseCase,
-    private val setTripOriginUseCase: SetTripOriginUseCase,
-    private val getUserLocationFlowUseCase: GetLocationFlowUseCase,
+    private val getOriginStationFlowUseCase: GetOriginStationFlowUseCase,
+    private val setOriginStationUseCase: SetOriginStationUseCase,
+    private val getUserOriginFlowUseCase: GetUserOriginFlowUseCase,
     private val getRowStylingUseCase: GetRowStylingUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = OriginListUiState())
@@ -80,8 +80,8 @@ internal class OriginListViewModel(
             ?.find { station ->
                 station.id == stationId
             }?.let { station ->
-                setTripOriginUseCase(
-                    TripOrigin(
+                setOriginStationUseCase(
+                    TripStep.OriginStation(
                         id = stationId,
                         coordinates = station.coordinates,
                         name = station.name,
@@ -112,11 +112,11 @@ internal class OriginListViewModel(
     }
 
     private fun observeTripOrigin() {
-        getTripOriginFlowUseCase()
-            .onEach { tripOrigin ->
+        getOriginStationFlowUseCase()
+            .onEach { originStation ->
                 _uiState.update { prev ->
                     prev.copy(
-                        selectedTripOriginId = tripOrigin?.id,
+                        selectedTripOriginId = originStation?.id,
                     )
                 }
             }.launchIn(viewModelScope)
@@ -125,7 +125,7 @@ internal class OriginListViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun combineStationListWithUserCoordinates() {
         val locationFlow =
-            getUserLocationFlowUseCase()
+            getUserOriginFlowUseCase()
                 .map { result ->
                     result.fold(
                         onSuccess = { coordinates ->
@@ -158,10 +158,10 @@ internal class OriginListViewModel(
                     }
                 }
             }.mapNotNull { it.getOrNull()?.stationList }
-            .combine(locationFlow) { stationList, loc ->
+            .combine(locationFlow) { stationList, userOrigin ->
                 stationList
-                    .sortedBy { it.coordinates.distanceTo(loc).meters }
-                    .map { it.toUiModel(userCoordinates = loc) }
+                    .sortedBy { it.coordinates.distanceTo(userOrigin.coordinates).meters }
+                    .map { it.toUiModel(userCoordinates = userOrigin.coordinates) }
             }.onEach { list ->
                 _uiState.update { prev ->
                     prev.copy(

@@ -8,10 +8,11 @@
 package city.ludos.findmybikes.core.location.domain.usecase
 
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
-import city.ludos.findmybikes.core.location.domain.entity.TripOrigin
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import kotlinx.coroutines.flow.StateFlow
 
-class SetTripOriginUseCase(
+class GetOriginStationFlowUseCase(
     private val repository: LocationRepositoryInterface,
 ) {
-    operator fun invoke(tripOrigin: TripOrigin?): Unit = repository.setTripOrigin(tripOrigin = tripOrigin)
+    operator fun invoke(): StateFlow<TripStep.OriginStation?> = repository.originStationFlow
 }

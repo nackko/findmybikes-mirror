@@ -12,7 +12,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 
 class LoadNearestMobilityNetworkStatusUseCase(
-    private val getLocationUseCase: GetLocationFlowUseCase,
+    private val getLocationUseCase: GetUserOriginFlowUseCase,
     private val getMobilityNetworkListUseCase: GetMobilityNetworkListUseCase,
     private val getNearestMobilityNetworkIdUseCase: GetNearestMobilityNetworkIdUseCase,
     private val setCurrentMobilityNetworkIdUseCase: SetCurrentMobilityNetworkIdUseCase,
@@ -33,7 +33,7 @@ class LoadNearestMobilityNetworkStatusUseCase(
                         getMobilityNetworkListUseCase()
                     }
 
-                val location = locationDeferred.await()
+                val originUser = locationDeferred.await()
                 val networkListResult = networkListResultDeferred.await()
 
                 networkListResult.fold(
@@ -41,7 +41,7 @@ class LoadNearestMobilityNetworkStatusUseCase(
                         val nearestId =
                             getNearestMobilityNetworkIdUseCase(
                                 networkList = networkList,
-                                userCoordinates = location,
+                                userCoordinates = originUser.coordinates,
                             )
                         setCurrentMobilityNetworkIdUseCase(
                             mobilityNetworkId = nearestId,

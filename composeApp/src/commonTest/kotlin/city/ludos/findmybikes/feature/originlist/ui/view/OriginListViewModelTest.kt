@@ -7,11 +7,11 @@
 
 package city.ludos.findmybikes.feature.originlist.ui.view
 
-import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetLocationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
@@ -49,10 +49,10 @@ class OriginListViewModelTest {
             val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(repoMobility)
 
             val fakeLocationRepo = FakeEmptyLocationRepository()
-            val getTripOriginFlowUseCase = GetTripOriginFlowUseCase(fakeLocationRepo)
-            val setTripOriginUseCase = SetTripOriginUseCase(fakeLocationRepo)
+            val getOriginStationFlowUseCase = GetOriginStationFlowUseCase(fakeLocationRepo)
+            val setOriginStationUseCase = SetOriginStationUseCase(fakeLocationRepo)
 
-            val getLocationFlowUseCase = GetLocationFlowUseCase(fakeLocationRepo)
+            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(fakeLocationRepo)
             val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
             val getCurrentMobilityNetworkIdFlowUseCase = GetCurrentMobilityNetworkIdFlowUseCase(repoMobility)
 
@@ -61,9 +61,9 @@ class OriginListViewModelTest {
                     getCurrentMobilityNetworkIdFlowUseCase,
                     getMobilityNetworkStatusFlowUseCase,
                     refreshMobilityNetworkStatusUseCase,
-                    getTripOriginFlowUseCase,
-                    setTripOriginUseCase,
-                    getLocationFlowUseCase,
+                    getOriginStationFlowUseCase,
+                    setOriginStationUseCase,
+                    getUserOriginFlowUseCase,
                     getRowStylingUseCase,
                 )
 
@@ -88,10 +88,10 @@ class OriginListViewModelTest {
             val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(repoMobility)
 
             val fakeLocationRepo = FakeSuccessLocationRepository()
-            val getTripOriginFlowUseCase = GetTripOriginFlowUseCase(fakeLocationRepo)
-            val setTripOriginUseCase = SetTripOriginUseCase(fakeLocationRepo)
+            val getOriginStationFlowUseCase = GetOriginStationFlowUseCase(fakeLocationRepo)
+            val setOriginStationUseCase = SetOriginStationUseCase(fakeLocationRepo)
 
-            val getLocationFlowUseCase = GetLocationFlowUseCase(fakeLocationRepo)
+            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(fakeLocationRepo)
             val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
             val getCurrentMobilityNetworkIdFlowUseCase = GetCurrentMobilityNetworkIdFlowUseCase(repoMobility)
 
@@ -100,9 +100,9 @@ class OriginListViewModelTest {
                     getCurrentMobilityNetworkIdFlowUseCase,
                     getMobilityNetworkStatusFlowUseCase,
                     refreshMobilityNetworkStatusUseCase,
-                    getTripOriginFlowUseCase,
-                    setTripOriginUseCase,
-                    getLocationFlowUseCase,
+                    getOriginStationFlowUseCase,
+                    setOriginStationUseCase,
+                    getUserOriginFlowUseCase,
                     getRowStylingUseCase,
                 )
 
@@ -145,9 +145,9 @@ class OriginListViewModelTest {
             val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(repoMobility)
 
             val fakeLocationRepo = FakeEmptyLocationRepository()
-            val getTripOriginFlowUseCase = GetTripOriginFlowUseCase(fakeLocationRepo)
-            val setTripOriginUseCase = SetTripOriginUseCase(fakeLocationRepo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(FakeSuccessLocationRepository())
+            val getOriginStationFlowUseCase = GetOriginStationFlowUseCase(fakeLocationRepo)
+            val setOriginStationUseCase = SetOriginStationUseCase(fakeLocationRepo)
+            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(FakeSuccessLocationRepository())
             val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
             val getCurrentMobilityNetworkIdFlowUseCase = GetCurrentMobilityNetworkIdFlowUseCase(repoMobility)
 
@@ -156,9 +156,9 @@ class OriginListViewModelTest {
                     getCurrentMobilityNetworkIdFlowUseCase,
                     getMobilityNetworkStatusFlowUseCase,
                     refreshMobilityNetworkStatusUseCase,
-                    getTripOriginFlowUseCase,
-                    setTripOriginUseCase,
-                    getLocationFlowUseCase,
+                    getOriginStationFlowUseCase,
+                    setOriginStationUseCase,
+                    getUserOriginFlowUseCase,
                     getRowStylingUseCase,
                 )
 
@@ -187,9 +187,9 @@ class OriginListViewModelTest {
             val refreshUse = RefreshMobilityNetworkStatusUseCase(repoMobility)
 
             val fakeLocationRepo = FakeSuccessLocationRepository()
-            val getTripOriginFlowUse = GetTripOriginFlowUseCase(fakeLocationRepo)
-            val setTripOriginUse = SetTripOriginUseCase(fakeLocationRepo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(fakeLocationRepo)
+            val getTripOriginFlowUse = GetOriginStationFlowUseCase(fakeLocationRepo)
+            val setTripOriginUse = SetOriginStationUseCase(fakeLocationRepo)
+            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(fakeLocationRepo)
             val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
             val getCurrentMobilityNetworkIdFlowUseCase = GetCurrentMobilityNetworkIdFlowUseCase(repoMobility)
 
@@ -200,7 +200,7 @@ class OriginListViewModelTest {
                     refreshUse,
                     getTripOriginFlowUse,
                     setTripOriginUse,
-                    getLocationFlowUseCase,
+                    getUserOriginFlowUseCase,
                     getRowStylingUseCase,
                 )
 
@@ -232,10 +232,10 @@ class OriginListViewModelTest {
             val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(repoMobility)
 
             val fakeLocationRepo = FakeSuccessLocationRepository()
-            val getTripOriginFlowUseCase = GetTripOriginFlowUseCase(fakeLocationRepo)
-            val setTripOriginUseCase = SetTripOriginUseCase(fakeLocationRepo)
+            val getOriginStationFlowUseCase = GetOriginStationFlowUseCase(fakeLocationRepo)
+            val setOriginStationUseCase = SetOriginStationUseCase(fakeLocationRepo)
 
-            val getLocationFlowUseCase = GetLocationFlowUseCase(fakeLocationRepo)
+            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(fakeLocationRepo)
             val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
             val getCurrentMobilityNetworkIdFlowUseCase = GetCurrentMobilityNetworkIdFlowUseCase(repoMobility)
 
@@ -244,9 +244,9 @@ class OriginListViewModelTest {
                     getCurrentMobilityNetworkIdFlowUseCase,
                     getMobilityNetworkStatusFlowUseCase,
                     refreshMobilityNetworkStatusUseCase,
-                    getTripOriginFlowUseCase,
-                    setTripOriginUseCase,
-                    getLocationFlowUseCase,
+                    getOriginStationFlowUseCase,
+                    setOriginStationUseCase,
+                    getUserOriginFlowUseCase,
                     getRowStylingUseCase,
                 )
 
@@ -276,9 +276,9 @@ class OriginListViewModelTest {
             val refreshUse = RefreshMobilityNetworkStatusUseCase(repoMobility)
 
             val fakeLocationRepo = FakeEmptyLocationRepository()
-            val getTripOriginFlowUse = GetTripOriginFlowUseCase(fakeLocationRepo)
-            val setTripOriginUse = SetTripOriginUseCase(fakeLocationRepo)
-            val getLocationFlowUseCase = GetLocationFlowUseCase(fakeLocationRepo)
+            val getTripOriginFlowUse = GetOriginStationFlowUseCase(fakeLocationRepo)
+            val setTripOriginUse = SetOriginStationUseCase(fakeLocationRepo)
+            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(fakeLocationRepo)
             val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
             val getCurrentMobilityNetworkIdFlowUseCase = GetCurrentMobilityNetworkIdFlowUseCase(repoMobility)
 
@@ -289,7 +289,7 @@ class OriginListViewModelTest {
                     refreshUse,
                     getTripOriginFlowUse,
                     setTripOriginUse,
-                    getLocationFlowUseCase,
+                    getUserOriginFlowUseCase,
                     getRowStylingUseCase,
                 )
 
@@ -325,10 +325,10 @@ class OriginListViewModelTest {
             val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(repoMobility)
 
             val fakeLocationRepo = FakeSuccessLocationRepository()
-            val getTripOriginFlowUseCase = GetTripOriginFlowUseCase(fakeLocationRepo)
-            val setTripOriginUseCase = SetTripOriginUseCase(fakeLocationRepo)
+            val getOriginStationFlowUseCase = GetOriginStationFlowUseCase(fakeLocationRepo)
+            val setOriginStationUseCase = SetOriginStationUseCase(fakeLocationRepo)
 
-            val getLocationFlowUseCase = GetLocationFlowUseCase(fakeLocationRepo)
+            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(fakeLocationRepo)
             val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
             val getCurrentMobilityNetworkIdFlowUseCase = GetCurrentMobilityNetworkIdFlowUseCase(repoMobility)
 
@@ -337,9 +337,9 @@ class OriginListViewModelTest {
                     getCurrentMobilityNetworkIdFlowUseCase,
                     getMobilityNetworkStatusFlowUseCase,
                     refreshMobilityNetworkStatusUseCase,
-                    getTripOriginFlowUseCase,
-                    setTripOriginUseCase,
-                    getLocationFlowUseCase,
+                    getOriginStationFlowUseCase,
+                    setOriginStationUseCase,
+                    getUserOriginFlowUseCase,
                     getRowStylingUseCase,
                 )
 

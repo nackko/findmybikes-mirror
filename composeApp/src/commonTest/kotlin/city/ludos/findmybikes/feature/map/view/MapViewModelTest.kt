@@ -8,7 +8,7 @@
 package city.ludos.findmybikes.feature.map.view
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetOriginStationFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
@@ -53,7 +53,7 @@ class MapViewModelTest {
 
             // stub trip‐origin flow as always null
             val fakeLocationRepo = FakeEmptyLocationRepository()
-            val getTripOrigin = GetTripOriginFlowUseCase(fakeLocationRepo)
+            val getTripOrigin = GetOriginStationFlowUseCase(fakeLocationRepo)
 
             val fakeStrategy =
                 MarkerStylingStrategy { _, level ->
@@ -104,7 +104,7 @@ class MapViewModelTest {
 
             // stub trip‐origin flow as always null
             val fakeLocationRepo = FakeEmptyLocationRepository()
-            val getTripOrigin = GetTripOriginFlowUseCase(fakeLocationRepo)
+            val getTripOrigin = GetOriginStationFlowUseCase(fakeLocationRepo)
 
             val fakeStrategy =
                 MarkerStylingStrategy { isDark, level ->

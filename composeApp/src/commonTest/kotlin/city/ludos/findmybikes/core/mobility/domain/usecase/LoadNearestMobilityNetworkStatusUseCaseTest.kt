@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class LoadNearestMobilityNetworkStatusUseCaseTest {
     private fun makeUseCase(
-        locationRepo: GetLocationFlowUseCase,
+        locationRepo: GetUserOriginFlowUseCase,
         listRepo: GetMobilityNetworkListUseCase,
         nearest: GetNearestMobilityNetworkIdUseCase = GetNearestMobilityNetworkIdUseCase(),
         setId: SetCurrentMobilityNetworkIdUseCase,
@@ -48,7 +48,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
             val coords = Coordinates(0.0, 0.0)
             // <-- wrap coords in Result.success(...) here:
             val locationUseCase =
-                GetLocationFlowUseCase(
+                GetUserOriginFlowUseCase(
                     FakeSuccessLocationRepository(Result.success(coords)),
                 )
 
@@ -85,7 +85,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
     fun `failure in network list yields failure`() =
         runTest {
             val locationUseCase =
-                GetLocationFlowUseCase(
+                GetUserOriginFlowUseCase(
                     // <-- and here:
                     FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0))),
                 )
@@ -112,7 +112,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
     fun `empty network list throws EmptyLocationList`() =
         runTest {
             val locationUseCase =
-                GetLocationFlowUseCase(
+                GetUserOriginFlowUseCase(
                     // <-- and here:
                     FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0))),
                 )

@@ -15,6 +15,7 @@ import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
@@ -129,70 +130,83 @@ internal class MapViewModel(
             }.launchIn(viewModelScope)
     }
 
-    private fun observeTrip() {
+    private fun observeTrip() =
         getTripFlowUseCase()
             .onEach { trip ->
                 when (trip.firstLeg) {
-                    is TripLeg.Defined -> {
-                        _uiState.update { prev ->
-                            prev.copy(
-                                tripStepMarkerInfoList =
-                                    listOfNotNull(
-                                        when (trip.firstLeg.arrival) {
-                                            is TripStep.Destination -> {
-                                                TripStepMarkerInfo(
-                                                    coordinates = trip.firstLeg.arrival.coordinates,
-                                                    iconResourcePath = TRIP_DESTINATION_ICON_PATH,
-                                                    iconSize = TRIP_DESTINATION_ICON_SIZE,
-                                                    iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
-                                                    iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
-                                                )
-                                            }
-                                            is TripStep.OriginStation -> {
-                                                TripStepMarkerInfo(
-                                                    coordinates = trip.firstLeg.arrival.coordinates,
-                                                    iconResourcePath = TRIP_ORIGIN_STATION_ICON_PATH,
-                                                    iconSize = TRIP_STATION_ICON_SIZE,
-                                                    iconScaleIOS = TRIP_STATION_ICON_SCALE_IOS,
-                                                    iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
-                                                )
-                                            }
-                                            is TripStep.DestinationStation,
-                                            is TripStep.OriginUser,
-                                            -> null
-                                        },
-                                        when (trip.secondLeg) {
-                                            is TripLeg.Defined -> {
-                                                TripStepMarkerInfo(
-                                                    coordinates = trip.secondLeg.arrival.coordinates,
-                                                    iconResourcePath = TRIP_DESTINATION_STATION_ICON_PATH,
-                                                    iconSize = TRIP_STATION_ICON_SIZE,
-                                                    iconScaleIOS = TRIP_STATION_ICON_SCALE_IOS,
-                                                    iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
-                                                )
-                                            }
-                                            TripLeg.Undefined -> null
-                                        },
-                                        when (trip.thirdLeg) {
-                                            is TripLeg.Defined -> {
-                                                TripStepMarkerInfo(
-                                                    coordinates = trip.thirdLeg.arrival.coordinates,
-                                                    iconResourcePath = TRIP_DESTINATION_ICON_PATH,
-                                                    iconSize = TRIP_DESTINATION_ICON_SIZE,
-                                                    iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
-                                                    iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
-                                                )
-                                            }
-                                            TripLeg.Undefined -> null
-                                        },
-                                    ),
-                            )
-                        }
-                    }
+                    is TripLeg.Defined -> updateTripStepMarkerList(trip)
                     TripLeg.Undefined -> { /* no op */ }
                 }
             }.launchIn(viewModelScope)
-    }
+
+    private fun updateTripStepMarkerList(trip: Trip) =
+        _uiState.update { prev ->
+            prev.copy(
+                tripStepMarkerInfoList = buildTripStepMarkerInfoList(trip),
+            )
+        }
+
+    private fun buildTripStepMarkerInfoList(trip: Trip): List<TripStepMarkerInfo> =
+        listOfNotNull(
+            createFirstLegMarker(trip.firstLeg as TripLeg.Defined),
+            createSecondLegMarker(trip.secondLeg),
+            createThirdLegMarker(trip.thirdLeg),
+        )
+
+    private fun createFirstLegMarker(firstLeg: TripLeg.Defined): TripStepMarkerInfo? =
+        when (firstLeg.arrival) {
+            is TripStep.Destination ->
+                TripStepMarkerInfo(
+                    coordinates = firstLeg.arrival.coordinates,
+                    iconResourcePath = TRIP_DESTINATION_ICON_PATH,
+                    iconSize = TRIP_DESTINATION_ICON_SIZE,
+                    iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
+                    iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
+                    text = firstLeg.arrival.address,
+                )
+            is TripStep.OriginStation ->
+                TripStepMarkerInfo(
+                    coordinates = firstLeg.arrival.coordinates,
+                    iconResourcePath = TRIP_ORIGIN_STATION_ICON_PATH,
+                    iconSize = TRIP_STATION_ICON_SIZE,
+                    iconScaleIOS = TRIP_STATION_ICON_SCALE_IOS,
+                    iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
+                )
+            is TripStep.DestinationStation,
+            is TripStep.OriginUser,
+            -> null
+        }
+
+    private fun createSecondLegMarker(secondLeg: TripLeg): TripStepMarkerInfo? =
+        when (secondLeg) {
+            is TripLeg.Defined ->
+                TripStepMarkerInfo(
+                    coordinates = secondLeg.arrival.coordinates,
+                    iconResourcePath = TRIP_DESTINATION_STATION_ICON_PATH,
+                    iconSize = TRIP_STATION_ICON_SIZE,
+                    iconScaleIOS = TRIP_STATION_ICON_SCALE_IOS,
+                    iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
+                )
+            TripLeg.Undefined -> null
+        }
+
+    private fun createThirdLegMarker(thirdLeg: TripLeg): TripStepMarkerInfo? =
+        when (thirdLeg) {
+            is TripLeg.Defined -> {
+                val destination = thirdLeg.arrival as TripStep.Destination
+                val name = destination.name
+                val destinationAddress = destination.address
+                TripStepMarkerInfo(
+                    coordinates = destination.coordinates,
+                    iconResourcePath = TRIP_DESTINATION_ICON_PATH,
+                    iconSize = TRIP_DESTINATION_ICON_SIZE,
+                    iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
+                    iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
+                    text = if (name == null) destinationAddress else null,
+                )
+            }
+            TripLeg.Undefined -> null
+        }
 
     private fun observeTabSelection() {
         getTabSelectionFlowUseCase()

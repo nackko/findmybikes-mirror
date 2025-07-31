@@ -13,6 +13,6 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 data class SearchResult(
     val id: String,
     val coordinates: Coordinates,
-    val name: String,
-    val address: String,
+    val name: String?,
+    val address: Address,
 )

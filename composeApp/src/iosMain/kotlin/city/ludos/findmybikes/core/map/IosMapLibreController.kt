@@ -9,12 +9,16 @@ package city.ludos.findmybikes.core.map
 
 import MapLibre.MLNCircleStyleLayer
 import MapLibre.MLNCoordinateBounds
+import MapLibre.MLNIconTextFit
 import MapLibre.MLNMapView
 import MapLibre.MLNPointFeature
 import MapLibre.MLNShapeSource
 import MapLibre.MLNSymbolStyleLayer
+import MapLibre.MLNTextAnchor
 import MapLibre.MLNUserTrackingModeFollow
 import MapLibre.MLNUserTrackingModeNone
+import MapLibre.valueWithMLNIconTextFit
+import MapLibre.valueWithMLNTextAnchor
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
@@ -26,14 +30,28 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.cValue
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
+import platform.CoreGraphics.CGContextSetFillColorWithColor
+import platform.CoreGraphics.CGPointMake
+import platform.CoreGraphics.CGRectMake
+import platform.CoreGraphics.CGSizeMake
 import platform.CoreLocation.CLLocationCoordinate2DMake
 import platform.Foundation.NSData
 import platform.Foundation.NSExpression
+import platform.Foundation.NSPredicate
 import platform.Foundation.NSURL
+import platform.Foundation.NSValue
 import platform.Foundation.dataWithBytes
+import platform.UIKit.UIBezierPath
+import platform.UIKit.UIColor
 import platform.UIKit.UIEdgeInsetsMake
+import platform.UIKit.UIGraphicsBeginImageContextWithOptions
+import platform.UIKit.UIGraphicsEndImageContext
+import platform.UIKit.UIGraphicsGetCurrentContext
+import platform.UIKit.UIGraphicsGetImageFromCurrentImageContext
 import platform.UIKit.UIImage
 import platform.UIKit.UIScreen
+import platform.UIKit.valueWithCGPoint
+import platform.UIKit.valueWithUIEdgeInsets
 
 @KoverExclude
 @OptIn(ExperimentalForeignApi::class)
@@ -90,7 +108,16 @@ class IosMapLibreController(
             }
         }
 
-        // Remove existing unified layer and source
+        // Add text background image if it doesn't exist
+        if (style.imageForName(name = TRIP_MARKER_TEXT_BACKGROUND_ID) == null) {
+            val backgroundImage = createWhiteBoxBitmap()
+            backgroundImage?.let {
+                style.setImage(image = it, forName = TRIP_MARKER_TEXT_BACKGROUND_ID)
+            }
+        }
+
+        // Remove existing layers and source
+        style.layerWithIdentifier(identifier = TRIP_MARKERS_TEXT_LAYER_ID)?.let { layer -> style.removeLayer(layer = layer) }
         style.layerWithIdentifier(identifier = TRIP_MARKERS_LAYER_ID)?.let { layer -> style.removeLayer(layer = layer) }
         style.sourceWithIdentifier(identifier = TRIP_MARKERS_SOURCE_ID)?.let { source -> style.removeSource(source = source) }
 
@@ -105,12 +132,19 @@ class IosMapLibreController(
                         ),
                     )
                     // Add properties to each feature for individual styling
-                    attributes =
-                        mapOf(
+                    val attributesMap =
+                        mutableMapOf<Any?, Any?>(
                             "iconId" to markerInfo.iconId,
                             "iconScale" to markerInfo.iconScaleIOS,
-                            "iconOffset" to markerInfo.iconOffset.map { value -> value * TRIP_ICONS_OFFSET_SCALE_FACTOR }, // Store as array
+                            "iconOffset" to markerInfo.iconOffset.map { value -> value * TRIP_ICONS_OFFSET_SCALE_FACTOR },
                         )
+
+                    // Only add textLabel if text exists
+                    markerInfo.text?.let { text ->
+                        attributesMap["textLabel"] = text
+                    }
+
+                    attributes = attributesMap
                 }
             }
 
@@ -143,9 +177,49 @@ class IosMapLibreController(
                 iconIgnoresPlacement = NSExpression.expressionForConstantValue(obj = true)
             }
 
-        // Insert it above the circle layer so it's always on top
+        // Create text layer with background
+        val textLayer =
+            MLNSymbolStyleLayer(
+                identifier = TRIP_MARKERS_TEXT_LAYER_ID,
+                source = source,
+            ).apply {
+                // Background
+                iconImageName = NSExpression.expressionForConstantValue(obj = TRIP_MARKER_TEXT_BACKGROUND_ID)
+                iconTextFit =
+                    NSExpression.expressionForConstantValue(
+                        obj =
+                            NSValue.valueWithMLNIconTextFit(
+                                MLNIconTextFit.MLNIconTextFitBoth,
+                            ),
+                    )
+                iconTextFitPadding =
+                    NSExpression.expressionForConstantValue(
+                        obj = NSValue.valueWithUIEdgeInsets(UIEdgeInsetsMake(0.0, 2.0, 0.0, 2.0)),
+                    )
+
+                // Text properties
+                text = NSExpression.expressionForKeyPath(keyPath = "textLabel")
+                textFontNames = NSExpression.expressionForConstantValue(obj = listOf(".SFUIText-Bold", "system"))
+                textFontSize = NSExpression.expressionForConstantValue(obj = 15.0)
+                textColor = NSExpression.expressionForConstantValue(obj = UIColor.blackColor)
+                textOffset = NSExpression.expressionForConstantValue(obj = NSValue.valueWithCGPoint(CGPointMake(0.0, -2.7)))
+                textAnchor =
+                    NSExpression.expressionForConstantValue(obj = NSValue.valueWithMLNTextAnchor(MLNTextAnchor.MLNTextAnchorBottom))
+
+                // Allow overlap and ignore placement
+                textAllowsOverlap = NSExpression.expressionForConstantValue(obj = true)
+                textIgnoresPlacement = NSExpression.expressionForConstantValue(obj = true)
+                iconAllowsOverlap = NSExpression.expressionForConstantValue(obj = true)
+                iconIgnoresPlacement = NSExpression.expressionForConstantValue(obj = true)
+
+                // Filter to only show features with textLabel
+                predicate = NSPredicate.predicateWithFormat("textLabel != nil")
+            }
+
+        // Insert layers above the circle layer
         style.layerWithIdentifier(identifier = CIRCLES_LAYER_ID)?.let { circleLayer ->
             style.insertLayer(symbolLayer, aboveLayer = circleLayer)
+            style.insertLayer(textLayer, aboveLayer = symbolLayer)
         }
     }
 
@@ -204,6 +278,36 @@ class IosMapLibreController(
                 paddingPx = paddingPx,
             )
         }
+    }
+
+    private fun createWhiteBoxBitmap(): UIImage? {
+        val width = TRIP_MARKER_TEXT_BACKGROUND_WIDTH.toDouble()
+        val height = TRIP_MARKER_TEXT_BACKGROUND_HEIGHT.toDouble()
+
+        // Create a graphics context
+        UIGraphicsBeginImageContextWithOptions(
+            size = CGSizeMake(width, height),
+            opaque = false,
+            scale = 0.0, // Use device scale
+        )
+
+        val context = UIGraphicsGetCurrentContext() ?: return null
+
+        // Set up white fill color
+        CGContextSetFillColorWithColor(context, UIColor.whiteColor.CGColor)
+
+        // Create rounded rectangle path
+        val rect = CGRectMake(0.0, 0.0, width, height)
+        val path = UIBezierPath.bezierPathWithRoundedRect(rect, cornerRadius = 12.0)
+
+        // Fill the path
+        path.fill()
+
+        // Get the image from context
+        val image = UIGraphicsGetImageFromCurrentImageContext()
+        UIGraphicsEndImageContext()
+
+        return image
     }
 
     private fun calculateBounds(coordinateList: List<Coordinates>): CValue<MLNCoordinateBounds> {

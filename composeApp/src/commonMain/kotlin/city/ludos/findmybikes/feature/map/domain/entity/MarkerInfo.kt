@@ -25,6 +25,7 @@ data class TripStepMarkerInfo(
     val iconSize: Float,
     val iconScaleIOS: Float,
     val iconOffsetY: Float,
+    val text: String? = null,
 ) {
     val iconOffset: List<Float> get() = listOf(0.0f, iconOffsetY)
     val iconId: String

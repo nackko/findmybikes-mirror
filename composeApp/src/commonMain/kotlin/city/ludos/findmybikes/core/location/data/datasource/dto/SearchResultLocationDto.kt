@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.core.location.data.datasource.dto
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import kotlinx.serialization.SerialName
@@ -32,13 +33,13 @@ fun SearchResultLocationDto.toDomain(): SearchResult =
                 latitude = lat.toDoubleOrNull() ?: 0.0,
                 longitude = lon.toDoubleOrNull() ?: 0.0,
             ),
-        name = name,
+        name = name.ifEmpty { null },
         address =
-            listOfNotNull(
-                address?.houseNumber,
-                address?.road?.takeIf { it.isNotEmpty() },
-                address?.city?.takeIf { it.isNotEmpty() },
-                address?.state?.takeIf { it.isNotEmpty() },
-                address?.country?.takeIf { it.isNotEmpty() },
-            ).joinToString(", "),
+            Address(
+                houseNumber = address?.houseNumber?.takeIf { it.isNotEmpty() },
+                road = address?.road?.takeIf { it.isNotEmpty() },
+                city = address?.city?.takeIf { it.isNotEmpty() },
+                state = address?.state?.takeIf { it.isNotEmpty() },
+                country = address?.country?.takeIf { it.isNotEmpty() },
+            ),
     )

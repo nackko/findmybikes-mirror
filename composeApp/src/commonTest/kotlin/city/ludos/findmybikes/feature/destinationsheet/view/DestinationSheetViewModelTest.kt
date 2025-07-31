@@ -10,6 +10,7 @@ package city.ludos.findmybikes.feature.destinationsheet.view
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.domain.LocationSearchException.NoQuery
 import city.ludos.findmybikes.core.domain.LocationSearchException.NoResult
+import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
@@ -119,7 +120,7 @@ class DestinationSheetViewModelTest {
                     id = "1",
                     coordinates = Coordinates(0.0, 0.0),
                     name = "Name",
-                    address = "Address",
+                    address = Address("Address"),
                 )
             val stubRepo =
                 FakeEmptyLocationRepository(
@@ -163,7 +164,11 @@ class DestinationSheetViewModelTest {
                     id = "42",
                     coordinates = Coordinates(1.0, 2.0),
                     name = "Place Name",
-                    address = "123 Main St",
+                    address =
+                        Address(
+                            houseNumber = "123",
+                            road = "Main St",
+                        ),
                 )
             val stubRepo =
                 FakeEmptyLocationRepository(
@@ -316,7 +321,11 @@ class DestinationSheetViewModelTest {
                     id = "42",
                     coordinates = Coordinates(1.0, 2.0),
                     name = "Place Name",
-                    address = "123 Main St",
+                    address =
+                        Address(
+                            houseNumber = "123",
+                            road = "Main St",
+                        ),
                 )
             // Stub submitSearchQuery to return our single result
             val stubRepo =
@@ -355,8 +364,12 @@ class DestinationSheetViewModelTest {
                 DomainSearchResult(
                     id = "123",
                     coordinates = Coordinates(1.0, 2.0),
-                    name = "",
-                    address = "456 Oak Ave",
+                    name = null,
+                    address =
+                        Address(
+                            houseNumber = "456",
+                            road = "Oak Ave",
+                        ),
                 )
             // stub submitSearchQuery to immediately produce our single result
             val stubRepo =
@@ -394,8 +407,8 @@ class DestinationSheetViewModelTest {
         runTest(dispatcher) {
             val domainResults =
                 listOf(
-                    DomainSearchResult("1", Coordinates(1.0, 2.0), "First Place", "First Address"),
-                    DomainSearchResult("2", Coordinates(3.0, 4.0), "Second Place", "Second Address"),
+                    DomainSearchResult("1", Coordinates(1.0, 2.0), "First Place", Address("First Address")),
+                    DomainSearchResult("2", Coordinates(3.0, 4.0), "Second Place", Address("Second Address")),
                 )
             // Stub submitSearchQuery to return our two results
             val stubRepo =
@@ -427,7 +440,7 @@ class DestinationSheetViewModelTest {
     @Test
     fun `search results are ignored when search field is empty`() =
         runTest(dispatcher) {
-            val domainResult = DomainSearchResult("1", Coordinates(0.0, 0.0), "Name", "Address")
+            val domainResult = DomainSearchResult("1", Coordinates(0.0, 0.0), "Name", Address("Address"))
             val stubRepo = FakeEmptyLocationRepository()
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)

@@ -7,6 +7,7 @@
 
 package city.ludos.findmybikes.core.location.domain.usecase
 
+import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
@@ -41,7 +42,10 @@ class SetOptimalTripUseCaseTest {
                                     id = "other",
                                     coordinates = Coordinates(0.0, 0.0),
                                     name = "Nope",
-                                    address = "Nada",
+                                    address =
+                                        Address(
+                                            houseNumber = "Nada",
+                                        ),
                                 ),
                             ),
                         ),
@@ -80,7 +84,10 @@ class SetOptimalTripUseCaseTest {
                     id = "dest",
                     coordinates = Coordinates(10.0, 10.0),
                     name = "Far",
-                    address = "Away",
+                    address =
+                        Address(
+                            houseNumber = "Away",
+                        ),
                 )
             val searchRepo = FakeEmptyLocationRepository(initialSearchResult = Result.success(listOf(search)))
 
@@ -109,7 +116,7 @@ class SetOptimalTripUseCaseTest {
                     id = "dest",
                     coordinates = Coordinates(0.1, 0.1), // very close
                     name = "Near",
-                    address = "Close",
+                    address = Address(houseNumber = "Close"),
                 )
             val searchRepo = FakeEmptyLocationRepository(initialSearchResult = Result.success(listOf(search)))
 
@@ -130,6 +137,6 @@ class SetOptimalTripUseCaseTest {
             val finalDest = GetTripDestinationFlowUseCase(tripRepo)().value
             assertNotNull(finalDest)
             assertEquals("Near", finalDest.name)
-            assertEquals("Close", finalDest.address)
+            assertEquals("Close ", finalDest.address)
         }
 }

@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.core.location.data.repository
 
 import city.ludos.findmybikes.core.domain.LocationSearchException
+import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.location.data.datasource.UserLocationDataSource
@@ -83,7 +84,15 @@ class LocationRepositorySearchTest {
             assertEquals(Coordinates(45.0, -73.0), sr.coordinates)
             assertEquals("Test Place", sr.name)
             // address: joins non-null fields in order
-            assertEquals("123, Main St, Ville, Pays", sr.address)
+            assertEquals(
+                Address(
+                    houseNumber = "123",
+                    road = "Main St",
+                    city = "Ville",
+                    country = "Pays",
+                ),
+                sr.address,
+            )
         }
 
     @Test
@@ -137,7 +146,7 @@ class LocationRepositorySearchTest {
             // custom mapper ignores DTOs and returns a singleton list
             val customMapper: (List<*>) -> List<SearchResult> = {
                 listOf(
-                    SearchResult("", Coordinates(9.9, 9.9), "X", "Y"),
+                    SearchResult("", Coordinates(9.9, 9.9), "X", Address(houseNumber = "Y")),
                 )
             }
             val repo =
@@ -156,6 +165,6 @@ class LocationRepositorySearchTest {
             assertEquals(1, mapped.size)
             assertEquals("X", mapped.first().name)
             assertEquals(Coordinates(9.9, 9.9), mapped.first().coordinates)
-            assertEquals("Y", mapped.first().address)
+            assertEquals(Address(houseNumber = "Y"), mapped.first().address)
         }
 }

@@ -7,6 +7,7 @@
 
 package city.ludos.findmybikes.core.location.domain.usecase
 
+import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadString
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
 import city.ludos.findmybikes.core.domain.navigation.extension.durationTo
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
@@ -122,7 +123,7 @@ class SetOptimalTripUseCase(
                                 TripStep.Destination(
                                     coordinates = destinationCoordinates,
                                     name = searchResult.name,
-                                    address = searchResult.address,
+                                    address = searchResult.address.toHouseNumberAndRoadString(),
                                 ),
                         )
                     }

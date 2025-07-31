@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.LocationSearchException.NoQuery
 import city.ludos.findmybikes.core.domain.LocationSearchException.NoResult
+import city.ludos.findmybikes.core.domain.location.entity.toCompleteString
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
@@ -80,8 +81,8 @@ internal class DestinationSheetViewModel(
                                             .map { domainResult ->
                                                 with(domainResult) {
                                                     SearchResultUiModel.Result(
-                                                        title = name.ifEmpty { address },
-                                                        subtitle = if (name.isNotEmpty()) address else "",
+                                                        title = name ?: address.toCompleteString(),
+                                                        subtitle = if (name != null) address.toCompleteString() else "",
                                                         id = id,
                                                     )
                                                 }

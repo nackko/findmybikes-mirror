@@ -11,6 +11,11 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import androidx.core.graphics.createBitmap
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
@@ -25,16 +30,20 @@ import org.maplibre.android.location.LocationComponent
 import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.location.modes.CameraMode
+import org.maplibre.android.maps.ImageContent
+import org.maplibre.android.maps.ImageStretches
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.expressions.Expression.get
+import org.maplibre.android.style.expressions.Expression.has
 import org.maplibre.android.style.expressions.Expression.interpolate
 import org.maplibre.android.style.expressions.Expression.linear
 import org.maplibre.android.style.expressions.Expression.literal
 import org.maplibre.android.style.expressions.Expression.stop
 import org.maplibre.android.style.expressions.Expression.zoom
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.circleColor
 import org.maplibre.android.style.layers.PropertyFactory.circleRadius
 import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
@@ -44,6 +53,16 @@ import org.maplibre.android.style.layers.PropertyFactory.iconIgnorePlacement
 import org.maplibre.android.style.layers.PropertyFactory.iconImage
 import org.maplibre.android.style.layers.PropertyFactory.iconOffset
 import org.maplibre.android.style.layers.PropertyFactory.iconSize
+import org.maplibre.android.style.layers.PropertyFactory.iconTextFit
+import org.maplibre.android.style.layers.PropertyFactory.iconTextFitPadding
+import org.maplibre.android.style.layers.PropertyFactory.textAllowOverlap
+import org.maplibre.android.style.layers.PropertyFactory.textAnchor
+import org.maplibre.android.style.layers.PropertyFactory.textColor
+import org.maplibre.android.style.layers.PropertyFactory.textField
+import org.maplibre.android.style.layers.PropertyFactory.textFont
+import org.maplibre.android.style.layers.PropertyFactory.textIgnorePlacement
+import org.maplibre.android.style.layers.PropertyFactory.textOffset
+import org.maplibre.android.style.layers.PropertyFactory.textSize
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
@@ -55,8 +74,6 @@ class AndroidMapLibreController(
     private val map: MapLibreMap,
 ) : MapController {
     private var locationComponent: LocationComponent? = null
-
-    private var tripStepSymbolBitmap: Bitmap? = null
 
     override fun setStyle(styleUrl: MapStyleUrl) {
         map.setStyle(Style.Builder().fromUri(styleUrl.url))
@@ -88,6 +105,17 @@ class AndroidMapLibreController(
                 }
             }
 
+            if (style.getImage(TRIP_MARKER_TEXT_BACKGROUND_ID) == null) {
+                val backgroundBitmap = createWhiteBoxBitmap()
+                val stretchX = listOf(ImageStretches(8f, 192f))
+                val stretchY = listOf(ImageStretches(8f, 52f))
+                val content = ImageContent(8f, 8f, 192f, 52f)
+
+                style.addImage(TRIP_MARKER_TEXT_BACKGROUND_ID, backgroundBitmap, stretchX, stretchY, content)
+            }
+
+            style.removeLayer(TRIP_MARKERS_TEXT_LAYER_ID)
+
             // Remove existing unified layer and source
             style.removeLayer(TRIP_MARKERS_LAYER_ID)
             style.removeSource(TRIP_MARKERS_SOURCE_ID)
@@ -106,6 +134,9 @@ class AndroidMapLibreController(
                             addStringProperty("iconId", markerInfo.iconId)
                             addNumberProperty("iconSize", markerInfo.iconSize)
                             addProperty("iconOffset", JsonParser.parseString(Json.encodeToString(markerInfo.iconOffset)))
+                            markerInfo.text?.let { text ->
+                                addStringProperty("textLabel", text)
+                            }
                         }
                 }
 
@@ -129,7 +160,30 @@ class AndroidMapLibreController(
                     )
                 }
 
+            val textLayer =
+                SymbolLayer(TRIP_MARKERS_TEXT_LAYER_ID, TRIP_MARKERS_SOURCE_ID).apply {
+                    withProperties(
+                        // Background
+                        iconImage(TRIP_MARKER_TEXT_BACKGROUND_ID),
+                        iconTextFit(Property.ICON_TEXT_FIT_BOTH),
+                        iconTextFitPadding(arrayOf(0f, 2f, 0f, 2f)),
+                        // Text
+                        textField(get("textLabel")),
+                        textFont(arrayOf("Roboto Black")),
+                        textSize(15f),
+                        textColor(Color.BLACK),
+                        textOffset(arrayOf(0f, -2.7f)),
+                        textAnchor(Property.TEXT_ANCHOR_BOTTOM),
+                        textAllowOverlap(true),
+                        textIgnorePlacement(true),
+                        iconAllowOverlap(true),
+                        iconIgnorePlacement(true),
+                    )
+                    withFilter(has("textLabel"))
+                }
+
             style.addLayerAbove(symbolLayer, CIRCLES_LAYER_ID)
+            style.addLayerAbove(textLayer, TRIP_MARKERS_LAYER_ID)
         }
     }
 
@@ -173,6 +227,33 @@ class AndroidMapLibreController(
                 animationDurationMillis,
             )
         }
+    }
+
+    private fun createWhiteBoxBitmap(): Bitmap {
+        // Create a blank bitmap with the specified dimensions
+        val bitmap = createBitmap(TRIP_MARKER_TEXT_BACKGROUND_WIDTH, TRIP_MARKER_TEXT_BACKGROUND_HEIGHT)
+        val canvas = Canvas(bitmap)
+
+        // Set up paint for drawing a white rounded rectangle
+        val paint =
+            Paint().apply {
+                color = Color.WHITE
+                style = Paint.Style.FILL
+                isAntiAlias = true
+            }
+
+        // Draw a rounded white rectangle that fills the bitmap
+        val rect =
+            RectF(
+                // left =
+                0f, // top =
+                0f, // right =
+                TRIP_MARKER_TEXT_BACKGROUND_WIDTH.toFloat(),
+                TRIP_MARKER_TEXT_BACKGROUND_HEIGHT.toFloat(),
+            )
+        canvas.drawRoundRect(rect, 12f, 12f, paint)
+
+        return bitmap
     }
 
     private fun buildCirclesLayer(): CircleLayer =

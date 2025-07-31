@@ -23,6 +23,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import city.ludos.findmybikes.core.design.graphic.Icons
 import city.ludos.findmybikes.core.design.layout.Padding.Medium
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
@@ -31,8 +32,6 @@ import city.ludos.findmybikes.feature.find.ui.component.FindTabResources.ORIGIN
 import city.ludos.findmybikes.feature.originlist.ui.OriginListView
 import city.ludos.findmybikes.feature.originrecap.ui.TripOriginRecapView
 import findmybikes.composeapp.generated.resources.Res
-import findmybikes.composeapp.generated.resources.icon_pin_a
-import findmybikes.composeapp.generated.resources.icon_pin_b
 import findmybikes.composeapp.generated.resources.tab_destination_icon_content_description
 import findmybikes.composeapp.generated.resources.tab_origin_icon_content_description
 import org.jetbrains.compose.resources.DrawableResource
@@ -127,11 +126,11 @@ enum class FindTabResources(
     val contentDescriptionResource: StringResource,
 ) {
     ORIGIN(
-        iconResource = Res.drawable.icon_pin_a,
+        iconResource = Icons.pinA,
         contentDescriptionResource = Res.string.tab_origin_icon_content_description,
     ),
     DESTINATION(
-        iconResource = Res.drawable.icon_pin_b,
+        iconResource = Icons.pinB,
         contentDescriptionResource = Res.string.tab_destination_icon_content_description,
     ),
 }

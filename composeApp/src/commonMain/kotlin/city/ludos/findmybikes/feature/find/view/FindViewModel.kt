@@ -10,14 +10,18 @@ package city.ludos.findmybikes.feature.find.view
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDenied
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDeniedForever
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
@@ -33,6 +37,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
@@ -43,9 +49,12 @@ internal class FindViewModel(
     private val getUserLocationFlowUseCase: GetUserOriginFlowUseCase,
     private val loadNearestMobilityNetworkStatusUseCase: LoadNearestMobilityNetworkStatusUseCase,
     private val setTabSelectionUseCase: SetTabSelectionUseCase,
+    getTabSelectionFlowUseCase: GetTabSelectionFlowUseCase,
     private val getTripDestinationStationUseCase: GetTripDestinationStationFlowUseCase,
+    private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val autoSelectTripOriginStationUseCase: AutoSelectTripOriginStationUseCase,
     private val setOptimalTripUseCase: SetOptimalTripUseCase,
+    private val clearTripUseCase: ClearTripUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = FindUiState())
     val uiState: StateFlow<FindUiState> = _uiState.asStateFlow()
@@ -64,11 +73,19 @@ internal class FindViewModel(
                         )
                     }
                 }.onSuccess {
-                    autoSelectTripOriginStationUseCase(
-                        scope = viewModelScope,
-                    )
+                    autoSelectTripOriginStationUseCase()
                 }
         }
+        getTabSelectionFlowUseCase()
+            .onEach { selection ->
+                if (getTripDestinationUseCase().value != null) {
+                    _uiState.update { previousUiState ->
+                        previousUiState.copy(
+                            isClearFloatingActionButtonVisible = selection == DESTINATION,
+                        )
+                    }
+                }
+            }.launchIn(viewModelScope)
     }
 
     fun onLocationPermissionNotGranted() {
@@ -146,6 +163,24 @@ internal class FindViewModel(
                         setOptimalTripUseCase(searchResultId = searchResultId, originUser = userOrigin)
                     }
                 }
+            _uiState.update { previousUiState ->
+                previousUiState.copy(
+                    isClearFloatingActionButtonVisible = true,
+                )
+            }
+        }
+    }
+
+    internal fun onClearButtonClick() {
+        viewModelScope.launch {
+            clearTripUseCase()
+
+            _uiEventChannel.send(ExpandBottomSheet)
+            _uiState.update { previousUiState ->
+                previousUiState.copy(
+                    isClearFloatingActionButtonVisible = false,
+                )
+            }
         }
     }
 
@@ -185,6 +220,7 @@ internal class FindViewModel(
 internal data class FindUiState(
     val isProgressIndicatorVisible: Boolean = false,
     val isErrorMessageVisible: Boolean = false,
+    val isClearFloatingActionButtonVisible: Boolean = false,
     val isNaughtyButtonVisible: Boolean = false,
     val errorMessage: String? = null,
 )

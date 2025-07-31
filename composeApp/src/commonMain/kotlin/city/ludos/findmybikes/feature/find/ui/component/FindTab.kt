@@ -24,11 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
+import city.ludos.findmybikes.core.design.graphic.Icons
 import city.ludos.findmybikes.core.design.layout.Padding
 import city.ludos.findmybikes.core.design.layout.Size
 import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
 import findmybikes.composeapp.generated.resources.Res
-import findmybikes.composeapp.generated.resources.icon_pin_a
 import findmybikes.composeapp.generated.resources.tab_origin_icon_content_description
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
@@ -120,7 +120,7 @@ private fun FindTabPreview() {
         FindTab(
             pagerState = rememberPagerState(pageCount = { 1 }),
             index = 0,
-            iconResource = Res.drawable.icon_pin_a,
+            iconResource = Icons.pinA,
             contentDescriptionResource = Res.string.tab_origin_icon_content_description,
         )
     }

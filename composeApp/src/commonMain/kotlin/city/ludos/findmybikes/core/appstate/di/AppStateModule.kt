@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.appstate.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.data.repository.AppStateRepository
+import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
@@ -20,4 +21,12 @@ fun appStateModule() =
         single<AppStateRepositoryInterface> { AppStateRepository() }
         single { GetTabSelectionFlowUseCase(repository = get()) }
         single { SetTabSelectionUseCase(repository = get()) }
+        single {
+            ClearTripUseCase(
+                setTripDestinationUseCase = get(),
+                setTripDestinationStationUseCase = get(),
+                setTripOriginStationUseCase = get(),
+                autoSelectTripOriginStationUseCase = get(),
+            )
+        }
     }

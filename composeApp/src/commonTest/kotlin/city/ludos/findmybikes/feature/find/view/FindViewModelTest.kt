@@ -2,12 +2,14 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city Inc.
  *
- * Created on July 17, 2025 by nackko.
+ * Created on July 17, 2025 by nackko. (updated)
  */
 
 package city.ludos.findmybikes.feature.find.view
 
 import app.cash.turbine.test
+import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
@@ -15,12 +17,14 @@ import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Permission
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDeniedForever
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
@@ -75,6 +79,55 @@ class FindViewModelTest {
             refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepository),
         )
 
+    private fun makeViewModel(
+        locationRepo: LocationRepositoryInterface,
+        mobilityRepo: FakeSuccessMobilityRepository,
+        appStateRepo: FakeEmptyAppStateRepository,
+    ): FindViewModel {
+        val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
+        val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
+        val loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo)
+        val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
+        val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+        val getTripDestinationStationFlowUseCase = GetTripDestinationStationFlowUseCase(locationRepo)
+        val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(locationRepo)
+        val autoSelectTripOriginStationUseCase =
+            AutoSelectTripOriginStationUseCase(
+                getUserLocationFlowUseCase = getUserOriginFlowUseCase,
+                getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
+                getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo),
+                setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
+            )
+        val setOptimalTripUseCase =
+            SetOptimalTripUseCase(
+                getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
+                getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
+                setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
+                setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
+                setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
+            )
+        val clearTripUseCase =
+            ClearTripUseCase(
+                setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
+                setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
+                setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
+                autoSelectTripOriginStationUseCase = autoSelectTripOriginStationUseCase,
+            )
+
+        return FindViewModel(
+            startUserLocationUpdateUseCase = startLocationUpdateUseCase,
+            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
+            loadNearestMobilityNetworkStatusUseCase = loadNearestMobilityNetworkStatusUseCase,
+            setTabSelectionUseCase = setTabSelectionUseCase,
+            getTabSelectionFlowUseCase = getTabSelectionFlowUseCase,
+            getTripDestinationStationUseCase = getTripDestinationStationFlowUseCase,
+            getTripDestinationUseCase = getTripDestinationFlowUseCase,
+            autoSelectTripOriginStationUseCase = autoSelectTripOriginStationUseCase,
+            setOptimalTripUseCase = setOptimalTripUseCase,
+            clearTripUseCase = clearTripUseCase,
+        )
+    }
+
     @BeforeTest
     fun setup() = Dispatchers.setMain(StandardTestDispatcher())
 
@@ -88,34 +141,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -144,34 +170,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -193,34 +192,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -243,34 +215,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -293,34 +238,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -344,34 +262,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -396,34 +287,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -444,34 +308,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -492,34 +329,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -540,34 +350,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(FakeEmptyAppStateRepository())
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -589,34 +372,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(FakeEmptyAppStateRepository())
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -639,34 +395,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(FakeEmptyAppStateRepository())
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -688,34 +417,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             // Wait for initial load
             advanceUntilIdle()
@@ -748,6 +450,7 @@ class FindViewModelTest {
                     ),
                 )
             val mobilityRepo = FakeSuccessMobilityRepository(status = stationStatus, networkList = networkLocations)
+            val appStateRepo = FakeEmptyAppStateRepository()
 
             val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
             val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo)
@@ -764,13 +467,17 @@ class FindViewModelTest {
                     refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo),
                 )
             val setTabSelectionUseCase = SetTabSelectionUseCase(FakeEmptyAppStateRepository())
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository())
+            val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(locationRepo)
 
             FindViewModel(
                 startUserLocationUpdateUseCase = startLocationUpdateUseCase,
                 getUserLocationFlowUseCase = getUserOriginFlowUseCase,
                 loadNearestMobilityNetworkStatusUseCase = loadNearestUseCase,
                 setTabSelectionUseCase = setTabSelectionUseCase,
+                getTabSelectionFlowUseCase = getTabSelectionFlowUseCase,
                 getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
+                getTripDestinationUseCase = getTripDestinationFlowUseCase,
                 autoSelectTripOriginStationUseCase =
                     AutoSelectTripOriginStationUseCase(
                         getUserLocationFlowUseCase = getUserOriginFlowUseCase,
@@ -781,10 +488,23 @@ class FindViewModelTest {
                 setOptimalTripUseCase =
                     SetOptimalTripUseCase(
                         getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                        getMobilityNetworkStatusFlowUseCase = getMobilityNetworkStatusFlowUseCase,
+                        getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
                         setTripOriginStationUseCase = setTripOriginStationUseCase,
                         setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
                         setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
+                    ),
+                clearTripUseCase =
+                    ClearTripUseCase(
+                        setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
+                        setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
+                        setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
+                        autoSelectTripOriginStationUseCase =
+                            AutoSelectTripOriginStationUseCase(
+                                getUserLocationFlowUseCase = getUserOriginFlowUseCase,
+                                getMobilityNetworkStatusFlowUseCase = getMobilityNetworkStatusFlowUseCase,
+                                getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
+                                setTripOriginStationUseCase = setTripOriginStationUseCase,
+                            ),
                     ),
             )
 
@@ -801,8 +521,8 @@ class FindViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            val userCoordinates = Coordinates(45.5, -73.6)
-            val locationRepo = FakeSuccessLocationRepository(Result.success(userCoordinates))
+            val userCoords = Coordinates(10.0, 20.0)
+            val locationRepo = FakeSuccessLocationRepository(Result.success(userCoords))
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
@@ -812,8 +532,10 @@ class FindViewModelTest {
             val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo)
             val setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo)
             val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
+            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+            val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(locationRepo)
 
-            val existingOrigin = TripStep.OriginStation(userCoordinates, "existingid", "existingName", 0)
+            val existingOrigin = TripStep.OriginStation(userCoords, "existingid", "existingName", 0)
             SetTripOriginStationUseCase(locationRepo)(existingOrigin)
 
             FindViewModel(
@@ -821,7 +543,9 @@ class FindViewModelTest {
                 getUserLocationFlowUseCase = getUserOriginFlowUseCase,
                 loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
                 setTabSelectionUseCase = setTabSelectionUseCase,
+                getTabSelectionFlowUseCase = getTabSelectionFlowUseCase,
                 getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
+                getTripDestinationUseCase = getTripDestinationFlowUseCase,
                 autoSelectTripOriginStationUseCase =
                     AutoSelectTripOriginStationUseCase(
                         getUserLocationFlowUseCase = getUserOriginFlowUseCase,
@@ -836,6 +560,19 @@ class FindViewModelTest {
                         setTripOriginStationUseCase = setTripOriginStationUseCase,
                         setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
                         setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
+                    ),
+                clearTripUseCase =
+                    ClearTripUseCase(
+                        setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
+                        setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
+                        setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
+                        autoSelectTripOriginStationUseCase =
+                            AutoSelectTripOriginStationUseCase(
+                                getUserLocationFlowUseCase = getUserOriginFlowUseCase,
+                                getMobilityNetworkStatusFlowUseCase = getMobilityNetworkStatusFlowUseCase,
+                                getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
+                                setTripOriginStationUseCase = setTripOriginStationUseCase,
+                            ),
                     ),
             )
 
@@ -859,32 +596,7 @@ class FindViewModelTest {
                 )
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-
-            FindViewModel(
-                startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                setTabSelectionUseCase = setTabSelectionUseCase,
-                getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                autoSelectTripOriginStationUseCase =
-                    AutoSelectTripOriginStationUseCase(
-                        getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                        getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                        getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo),
-                        setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                    ),
-                setOptimalTripUseCase =
-                    SetOptimalTripUseCase(
-                        getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                        getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                        setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                        setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                    ),
-            )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             advanceUntilIdle()
 
@@ -901,32 +613,7 @@ class FindViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-
-            FindViewModel(
-                startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                setTabSelectionUseCase = setTabSelectionUseCase,
-                getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                autoSelectTripOriginStationUseCase =
-                    AutoSelectTripOriginStationUseCase(
-                        getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                        getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                        getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo),
-                        setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                    ),
-                setOptimalTripUseCase =
-                    SetOptimalTripUseCase(
-                        getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                        getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                        setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                        setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                    ),
-            )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
 
             advanceUntilIdle()
 
@@ -955,29 +642,7 @@ class FindViewModelTest {
                 )
             SetTripDestinationStationUseCase(locationRepo)(destStation)
 
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter()),
-                    getUserLocationFlowUseCase = GetUserOriginFlowUseCase(locationRepo),
-                    loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo),
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            GetUserOriginFlowUseCase(locationRepo),
-                            GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            GetTripOriginStationFlowUseCase(locationRepo),
-                            SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            GetSearchResultFlowUseCase(locationRepo),
-                            GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            SetTripOriginStationUseCase(locationRepo),
-                            SetTripDestinationStationUseCase(locationRepo),
-                            SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
             advanceUntilIdle()
 
             // act
@@ -992,7 +657,6 @@ class FindViewModelTest {
     @Test
     fun `onPageSelected with DESTINATION and pre-set destination station emits no event`() =
         runTest {
-            // arrange
             val locationRepo = FakeEmptyLocationRepository()
             val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val appStateRepo = FakeEmptyAppStateRepository()
@@ -1007,31 +671,7 @@ class FindViewModelTest {
                 )
             SetTripDestinationStationUseCase(locationRepo)(dest)
 
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter()),
-                    getUserLocationFlowUseCase = GetUserOriginFlowUseCase(locationRepo),
-                    loadNearestMobilityNetworkStatusUseCase =
-                        createLoadNearestUseCase(locationRepo, mobilityRepo),
-                    setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo),
-                    getTripDestinationStationUseCase = GetTripDestinationStationFlowUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase =
-                        AutoSelectTripOriginStationUseCase(
-                            getUserLocationFlowUseCase = GetUserOriginFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                        ),
-                    setOptimalTripUseCase =
-                        SetOptimalTripUseCase(
-                            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
-                            setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                            setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                            setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                        ),
-                )
-            // wait for init block to finish
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
             advanceUntilIdle()
 
             // act & assert
@@ -1041,5 +681,54 @@ class FindViewModelTest {
                 expectNoEvents()
                 cancelAndIgnoreRemainingEvents()
             }
+        }
+
+    @Test
+    fun `onSearchResultClick makes clear FAB visible`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
+            advanceUntilIdle()
+
+            // initially false
+            assertFalse(vm.uiState.value.isClearFloatingActionButtonVisible)
+
+            vm.onSearchResultClick("search-123")
+            advanceUntilIdle()
+
+            assertTrue(vm.uiState.value.isClearFloatingActionButtonVisible)
+        }
+
+    @Test
+    fun `onClearButtonClick resets trip, emits ExpandBottomSheet, hides clear FAB`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = ORIGIN)
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo)
+            advanceUntilIdle()
+
+            // Precondition: have clear FAB visible (simulate prior search result click)
+            vm.onSearchResultClick("foo")
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.isClearFloatingActionButtonVisible)
+
+            vm.uiEventChannel.test {
+                vm.onClearButtonClick()
+
+                // Should emit ExpandBottomSheet
+                assertEquals(FindUiEvent.ExpandBottomSheet, awaitItem())
+
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            advanceUntilIdle()
+
+            // Clear FAB should be hidden
+            assertFalse(vm.uiState.value.isClearFloatingActionButtonVisible)
         }
 }

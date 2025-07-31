@@ -72,6 +72,9 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 autoSelectTripOriginStationUseCase = getKoin().get(),
                 setOptimalTripUseCase = getKoin().get(),
                 getTripDestinationStationUseCase = getKoin().get(),
+                clearTripUseCase = getKoin().get(),
+                getTabSelectionFlowUseCase = getKoin().get(),
+                getTripDestinationUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()
@@ -106,6 +109,8 @@ internal fun FindView(modifier: Modifier = Modifier) {
         errorMessage = uiState.errorMessage,
         isNaughtyButtonVisible = uiState.isNaughtyButtonVisible,
         onNaughtyButtonClick = viewModel::onNaughtyButtonClick,
+        isClearFloatingActionButtonVisible = uiState.isClearFloatingActionButtonVisible,
+        onClearButtonClick = viewModel::onClearButtonClick,
         onPermissionGranted = viewModel::onLocationPermissionGranted,
         onPermissionDenied = viewModel::onLocationPermissionDenied,
         onPermissionNotGranted = viewModel::onLocationPermissionNotGranted,
@@ -129,6 +134,8 @@ internal fun FindView(modifier: Modifier = Modifier) {
 @Composable
 internal fun FindUi(
     isProgressIndicatorVisible: Boolean,
+    isClearFloatingActionButtonVisible: Boolean,
+    onClearButtonClick: () -> Unit,
     isErrorMessageVisible: Boolean,
     errorMessage: String?,
     isNaughtyButtonVisible: Boolean,
@@ -226,6 +233,8 @@ internal fun FindUi(
                 else -> {
                     FindContent(
                         onPageSelected = onPageSelected,
+                        onClearButtonClick = onClearButtonClick,
+                        isClearFloatingActionButtonVisible = isClearFloatingActionButtonVisible,
                     )
                 }
             }

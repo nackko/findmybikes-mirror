@@ -10,14 +10,12 @@ package city.ludos.findmybikes.core.location.domain.usecase
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
+import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.CRITICAL
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.takeWhile
 
 class AutoSelectTripOriginStationUseCase(
@@ -26,38 +24,56 @@ class AutoSelectTripOriginStationUseCase(
     private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
     private val setTripOriginStationUseCase: SetTripOriginStationUseCase,
 ) {
-    operator fun invoke(scope: CoroutineScope) {
+    suspend operator fun invoke() {
         combine(
             getMobilityNetworkStatusFlowUseCase(),
             getTripOriginStationFlowUseCase(),
             getUserLocationFlowUseCase(),
         ) { networkStatus, tripOrigin, userLocationResult ->
-            Triple(first = networkStatus, second = tripOrigin, third = userLocationResult)
-        }.takeWhile { (_, tripOrigin, _) -> tripOrigin == null }
-            .mapNotNull { (networkStatus, _, userLocationResult) ->
-                val stationList = networkStatus.getOrNull()?.stationList
-                val userLocation = userLocationResult.getOrNull()
-
-                if (stationList != null && userLocation != null && stationList.isNotEmpty()) {
-                    stationList to userLocation
-                } else {
-                    null
-                }
-            }.map { (stationList, originUser) ->
-                stationList
-                    .filter { station -> station.availability.freeBikeCount.toAvailabilityLevel() != CRITICAL }
-                    .minByOrNull { station -> station.coordinates.distanceTo(destination = originUser.coordinates).meters }
-                    ?.let { tripOriginStation ->
-                        setTripOriginStationUseCase(
-                            originStation =
-                                TripStep.OriginStation(
-                                    id = tripOriginStation.id,
-                                    coordinates = tripOriginStation.coordinates,
-                                    name = tripOriginStation.name,
-                                    vehicleCount = tripOriginStation.availability.freeBikeCount,
-                                ),
-                        )
-                    }
-            }.launchIn(scope)
+            AutoSelectionData(
+                networkStatus = networkStatus,
+                currentTripOrigin = tripOrigin,
+                userLocationResult = userLocationResult,
+            )
+        }.takeWhile { data -> data.currentTripOrigin == null }
+            .collect { data ->
+                tryAutoSelectStation(data = data)
+            }
     }
+
+    private fun tryAutoSelectStation(data: AutoSelectionData) {
+        val nearestStation = findNearestAvailableStation(data) ?: return
+
+        setTripOriginStationUseCase(originStation = nearestStation)
+    }
+
+    private fun findNearestAvailableStation(data: AutoSelectionData): TripStep.OriginStation? {
+        val stationList = data.networkStatus.getOrNull()?.stationList
+        val userLocation = data.userLocationResult.getOrNull()
+
+        if (stationList.isNullOrEmpty() || userLocation == null) {
+            return null
+        }
+
+        return stationList
+            .filter { station ->
+                station.availability.freeBikeCount.toAvailabilityLevel() != CRITICAL
+            }.minByOrNull { station ->
+                station.coordinates.distanceTo(userLocation.coordinates).meters
+            }?.toTripOriginStation()
+    }
+
+    private fun Station.toTripOriginStation(): TripStep.OriginStation =
+        TripStep.OriginStation(
+            id = this.id,
+            coordinates = this.coordinates,
+            name = this.name,
+            vehicleCount = this.availability.freeBikeCount,
+        )
+
+    private data class AutoSelectionData(
+        val networkStatus: Result<MobilityNetworkStatus>,
+        val currentTripOrigin: TripStep.OriginStation?,
+        val userLocationResult: Result<TripStep.OriginUser>,
+    )
 }

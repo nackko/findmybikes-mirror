@@ -11,9 +11,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import city.ludos.findmybikes.core.design.graphic.Icons
 import city.ludos.findmybikes.core.design.layout.Size.Medium
 import findmybikes.composeapp.generated.resources.Res
-import findmybikes.composeapp.generated.resources.icon_pin_a_recap
 import findmybikes.composeapp.generated.resources.trip_origin_recap_icon_content_description
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -21,7 +21,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun TripOriginRecapIcon(modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(resource = Res.drawable.icon_pin_a_recap),
+        painter = painterResource(resource = Icons.pinARecap),
         contentDescription = stringResource(resource = Res.string.trip_origin_recap_icon_content_description),
         modifier =
             modifier

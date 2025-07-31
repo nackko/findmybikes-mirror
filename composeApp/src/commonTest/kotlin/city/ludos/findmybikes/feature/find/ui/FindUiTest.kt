@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city Inc.
  *
- * Created on July 17, 2025 by nackko.
+ * Created on July 17, 2025 by nackko. (updated)
  */
 
 package city.ludos.findmybikes.feature.find.ui
@@ -40,6 +40,7 @@ import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppSta
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
+import city.ludos.findmybikes.feature.find.ui.component.CLEAR_BUTTON_TEST_TAG
 import city.ludos.findmybikes.feature.find.view.FindUiEvent
 import city.ludos.findmybikes.feature.map.data.DefaultMarkerStylingStrategy
 import city.ludos.findmybikes.feature.map.domain.usecase.GetMarkerStylingUseCase
@@ -50,16 +51,13 @@ import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStylingStrate
 import city.ludos.findmybikes.feature.originlist.ui.ERROR_TAG
 import city.ludos.findmybikes.feature.originlist.ui.PROGRESS_TAG
 import city.ludos.findmybikes.feature.originlist.ui.STATION_LIST_TAG
-import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel
 import city.ludos.findmybikes.feature.originrecap.data.DefaultTripOriginRecapStylingStrategy
 import city.ludos.findmybikes.feature.originrecap.domain.usecase.GetTripOriginRecapStylingUseCase
 import city.ludos.findmybikes.feature.originrecap.domain.usecase.TripOriginRecapStylingStrategy
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
 import com.mohamedrejeb.calf.permissions.PermissionStatus
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.TestScope
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -82,25 +80,24 @@ class FindUiTest : KoinTest {
         koinApplication {
             modules(
                 module {
-                    single<CoroutineScope> { TestScope() }
-
+                    single<kotlinx.coroutines.CoroutineScope> { kotlinx.coroutines.test.TestScope() }
                     single<MobilityRepositoryInterface> { FakeSuccessMobilityRepository(status = dummyMobilityNetworkSingleStation()) }
                     single<LocationRepositoryInterface> { FakeSuccessLocationRepository() }
                     single<AppStateRepositoryInterface> { FakeEmptyAppStateRepository() }
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
                     single<MarkerStylingStrategy> { DefaultMarkerStylingStrategy() }
+                    single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
                     single { GetMobilityNetworkStatusFlowUseCase(repository = get()) }
                     single { GetUserOriginFlowUseCase(repository = get()) }
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
                     single { GetMarkerStylingUseCase(stylingStrategy = get()) }
+                    single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
                     single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
                     single { GetTripOriginStationFlowUseCase(repository = get()) }
                     single { GetCurrentMobilityNetworkIdFlowUseCase(repository = get()) }
                     single { GetSearchResultFlowUseCase(repository = get()) }
                     single { SubmitSearchQueryUseCase(repository = get()) }
                     single { SetTripOriginStationUseCase(repository = get()) }
-                    single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
-                    single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
                     single<ThrottledSearchUseCaseInterface> { ThrottledSearchUseCase() }
                     single { GetTabSelectionFlowUseCase(repository = get()) }
                     single { GetTripDestinationFlowUseCase(repository = get()) }
@@ -113,17 +110,6 @@ class FindUiTest : KoinTest {
                             getTripDestinationStationFlowUseCase = get(),
                             getTripDestinationFlowUseCase = get(),
                             scope = get(),
-                        )
-                    }
-                    single {
-                        OriginListViewModel(
-                            getMobilityNetworkStatusFlowUseCase = get(),
-                            getUserOriginFlowUseCase = get(),
-                            getRowStylingUseCase = get(),
-                            refreshMobilityNetworkStatusUseCase = get(),
-                            getTripOriginStationFlowUseCase = get(),
-                            setTripOriginStationUseCase = get(),
-                            getCurrentMobilityNetworkIdFlowUseCase = get(),
                         )
                     }
                 },
@@ -149,22 +135,24 @@ class FindUiTest : KoinTest {
                 ) {
                     FindUi(
                         isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
                         isErrorMessageVisible = false,
-                        isNaughtyButtonVisible = true,
                         errorMessage = null,
+                        isNaughtyButtonVisible = true,
+                        onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
                         onPermissionNotGranted = {},
                         onPermissionDenied = {},
-                        onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
-                        onPageSelected = {},
-                        onSearchResultClick = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
                     )
                 }
             }
@@ -183,22 +171,24 @@ class FindUiTest : KoinTest {
                 ) {
                     FindUi(
                         isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
                         isErrorMessageVisible = false,
-                        isNaughtyButtonVisible = false,
                         errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
                         onPermissionNotGranted = {},
                         onPermissionDenied = {},
-                        onNaughtyButtonClick = {},
                         uiEventFlow = flowOf(FindUiEvent.LaunchLocationPermissionRequest),
                         launchLocationPermissionRequest = { launchLocationPermissionRequestCalled = true },
                         openAppSettings = {},
-                        onPageSelected = {},
-                        onSearchResultClick = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
                     )
                 }
             }
@@ -218,22 +208,24 @@ class FindUiTest : KoinTest {
                 ) {
                     FindUi(
                         isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
                         isErrorMessageVisible = false,
-                        isNaughtyButtonVisible = false,
                         errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
                         onPermissionNotGranted = {},
                         onPermissionDenied = {},
-                        onNaughtyButtonClick = {},
                         uiEventFlow = flowOf(FindUiEvent.OpenAppSettings),
                         launchLocationPermissionRequest = {},
                         openAppSettings = { openAppSettingsCalled = true },
-                        onPageSelected = {},
-                        onSearchResultClick = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
                     )
                 }
             }
@@ -253,22 +245,24 @@ class FindUiTest : KoinTest {
                 ) {
                     FindUi(
                         isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
                         isErrorMessageVisible = false,
-                        isNaughtyButtonVisible = false,
                         errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
                         onPermissionNotGranted = {},
                         onPermissionDenied = {},
-                        onNaughtyButtonClick = {},
                         uiEventFlow = flowOf(FindUiEvent.HideBottomSheet),
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
-                        onPageSelected = {},
-                        onSearchResultClick = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = { hideBottomSheetCalled = true },
                         expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
                     )
                 }
             }
@@ -288,22 +282,24 @@ class FindUiTest : KoinTest {
                 ) {
                     FindUi(
                         isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
                         isErrorMessageVisible = false,
-                        isNaughtyButtonVisible = false,
                         errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
                         onPermissionNotGranted = {},
                         onPermissionDenied = {},
-                        onNaughtyButtonClick = {},
                         uiEventFlow = flowOf(FindUiEvent.ExpandBottomSheet),
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
-                        onPageSelected = {},
-                        onSearchResultClick = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = { expandBottomSheetCalled = true },
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
                     )
                 }
             }
@@ -323,22 +319,24 @@ class FindUiTest : KoinTest {
                 ) {
                     FindUi(
                         isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
                         isErrorMessageVisible = false,
-                        isNaughtyButtonVisible = false,
                         errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Denied(shouldShowRationale = false),
                         onPermissionGranted = {},
                         onPermissionNotGranted = { onPermissionNotGrantedCalled = true },
                         onPermissionDenied = {},
-                        onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
-                        onPageSelected = {},
-                        onSearchResultClick = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
                     )
                 }
             }
@@ -358,22 +356,24 @@ class FindUiTest : KoinTest {
                 ) {
                     FindUi(
                         isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
                         isErrorMessageVisible = false,
-                        isNaughtyButtonVisible = false,
                         errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = { onPermissionGrantedCalled = true },
                         onPermissionNotGranted = {},
                         onPermissionDenied = {},
-                        onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
-                        onPageSelected = {},
-                        onSearchResultClick = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
                     )
                 }
             }
@@ -393,22 +393,24 @@ class FindUiTest : KoinTest {
                 ) {
                     FindUi(
                         isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
                         isErrorMessageVisible = false,
-                        isNaughtyButtonVisible = true,
                         errorMessage = null,
+                        isNaughtyButtonVisible = true,
+                        onNaughtyButtonClick = { naughtyButtonClickCalled = true },
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
                         onPermissionNotGranted = {},
                         onPermissionDenied = {},
-                        onNaughtyButtonClick = { naughtyButtonClickCalled = true },
                         uiEventFlow = emptyFlow(),
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
-                        onPageSelected = {},
-                        onSearchResultClick = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
                     )
                 }
             }
@@ -429,22 +431,24 @@ class FindUiTest : KoinTest {
                 ) {
                     FindUi(
                         isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
                         isErrorMessageVisible = true,
-                        isNaughtyButtonVisible = false,
                         errorMessage = "Oops, something went wrong",
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
                         onPermissionNotGranted = {},
                         onPermissionDenied = {},
-                        onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
-                        onPageSelected = {},
-                        onSearchResultClick = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
                     )
                 }
             }
@@ -465,22 +469,24 @@ class FindUiTest : KoinTest {
                 ) {
                     FindUi(
                         isProgressIndicatorVisible = true,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
                         isErrorMessageVisible = false,
-                        isNaughtyButtonVisible = false,
                         errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
                         onPermissionNotGranted = {},
                         onPermissionDenied = {},
-                        onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
-                        onPageSelected = {},
-                        onSearchResultClick = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
                     )
                 }
             }
@@ -501,22 +507,24 @@ class FindUiTest : KoinTest {
                 ) {
                     FindUi(
                         isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
                         isErrorMessageVisible = false,
-                        isNaughtyButtonVisible = false,
                         errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
                         onPermissionNotGranted = {},
                         onPermissionDenied = {},
-                        onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
-                        onPageSelected = {},
-                        onSearchResultClick = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
                     )
                 }
             }
@@ -536,27 +544,139 @@ class FindUiTest : KoinTest {
                 ) {
                     FindUi(
                         isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
                         isErrorMessageVisible = false,
-                        isNaughtyButtonVisible = false,
                         errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Denied(shouldShowRationale = true),
                         onPermissionGranted = {},
                         onPermissionNotGranted = { onPermissionNotGrantedCalled = true },
                         onPermissionDenied = {},
-                        onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
-                        onPageSelected = {},
-                        onSearchResultClick = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
                     )
                 }
             }
 
             waitForIdle()
             assertTrue(onPermissionNotGrantedCalled, "Expected onPermissionNotGranted() to be called due to condition order")
+        }
+
+    // ---- Minimal added coverage for clear FAB ----
+
+    @Test
+    fun `clear floating action button visible shows button with correct tag`() =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = true,
+                        onClearButtonClick = {},
+                        isErrorMessageVisible = false,
+                        errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        uiEventFlow = emptyFlow(),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = {},
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
+                    )
+                }
+            }
+
+            onNodeWithTag(CLEAR_BUTTON_TEST_TAG).assertIsDisplayed()
+        }
+
+    @Test
+    fun `clear floating action button not visible does not show button`() =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
+                        isErrorMessageVisible = false,
+                        errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        uiEventFlow = emptyFlow(),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = {},
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
+                    )
+                }
+            }
+
+            onNodeWithTag(CLEAR_BUTTON_TEST_TAG).assertDoesNotExist()
+        }
+
+    @Test
+    fun `clear button click calls onClearButtonClick`() =
+        runComposeUiTest {
+            var clearClicked = false
+
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = true,
+                        onClearButtonClick = { clearClicked = true },
+                        isErrorMessageVisible = false,
+                        errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        uiEventFlow = emptyFlow(),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = {},
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
+                    )
+                }
+            }
+
+            onNodeWithTag(CLEAR_BUTTON_TEST_TAG)
+                .assertIsDisplayed()
+                .performClick()
+
+            assertTrue(clearClicked, "Expected onClearButtonClick() to be invoked when clear FAB is clicked")
         }
 }

@@ -1,0 +1,60 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (c) 2025 ludos.city Inc.
+ *
+ * Created on July 31, 2025 by nackko.
+ */
+
+package city.ludos.findmybikes.feature.find.ui.component
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import city.ludos.findmybikes.core.design.graphic.Icons
+import org.jetbrains.compose.resources.painterResource
+
+@Composable
+fun FindClearActionButton(
+    isVisible: Boolean,
+    onclick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = isVisible,
+        enter =
+            scaleIn(
+                animationSpec =
+                    spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessLow,
+                    ),
+            ) + fadeIn(),
+        exit = scaleOut() + fadeOut(),
+    ) {
+        FloatingActionButton(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            onClick = onclick,
+            content = {
+                Icon(
+                    painterResource(Icons.clear),
+                    contentDescription = "clear selection", // tolgee
+                )
+            },
+            modifier =
+                modifier
+                    .testTag(CLEAR_BUTTON_TEST_TAG),
+        )
+    }
+}
+
+internal const val CLEAR_BUTTON_TEST_TAG = "ClearActionButton:ClearButtonTest"

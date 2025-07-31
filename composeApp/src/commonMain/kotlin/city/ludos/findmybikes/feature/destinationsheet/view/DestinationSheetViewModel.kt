@@ -12,9 +12,7 @@ import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.LocationSearchException.NoQuery
 import city.ludos.findmybikes.core.domain.LocationSearchException.NoResult
-import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel
@@ -31,7 +29,6 @@ import kotlinx.coroutines.flow.update
 internal class DestinationSheetViewModel(
     private val getSearchResultFlowUseCase: GetSearchResultFlowUseCase,
     private val submitSearchQueryUseCase: SubmitSearchQueryUseCase,
-    private val setTripDestinationUseCase: SetTripDestinationUseCase,
     throttledSearchUseCase: ThrottledSearchUseCaseInterface,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = DestinationSheetUiState())
@@ -61,18 +58,7 @@ internal class DestinationSheetViewModel(
         latestQuery.value = text.trim()
     }
 
-    internal fun onSearchResultClick(searchResultId: String) {
-        getSearchResultFlowUseCase().value.getOrNull()?.find { result -> result.id == searchResultId }?.let { result ->
-            setTripDestinationUseCase(
-                TripStep.Destination(
-                    coordinates = result.coordinates,
-                    name = result.name,
-                    address = result.address,
-                ),
-            )
-        }
-
-        // set destinationstation
+    internal fun onSearchResultClick() {
         _uiState.update { previousUiState ->
             previousUiState.copy(
                 searchFieldText = "",

@@ -22,6 +22,7 @@ import city.ludos.findmybikes.core.map.MapController
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl.DARK
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl.LIGHT
 import city.ludos.findmybikes.core.map.ui.MapView
+import city.ludos.findmybikes.feature.map.view.MapUiEvent
 import city.ludos.findmybikes.feature.map.view.MapViewModel
 import findmybikes.composeapp.generated.resources.Res
 import org.koin.mp.KoinPlatform.getKoin
@@ -34,8 +35,10 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
             MapViewModel(
                 getMobilityNetworkStatusFlowUseCase = getKoin().get(),
                 getMarkerStylingUseCase = getKoin().get(),
+                getTripFlowUseCase = getKoin().get(),
                 getTripOriginStationFlowUseCase = getKoin().get(),
                 getTabSelectionFlowUseCase = getKoin().get(),
+                getTripDestinationStationFlowUseCase = getKoin().get(),
                 getTripDestinationFlowUseCase = getKoin().get(),
             )
         }
@@ -52,36 +55,45 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
         )
     }
 
-    LaunchedEffect(uiState.styledMarkerList, mapController) {
-        mapController?.setMarkerList(
-            styledMarkerList = uiState.styledMarkerList,
+    LaunchedEffect(uiState.circleMarkerInfoList, mapController) {
+        mapController?.setCircleMarkerList(
+            circleMarkerInfoList = uiState.circleMarkerInfoList,
         )
     }
 
-    LaunchedEffect(uiState.tripOriginStation, mapController) {
-        uiState.tripOriginStation?.let { tripOriginStation ->
-            val iconBytes: ByteArray = Res.readBytes(path = ORIGIN_STATION_ICON_PATH)
-
-            mapController?.setTripStepMarker(
-                step = tripOriginStation,
-                iconData = iconBytes,
-            )
-            mapController?.animateToFrameWithUserLocation(
-                toFrame = tripOriginStation.coordinates,
-                animationDurationMillis = CAMERA_ANIMATION_DURATION_MILLIS,
-                paddingPx = CAMERA_FRAME_PADDING_PX,
+    LaunchedEffect(uiState.tripStepMarkerInfoList, mapController) {
+        if (uiState.tripStepMarkerInfoList.isNotEmpty()) {
+            mapController?.setTripStepMarkerList(
+                tripStepMarkerList =
+                    uiState.tripStepMarkerInfoList
+                        .map { viewModelTripStepMarkerInfo ->
+                            viewModelTripStepMarkerInfo
+                                .copy(
+                                    iconData = Res.readBytes(path = viewModelTripStepMarkerInfo.iconResourcePath),
+                                )
+                        },
             )
         }
     }
 
-    LaunchedEffect(uiState.tripDestination, mapController) {
-        uiState.tripDestination?.let { tripDestination ->
-            val iconBytes: ByteArray = Res.readBytes(path = DESTINATION_ICON_PATH)
-
-            mapController?.setTripStepMarker(
-                step = tripDestination,
-                iconData = iconBytes,
-            )
+    LaunchedEffect(viewModel.uiEventChannel, mapController) {
+        viewModel.uiEventChannel.collect { event ->
+            when (event) {
+                is MapUiEvent.FrameUserAndCoordinates -> {
+                    mapController?.animateToFrameWithUserLocation(
+                        toFrame = event.toFrame,
+                        animationDurationMillis = CAMERA_ANIMATION_DURATION_MILLIS,
+                        paddingPx = CAMERA_FRAME_PADDING_PX,
+                    )
+                }
+                is MapUiEvent.FrameCoordinates -> {
+                    mapController?.animateToFrame(
+                        coordinateListToFrame = event.coordinateList,
+                        animationDurationMillis = CAMERA_ANIMATION_DURATION_MILLIS,
+                        paddingPx = CAMERA_FRAME_PADDING_PX,
+                    )
+                }
+            }
         }
     }
 
@@ -106,7 +118,5 @@ internal fun MapUi(
     }
 }
 
-private const val ORIGIN_STATION_ICON_PATH = "files/icon_pin_a_black.png"
-private const val DESTINATION_ICON_PATH = "files/icon_pin_search_black.png"
 private const val CAMERA_FRAME_PADDING_PX = 200
-private const val CAMERA_ANIMATION_DURATION_MILLIS = 1000
+private const val CAMERA_ANIMATION_DURATION_MILLIS = 2000

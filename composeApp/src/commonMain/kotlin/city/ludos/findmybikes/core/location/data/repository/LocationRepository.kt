@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.shareIn
 class LocationRepository(
     userLocationDataSource: UserLocationDataSource,
     private val searchLocationDataSource: SearchLocationDataSource,
-    private val userLocationResultMapper: (
+    userLocationResultMapper: (
         Result<Coordinates>,
     ) -> Result<TripStep.OriginUser> = { locationResult ->
         locationResult.fold(

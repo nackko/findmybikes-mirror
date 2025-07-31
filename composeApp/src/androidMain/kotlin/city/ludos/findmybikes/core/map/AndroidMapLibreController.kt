@@ -13,13 +13,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.location.domain.entity.TripStep
-import city.ludos.findmybikes.core.location.domain.entity.TripStep.Destination
-import city.ludos.findmybikes.core.location.domain.entity.TripStep.DestinationStation
-import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStation
-import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginUser
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
-import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
+import city.ludos.findmybikes.feature.map.domain.entity.CircleMarkerInfo
+import city.ludos.findmybikes.feature.map.domain.entity.TripStepMarkerInfo
+import com.google.gson.JsonParser
+import kotlinx.serialization.json.Json
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -30,6 +28,7 @@ import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.expressions.Expression.interpolate
 import org.maplibre.android.style.expressions.Expression.linear
 import org.maplibre.android.style.expressions.Expression.literal
@@ -63,97 +62,73 @@ class AndroidMapLibreController(
         map.setStyle(Style.Builder().fromUri(styleUrl.url))
     }
 
-    override fun setMarkerList(styledMarkerList: List<MarkerLocationAndStyle>) {
+    override fun setCircleMarkerList(circleMarkerInfoList: List<CircleMarkerInfo>) {
         map.getStyle { style ->
             style.removeLayer(CIRCLES_LAYER_ID)
             style.removeSource(CIRCLES_SOURCE_ID)
 
-            val features = buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList)
+            val features = buildGeoJsonWithMarkersStyleAsProperty(circleMarkerInfoList)
 
             style.addSource(
                 GeoJsonSource(CIRCLES_SOURCE_ID, FeatureCollection.fromFeatures(features)),
             )
 
-            style.addLayerBelow(buildCirclesLayer(), TRIP_ORIGIN_STATION_LAYER_ID)
+            style.addLayerBelow(buildCirclesLayer(), TRIP_MARKERS_LAYER_ID)
         }
     }
 
-    override fun setTripStepMarker(
-        step: TripStep,
-        iconData: ByteArray,
-    ) {
-        val layerId =
-            when (step) {
-                is Destination -> TRIP_DESTINATION_LAYER_ID
-                is DestinationStation -> TODO()
-                is OriginStation -> TRIP_ORIGIN_STATION_LAYER_ID
-                is OriginUser -> TODO()
-            }
-
-        val sourceId =
-            when (step) {
-                is Destination -> TRIP_DESTINATION_SOURCE_ID
-                is DestinationStation -> TODO()
-                is OriginStation -> TRIP_ORIGIN_STATION_SOURCE_ID
-                is OriginUser -> TODO()
-            }
-
-        val iconId =
-            when (step) {
-                is Destination -> TRIP_DESTINATION_ICON_ID
-                is DestinationStation -> TODO()
-                is OriginStation -> TRIP_ORIGIN_STATION_ICON_ID
-                is OriginUser -> TODO()
-            }
-
-        val iconOffsetY =
-            when (step) {
-                is Destination -> TRIP_DESTINATION_ICON_OFFSET_Y
-                is DestinationStation -> TODO()
-                is OriginStation -> TRIP_ORIGIN_STATION_ICON_OFFSET_Y
-                is OriginUser -> TODO()
-            }
-
-        val iconSize =
-            when (step) {
-                is Destination -> TRIP_DESTINATION_ICON_SIZE
-                is DestinationStation -> TODO()
-                is OriginStation -> TRIP_ORIGIN_STATION_ICON_SIZE
-                is OriginUser -> TODO()
-            }
-
+    override fun setTripStepMarkerList(tripStepMarkerList: List<TripStepMarkerInfo>) {
         map.getStyle { style ->
-            if (style.getImage(iconId) == null) {
-                BitmapFactory.decodeByteArray(iconData, 0, iconData.size)?.let { icon ->
-                    style.addImage(iconId, icon)
+            // Add all unique icons to the style
+            tripStepMarkerList.forEach { markerInfo ->
+                if (style.getImage(markerInfo.iconId) == null) {
+                    BitmapFactory.decodeByteArray(markerInfo.iconData, 0, markerInfo.iconData?.size ?: 0)?.let { icon ->
+                        style.addImage(markerInfo.iconId, icon)
+                    }
                 }
             }
 
-            style.removeLayer(layerId)
-            style.removeSource(sourceId)
+            // Remove existing unified layer and source
+            style.removeLayer(TRIP_MARKERS_LAYER_ID)
+            style.removeSource(TRIP_MARKERS_SOURCE_ID)
 
+            // Create features for all markers
+            val features =
+                tripStepMarkerList.map { markerInfo ->
+                    Feature
+                        .fromGeometry(
+                            Point.fromLngLat(
+                                markerInfo.coordinates.longitude,
+                                markerInfo.coordinates.latitude,
+                            ),
+                        ).apply {
+                            // Add properties to each feature for individual styling
+                            addStringProperty("iconId", markerInfo.iconId)
+                            addNumberProperty("iconSize", markerInfo.iconSize)
+                            addProperty("iconOffset", JsonParser.parseString(Json.encodeToString(markerInfo.iconOffset)))
+                        }
+                }
+
+            // Add unified source with all features
             style.addSource(
                 GeoJsonSource(
-                    sourceId,
-                    Feature.fromGeometry(
-                        Point.fromLngLat(
-                            step.coordinates.longitude,
-                            step.coordinates.latitude,
-                        ),
-                    ),
+                    TRIP_MARKERS_SOURCE_ID,
+                    FeatureCollection.fromFeatures(features),
                 ),
             )
 
+            // Create unified symbol layer with data-driven styling
             val symbolLayer =
-                SymbolLayer(layerId, sourceId).apply {
+                SymbolLayer(TRIP_MARKERS_LAYER_ID, TRIP_MARKERS_SOURCE_ID).apply {
                     withProperties(
-                        iconImage(iconId),
+                        iconImage(get("iconId")), // Use iconId from feature properties
                         iconAllowOverlap(true),
-                        iconOffset(arrayOf(0.0f, iconOffsetY)),
+                        iconOffset(get("iconOffset")),
                         iconIgnorePlacement(true),
-                        iconSize(iconSize),
+                        iconSize(get("iconSize")), // Use dynamic size
                     )
                 }
+
             style.addLayerAbove(symbolLayer, CIRCLES_LAYER_ID)
         }
     }
@@ -190,7 +165,7 @@ class AndroidMapLibreController(
             coordinateListToFrame.forEach { coordinates ->
                 boundsBuilder.include(LatLng(coordinates.latitude, coordinates.longitude))
             }
-            map.easeCamera(
+            map.animateCamera(
                 CameraUpdateFactory.newLatLngBounds(
                     boundsBuilder.build(),
                     paddingPx,
@@ -224,7 +199,7 @@ class AndroidMapLibreController(
             )
         }
 
-    private fun buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList: List<MarkerLocationAndStyle>): List<Feature?> =
+    private fun buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList: List<CircleMarkerInfo>): List<Feature?> =
         styledMarkerList.map { marker ->
             Feature
                 .fromGeometry(
@@ -267,6 +242,3 @@ class AndroidMapLibreController(
         }
     }
 }
-
-private const val TRIP_ORIGIN_STATION_ICON_SIZE = 1.1f
-private const val TRIP_DESTINATION_ICON_SIZE = 1.5f

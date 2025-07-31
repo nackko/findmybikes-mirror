@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.feature.destinationsheet.ui.DestinationSheetView
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.SearchResultId
 import city.ludos.findmybikes.feature.find.ui.component.FindContent
 import city.ludos.findmybikes.feature.find.ui.component.FindErrorText
 import city.ludos.findmybikes.feature.find.ui.component.FindNaughtyButton
@@ -67,11 +68,10 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 startUserLocationUpdateUseCase = getKoin().get(),
                 getUserLocationFlowUseCase = getKoin().get(),
                 loadNearestMobilityNetworkStatusUseCase = getKoin().get(),
-                getTabSelectionUseCase = getKoin().get(),
                 setTabSelectionUseCase = getKoin().get(),
-                getMobilityNetworkStatusFlowUseCase = getKoin().get(),
-                getTripOriginStationFlowUseCase = getKoin().get(),
-                setTripOriginStationUseCase = getKoin().get(),
+                autoSelectTripOriginStationUseCase = getKoin().get(),
+                setOptimalTripUseCase = getKoin().get(),
+                getTripDestinationStationUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()
@@ -113,6 +113,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
         launchLocationPermissionRequest = { permissionState.launchPermissionRequest() },
         openAppSettings = { permissionState.openAppSettings() },
         onPageSelected = viewModel::onPageSelected,
+        onSearchResultClick = viewModel::onSearchResultClick,
         bottomSheetState = bottomSheetState,
         hideBottomSheet = {
             focusManager.clearFocus()
@@ -143,6 +144,7 @@ internal fun FindUi(
     expandBottomSheet: () -> Unit,
     bottomSheetState: BottomSheetScaffoldState,
     onPageSelected: (TabSelection) -> Unit,
+    onSearchResultClick: (SearchResultId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(permissionStatus) {
@@ -181,7 +183,10 @@ internal fun FindUi(
         sheetContainerColor = MaterialTheme.colorScheme.inverseSurface,
         sheetContent = {
             DestinationSheetView(
-                onSearchResultClick = { hideBottomSheet() },
+                onSearchResultClick = { searchResultId ->
+                    hideBottomSheet()
+                    onSearchResultClick(searchResultId)
+                },
                 modifier =
                     Modifier
                         .fillMaxWidth()

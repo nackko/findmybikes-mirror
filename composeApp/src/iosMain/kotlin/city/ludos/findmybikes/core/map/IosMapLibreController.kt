@@ -14,32 +14,26 @@ import MapLibre.MLNPointFeature
 import MapLibre.MLNShapeSource
 import MapLibre.MLNSymbolStyleLayer
 import MapLibre.MLNUserTrackingModeFollow
+import MapLibre.MLNUserTrackingModeNone
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.location.domain.entity.TripStep
-import city.ludos.findmybikes.core.location.domain.entity.TripStep.Destination
-import city.ludos.findmybikes.core.location.domain.entity.TripStep.DestinationStation
-import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStation
-import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginUser
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
-import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
+import city.ludos.findmybikes.feature.map.domain.entity.CircleMarkerInfo
+import city.ludos.findmybikes.feature.map.domain.entity.TripStepMarkerInfo
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.cValue
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
-import platform.CoreGraphics.CGVectorMake
 import platform.CoreLocation.CLLocationCoordinate2DMake
 import platform.Foundation.NSData
 import platform.Foundation.NSExpression
 import platform.Foundation.NSURL
-import platform.Foundation.NSValue
 import platform.Foundation.dataWithBytes
 import platform.UIKit.UIEdgeInsetsMake
 import platform.UIKit.UIImage
 import platform.UIKit.UIScreen
-import platform.UIKit.valueWithCGVector
 
 @KoverExclude
 @OptIn(ExperimentalForeignApi::class)
@@ -50,9 +44,10 @@ class IosMapLibreController(
         map.setStyleURL(
             styleURL = NSURL(string = styleUrl.url),
         )
+        map.userTrackingMode = MLNUserTrackingModeNone
     }
 
-    override fun setMarkerList(styledMarkerList: List<MarkerLocationAndStyle>) {
+    override fun setCircleMarkerList(circleMarkerInfoList: List<CircleMarkerInfo>) {
         val style = map.style ?: return
 
         style.layerWithIdentifier(CIRCLES_LAYER_ID)?.let { layer ->
@@ -62,7 +57,7 @@ class IosMapLibreController(
             style.removeSource(source)
         }
 
-        val features = buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList)
+        val features = buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList = circleMarkerInfoList)
 
         val source =
             MLNShapeSource(
@@ -72,113 +67,84 @@ class IosMapLibreController(
             )
         style.addSource(source)
 
-        style.layerWithIdentifier(identifier = TRIP_ORIGIN_STATION_LAYER_ID)?.let { originLayer ->
+        style.layerWithIdentifier(identifier = TRIP_MARKERS_LAYER_ID)?.let { originLayer ->
             style.insertLayer(layer = buildLayer(source), belowLayer = originLayer)
         } ?: run {
             style.addLayer(layer = buildLayer(source))
         }
     }
 
-    override fun setTripStepMarker(
-        step: TripStep,
-        iconData: ByteArray,
-    ) {
+    override fun setTripStepMarkerList(tripStepMarkerList: List<TripStepMarkerInfo>) {
         val style = map.style ?: return
 
-        val layerId =
-            when (step) {
-                is Destination -> TRIP_DESTINATION_LAYER_ID
-                is DestinationStation -> TODO()
-                is OriginStation -> TRIP_ORIGIN_STATION_LAYER_ID
-                is OriginUser -> TODO()
+        // Add all unique icons to the style
+        tripStepMarkerList.forEach { markerInfo ->
+            if (style.imageForName(name = markerInfo.iconId) == null) {
+                // Decode PNG bytes into a UIImage
+                val nsData =
+                    markerInfo.iconData!!.usePinned { pinned ->
+                        NSData.dataWithBytes(bytes = pinned.addressOf(index = 0), length = markerInfo.iconData!!.size.toULong())
+                    }
+                val uiImage = UIImage.imageWithData(nsData)
+                uiImage?.let { style.setImage(image = it, forName = markerInfo.iconId) }
             }
-
-        val sourceId =
-            when (step) {
-                is Destination -> TRIP_DESTINATION_SOURCE_ID
-                is DestinationStation -> TODO()
-                is OriginStation -> TRIP_ORIGIN_STATION_SOURCE_ID
-                is OriginUser -> TODO()
-            }
-
-        val iconId =
-            when (step) {
-                is Destination -> TRIP_DESTINATION_ICON_ID
-                is DestinationStation -> TODO()
-                is OriginStation -> TRIP_ORIGIN_STATION_ICON_ID
-                is OriginUser -> TODO()
-            }
-
-        val iconOffsetY =
-            when (step) {
-                is Destination -> TRIP_DESTINATION_ICON_OFFSET_Y
-                is DestinationStation -> TODO()
-                is OriginStation -> TRIP_ORIGIN_STATION_ICON_OFFSET_Y
-                is OriginUser -> TODO()
-            } * TRIP_ICONS_OFFSET_SCALE_FACTOR
-
-        val iconiOSScale =
-            when (step) {
-                is Destination -> TRIP_DESTINATION_ICON_SCALE
-                is DestinationStation -> TODO()
-                is OriginStation -> TRIP_ORIGIN_STATION_ICON_SCALE
-                is OriginUser -> TODO()
-            }
-
-        // Decode PNG bytes into a UIImage
-        val nsData =
-            iconData.usePinned { pinned ->
-                NSData.dataWithBytes(pinned.addressOf(0), iconData.size.toULong())
-            }
-        val uiImage = UIImage.imageWithData(nsData) ?: return
-
-        if (style.imageForName(iconId) == null) {
-            style.setImage(uiImage, iconId)
         }
 
-        // Remove any existing origin source/layer
-        style.layerWithIdentifier(layerId)?.let { style.removeLayer(it) }
-        style.sourceWithIdentifier(sourceId)?.let { style.removeSource(it) }
+        // Remove existing unified layer and source
+        style.layerWithIdentifier(identifier = TRIP_MARKERS_LAYER_ID)?.let { layer -> style.removeLayer(layer = layer) }
+        style.sourceWithIdentifier(identifier = TRIP_MARKERS_SOURCE_ID)?.let { source -> style.removeSource(source = source) }
 
-        // Create a point feature & source
-        val feature =
-            MLNPointFeature().apply {
-                setCoordinate(
-                    CLLocationCoordinate2DMake(
-                        latitude = step.coordinates.latitude,
-                        longitude = step.coordinates.longitude,
-                    ),
-                )
-            }
-        val source =
-            MLNShapeSource(
-                identifier = sourceId,
-                features = listOf(feature),
-                options = null,
-            )
-        style.addSource(source)
-
-        // Build the symbol layer
-        val symbolLayer =
-            MLNSymbolStyleLayer(
-                identifier = layerId,
-                source = source,
-            ).apply {
-                iconImageName = NSExpression.expressionForConstantValue(iconId)
-                iconScale = NSExpression.expressionForConstantValue(iconiOSScale)
-                iconOffset =
-                    NSExpression.expressionForConstantValue(
-                        NSValue.valueWithCGVector(
-                            CGVectorMake(
-                                0.0,
-                                (iconOffsetY).toDouble(),
-                            ),
+        // Create features for all markers
+        val features =
+            tripStepMarkerList.map { markerInfo ->
+                MLNPointFeature().apply {
+                    setCoordinate(
+                        CLLocationCoordinate2DMake(
+                            latitude = markerInfo.coordinates.latitude,
+                            longitude = markerInfo.coordinates.longitude,
                         ),
                     )
+                    // Add properties to each feature for individual styling
+                    attributes =
+                        mapOf(
+                            "iconId" to markerInfo.iconId,
+                            "iconScale" to markerInfo.iconScaleIOS,
+                            "iconOffset" to markerInfo.iconOffset.map { value -> value * TRIP_ICONS_OFFSET_SCALE_FACTOR }, // Store as array
+                        )
+                }
             }
 
-        // Insert it above the circle layer so it’s always on top
-        style.layerWithIdentifier(CIRCLES_LAYER_ID)?.let { circleLayer ->
+        // Add unified source with all features
+        val source =
+            MLNShapeSource(
+                identifier = TRIP_MARKERS_SOURCE_ID,
+                features = features,
+                options = null,
+            )
+        style.addSource(source = source)
+
+        // Create unified symbol layer with data-driven styling
+        val symbolLayer =
+            MLNSymbolStyleLayer(
+                identifier = TRIP_MARKERS_LAYER_ID,
+                source = source,
+            ).apply {
+                // Use iconId from feature properties
+                iconImageName = NSExpression.expressionForKeyPath(keyPath = "iconId")
+
+                // Use dynamic size from feature properties
+                iconScale = NSExpression.expressionForKeyPath(keyPath = "iconScale")
+
+                // Use dynamic offset from feature properties
+                iconOffset = NSExpression.expressionForKeyPath(keyPath = "iconOffset")
+
+                // Allow overlap and ignore placement
+                iconAllowsOverlap = NSExpression.expressionForConstantValue(obj = true)
+                iconIgnoresPlacement = NSExpression.expressionForConstantValue(obj = true)
+            }
+
+        // Insert it above the circle layer so it's always on top
+        style.layerWithIdentifier(identifier = CIRCLES_LAYER_ID)?.let { circleLayer ->
             style.insertLayer(symbolLayer, aboveLayer = circleLayer)
         }
     }
@@ -204,10 +170,16 @@ class IosMapLibreController(
                 right = paddingPoints,
             )
 
-        map.setVisibleCoordinateBounds(
-            bounds = bounds,
-            edgePadding = padding,
-            animated = true,
+        val fittingCamera = map.cameraThatFitsCoordinateBounds(bounds = bounds, edgePadding = padding)
+
+        // 5. Convert your Android‑style duration (ms) into seconds
+        val durationSeconds = animationDurationMillis.toDouble() / 1_000.0
+
+        // 6. Fly to that camera over your desired duration
+        map.flyToCamera(
+            camera = fittingCamera,
+            withDuration = durationSeconds,
+            completionHandler = null,
         )
     }
 
@@ -258,7 +230,7 @@ class IosMapLibreController(
         }
     }
 
-    private fun buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList: List<MarkerLocationAndStyle>): List<MLNPointFeature> =
+    private fun buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList: List<CircleMarkerInfo>): List<MLNPointFeature> =
         styledMarkerList.map { marker ->
             val coordinate =
                 CLLocationCoordinate2DMake(

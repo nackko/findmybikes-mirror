@@ -12,7 +12,7 @@ import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-fun Coordinates.estimateTravelDuration(
+fun Coordinates.durationTo(
     to: Coordinates,
     by: VehicleType,
 ): Duration = (distanceTo(destination = to).meters / by.averageUrbanSpeed.metersPerSecond).seconds

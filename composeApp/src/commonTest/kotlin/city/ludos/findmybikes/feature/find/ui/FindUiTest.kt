@@ -23,6 +23,8 @@ import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepository
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
@@ -54,8 +56,10 @@ import city.ludos.findmybikes.feature.originrecap.domain.usecase.GetTripOriginRe
 import city.ludos.findmybikes.feature.originrecap.domain.usecase.TripOriginRecapStylingStrategy
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
 import com.mohamedrejeb.calf.permissions.PermissionStatus
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -78,6 +82,8 @@ class FindUiTest : KoinTest {
         koinApplication {
             modules(
                 module {
+                    single<CoroutineScope> { TestScope() }
+
                     single<MobilityRepositoryInterface> { FakeSuccessMobilityRepository(status = dummyMobilityNetworkSingleStation()) }
                     single<LocationRepositoryInterface> { FakeSuccessLocationRepository() }
                     single<AppStateRepositoryInterface> { FakeEmptyAppStateRepository() }
@@ -99,6 +105,16 @@ class FindUiTest : KoinTest {
                     single { GetTabSelectionFlowUseCase(repository = get()) }
                     single { GetTripDestinationFlowUseCase(repository = get()) }
                     single { SetTripDestinationUseCase(repository = get()) }
+                    single { GetTripDestinationStationFlowUseCase(repository = get()) }
+                    single {
+                        GetTripFlowUseCase(
+                            getUserOriginFlowUseCase = get(),
+                            getTripOriginStationFlowUseCase = get(),
+                            getTripDestinationStationFlowUseCase = get(),
+                            getTripDestinationFlowUseCase = get(),
+                            scope = get(),
+                        )
+                    }
                     single {
                         OriginListViewModel(
                             getMobilityNetworkStatusFlowUseCase = get(),
@@ -145,6 +161,7 @@ class FindUiTest : KoinTest {
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
                         onPageSelected = {},
+                        onSearchResultClick = {},
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
@@ -178,6 +195,7 @@ class FindUiTest : KoinTest {
                         launchLocationPermissionRequest = { launchLocationPermissionRequestCalled = true },
                         openAppSettings = {},
                         onPageSelected = {},
+                        onSearchResultClick = {},
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
@@ -212,6 +230,7 @@ class FindUiTest : KoinTest {
                         launchLocationPermissionRequest = {},
                         openAppSettings = { openAppSettingsCalled = true },
                         onPageSelected = {},
+                        onSearchResultClick = {},
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
@@ -244,8 +263,9 @@ class FindUiTest : KoinTest {
                         onNaughtyButtonClick = {},
                         uiEventFlow = flowOf(FindUiEvent.HideBottomSheet),
                         launchLocationPermissionRequest = {},
-                        openAppSettings = { },
+                        openAppSettings = {},
                         onPageSelected = {},
+                        onSearchResultClick = {},
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = { hideBottomSheetCalled = true },
                         expandBottomSheet = {},
@@ -258,7 +278,7 @@ class FindUiTest : KoinTest {
         }
 
     @Test
-    fun `UI event flow with ExpandBottomSheet calls hideBottomSheet`() =
+    fun `UI event flow with ExpandBottomSheet calls expandBottomSheet`() =
         runComposeUiTest {
             var expandBottomSheetCalled = false
 
@@ -278,8 +298,9 @@ class FindUiTest : KoinTest {
                         onNaughtyButtonClick = {},
                         uiEventFlow = flowOf(FindUiEvent.ExpandBottomSheet),
                         launchLocationPermissionRequest = {},
-                        openAppSettings = { },
+                        openAppSettings = {},
                         onPageSelected = {},
+                        onSearchResultClick = {},
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = { expandBottomSheetCalled = true },
@@ -311,9 +332,10 @@ class FindUiTest : KoinTest {
                         onPermissionDenied = {},
                         onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
-                        openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        openAppSettings = {},
                         onPageSelected = {},
+                        onSearchResultClick = {},
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
@@ -321,12 +343,11 @@ class FindUiTest : KoinTest {
                 }
             }
 
-            // allow the LaunchedEffect to run
             waitForIdle()
             assertTrue(onPermissionNotGrantedCalled, "Expected onPermissionNotGranted() to be called")
         }
 
-    @Test // ce test ne fait rien ?
+    @Test // this test now verifies Granted path
     fun `when permission granted triggers onPermissionGranted`() =
         runComposeUiTest {
             var onPermissionGrantedCalled = false
@@ -346,9 +367,10 @@ class FindUiTest : KoinTest {
                         onPermissionDenied = {},
                         onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
-                        openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        openAppSettings = {},
                         onPageSelected = {},
+                        onSearchResultClick = {},
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
@@ -380,9 +402,10 @@ class FindUiTest : KoinTest {
                         onPermissionDenied = {},
                         onNaughtyButtonClick = { naughtyButtonClickCalled = true },
                         uiEventFlow = emptyFlow(),
-                        openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        openAppSettings = {},
                         onPageSelected = {},
+                        onSearchResultClick = {},
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
@@ -415,9 +438,10 @@ class FindUiTest : KoinTest {
                         onPermissionDenied = {},
                         onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
-                        openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        openAppSettings = {},
                         onPageSelected = {},
+                        onSearchResultClick = {},
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
@@ -450,9 +474,10 @@ class FindUiTest : KoinTest {
                         onPermissionDenied = {},
                         onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
-                        openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        openAppSettings = {},
                         onPageSelected = {},
+                        onSearchResultClick = {},
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
@@ -485,9 +510,10 @@ class FindUiTest : KoinTest {
                         onPermissionDenied = {},
                         onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
-                        openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        openAppSettings = {},
                         onPageSelected = {},
+                        onSearchResultClick = {},
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},
@@ -519,9 +545,10 @@ class FindUiTest : KoinTest {
                         onPermissionDenied = {},
                         onNaughtyButtonClick = {},
                         uiEventFlow = emptyFlow(),
-                        openAppSettings = {},
                         launchLocationPermissionRequest = {},
+                        openAppSettings = {},
                         onPageSelected = {},
+                        onSearchResultClick = {},
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         hideBottomSheet = {},
                         expandBottomSheet = {},

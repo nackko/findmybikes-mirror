@@ -11,9 +11,14 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.location.data.UserLocationUpdateStarter
 import city.ludos.findmybikes.core.location.data.repository.LocationRepository
+import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
@@ -22,18 +27,11 @@ import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCas
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LocationUpdateStarterInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.module
 
 @KoverExclude
 fun locationModule() =
     module {
-        single<CoroutineScope> {
-            CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        }
-
         single<LocationRepositoryInterface> {
             LocationRepository(
                 userLocationDataSource = get(),
@@ -46,6 +44,15 @@ fun locationModule() =
 
         single<ThrottledSearchUseCaseInterface> { ThrottledSearchUseCase() }
 
+        single {
+            AutoSelectTripOriginStationUseCase(
+                getUserLocationFlowUseCase = get(),
+                getMobilityNetworkStatusFlowUseCase = get(),
+                getTripOriginStationFlowUseCase = get(),
+                setTripOriginStationUseCase = get(),
+            )
+        }
+
         single { GetUserOriginFlowUseCase(repository = get()) }
 
         single { StartLocationUpdateUseCase(starter = get()) }
@@ -56,7 +63,31 @@ fun locationModule() =
 
         single { GetTripDestinationFlowUseCase(repository = get()) }
 
+        single { GetTripDestinationStationFlowUseCase(repository = get()) }
+
+        single { SetTripDestinationStationUseCase(repository = get()) }
+
         single { SetTripDestinationUseCase(repository = get()) }
+
+        single {
+            SetOptimalTripUseCase(
+                getSearchResultFlowUseCase = get(),
+                getMobilityNetworkStatusFlowUseCase = get(),
+                setTripOriginStationUseCase = get(),
+                setTripDestinationStationUseCase = get(),
+                setTripDestinationUseCase = get(),
+            )
+        }
+
+        single {
+            GetTripFlowUseCase(
+                getUserOriginFlowUseCase = get(),
+                getTripOriginStationFlowUseCase = get(),
+                getTripDestinationStationFlowUseCase = get(),
+                getTripDestinationFlowUseCase = get(),
+                scope = get(),
+            )
+        }
 
         single { GetSearchResultFlowUseCase(repository = get()) }
 

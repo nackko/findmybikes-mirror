@@ -91,8 +91,8 @@ fun StationDto.toDomain(): Station =
 
 fun Int.toAvailabilityLevel(): AvailabilityLevel =
     when (this) {
-        in 0..CRITICAL_LEVEL_VEHICLE_COUNT_UPPER_BOUND -> CRITICAL
-        in LOW_LEVEL_VEHICLE_COUNT_LOWER_BOUND..LOW_LEVEL_VEHICLE_COUNT_UPPER_BOUND -> LOW
+        in CRITICAL_AVAILABILITY_RANGE -> CRITICAL
+        in LOW_AVAILABILITY_RANGE -> LOW
         else -> HIGH
     }
 
@@ -115,6 +115,9 @@ fun VehicleDto.toDomain() =
 
 private const val DOUBLE_ZULU_REMOVE_REGEX = "([+-]\\d{2}:\\d{2})Z$"
 
-private const val CRITICAL_LEVEL_VEHICLE_COUNT_UPPER_BOUND = 1
-private const val LOW_LEVEL_VEHICLE_COUNT_LOWER_BOUND = 2
-private const val LOW_LEVEL_VEHICLE_COUNT_UPPER_BOUND = 4
+private const val CRITICAL_AVAILABILITY_COUNT_UPPER_BOUND = 1
+private const val LOW_AVAILABILITY_COUNT_UPPER_BOUND = 4
+
+private val CRITICAL_AVAILABILITY_RANGE = IntRange(start = 0, endInclusive = CRITICAL_AVAILABILITY_COUNT_UPPER_BOUND)
+private val LOW_AVAILABILITY_RANGE =
+    IntRange(start = CRITICAL_AVAILABILITY_COUNT_UPPER_BOUND + 1, endInclusive = LOW_AVAILABILITY_COUNT_UPPER_BOUND)

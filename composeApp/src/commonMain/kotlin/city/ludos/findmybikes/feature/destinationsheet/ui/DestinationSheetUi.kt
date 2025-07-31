@@ -22,7 +22,7 @@ import org.koin.mp.KoinPlatform.getKoin
 @KoverExclude
 @Composable
 internal fun DestinationSheetView(
-    onSearchResultClick: () -> Unit,
+    onSearchResultClick: (SearchResultId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: DestinationSheetViewModel =
@@ -31,7 +31,6 @@ internal fun DestinationSheetView(
                 getSearchResultFlowUseCase = getKoin().get(),
                 throttledSearchUseCase = getKoin().get(),
                 submitSearchQueryUseCase = getKoin().get(),
-                setTripDestinationUseCase = getKoin().get(),
             )
         }
 
@@ -43,8 +42,8 @@ internal fun DestinationSheetView(
         isSearchProgressIndicatorVisible = uiState.isSearchProgressIndicatorVisible,
         searchResultList = uiState.searchResultList,
         onSearchResultClick = { searchResultId ->
-            viewModel.onSearchResultClick(searchResultId = searchResultId)
-            onSearchResultClick()
+            viewModel.onSearchResultClick()
+            onSearchResultClick(searchResultId)
         },
         modifier = modifier,
     )

@@ -8,11 +8,23 @@
 package city.ludos.findmybikes.core.location.domain.entity
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.location.domain.entity.TripLeg.Undefined
+
+@KoverExclude
+sealed class TripLeg {
+    @KoverExclude
+    data object Undefined : TripLeg()
+
+    @KoverExclude
+    data class Defined(
+        val depart: TripStep,
+        val arrival: TripStep,
+    ) : TripLeg()
+}
 
 @KoverExclude
 data class Trip(
-    val origin: TripStep.OriginUser,
-    val originStation: TripStep.OriginStation?,
-    val destinationStation: TripStep.DestinationStation?,
-    val destination: TripStep.Destination,
+    val firstLeg: TripLeg = Undefined,
+    val secondLeg: TripLeg = Undefined,
+    val thirdLeg: TripLeg = Undefined,
 )

@@ -10,7 +10,6 @@ package city.ludos.findmybikes.feature.find.view
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDenied
@@ -18,43 +17,35 @@ import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Permission
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
-import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
-import city.ludos.findmybikes.core.location.domain.entity.TripStep
-import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
-import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.HideBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.CRITICAL
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal class FindViewModel(
     private val startUserLocationUpdateUseCase: StartLocationUpdateUseCase,
     private val getUserLocationFlowUseCase: GetUserOriginFlowUseCase,
-    private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
-    private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
-    private val setTripOriginStationUseCase: SetTripOriginStationUseCase,
     private val loadNearestMobilityNetworkStatusUseCase: LoadNearestMobilityNetworkStatusUseCase,
     private val setTabSelectionUseCase: SetTabSelectionUseCase,
-    private val getTabSelectionUseCase: GetTabSelectionFlowUseCase,
+    private val getTripDestinationStationUseCase: GetTripDestinationStationFlowUseCase,
+    private val autoSelectTripOriginStationUseCase: AutoSelectTripOriginStationUseCase,
+    private val setOptimalTripUseCase: SetOptimalTripUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = FindUiState())
     val uiState: StateFlow<FindUiState> = _uiState.asStateFlow()
@@ -73,7 +64,9 @@ internal class FindViewModel(
                         )
                     }
                 }.onSuccess {
-                    tripOriginAutoSelect()
+                    autoSelectTripOriginStationUseCase(
+                        scope = viewModelScope,
+                    )
                 }
         }
     }
@@ -136,43 +129,24 @@ internal class FindViewModel(
             if (newPage == ORIGIN) {
                 _uiEventChannel.send(HideBottomSheet)
             } else {
-                _uiEventChannel.send(ExpandBottomSheet)
+                if (getTripDestinationStationUseCase().value == null) {
+                    _uiEventChannel.send(ExpandBottomSheet)
+                }
             }
         }
     }
 
-    private fun tripOriginAutoSelect() {
-        combine(
-            getMobilityNetworkStatusFlowUseCase(),
-            getTripOriginStationFlowUseCase(),
-            getUserLocationFlowUseCase(),
-        ) { networkStatus, tripOrigin, userLocationResult ->
-            Triple(networkStatus, tripOrigin, userLocationResult)
-        }.takeWhile { (_, tripOrigin, _) -> tripOrigin == null }
-            .mapNotNull { (networkStatus, _, userLocationResult) ->
-                val stationList = networkStatus.getOrNull()?.stationList
-                val userLocation = userLocationResult.getOrNull()
-
-                if (stationList != null && userLocation != null && stationList.isNotEmpty()) {
-                    stationList to userLocation
-                } else {
-                    null
-                }
-            }.map { (stationList, originUser) ->
-                stationList
-                    .filter { station -> station.availability.freeBikeCount.toAvailabilityLevel() != CRITICAL }
-                    .minByOrNull { station -> station.coordinates.distanceTo(destination = originUser.coordinates).meters }
-                    ?.let { tripOriginStation ->
-                        setTripOriginStationUseCase(
-                            TripStep.OriginStation(
-                                id = tripOriginStation.id,
-                                coordinates = tripOriginStation.coordinates,
-                                name = tripOriginStation.name,
-                                vehicleCount = tripOriginStation.availability.freeBikeCount,
-                            ),
-                        )
+    internal fun onSearchResultClick(searchResultId: String) {
+        viewModelScope.launch {
+            getUserLocationFlowUseCase()
+                .filterNotNull()
+                .take(1)
+                .collect { result ->
+                    result.getOrNull()?.let { userOrigin ->
+                        setOptimalTripUseCase(searchResultId = searchResultId, originUser = userOrigin)
                     }
-            }.launchIn(viewModelScope)
+                }
+        }
     }
 
     private fun handleLocationException(exception: Throwable) =

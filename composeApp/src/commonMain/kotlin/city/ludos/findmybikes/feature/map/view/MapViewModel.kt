@@ -12,38 +12,58 @@ import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
-import city.ludos.findmybikes.feature.map.domain.entity.MarkerLocationAndStyle
+import city.ludos.findmybikes.feature.map.domain.entity.CircleMarkerInfo
+import city.ludos.findmybikes.feature.map.domain.entity.TripStepMarkerInfo
 import city.ludos.findmybikes.feature.map.domain.usecase.GetMarkerStylingUseCase
+import city.ludos.findmybikes.feature.map.view.MapUiEvent.FrameCoordinates
+import city.ludos.findmybikes.feature.map.view.MapUiEvent.FrameUserAndCoordinates
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 
 internal class MapViewModel(
     private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
     private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
+    private val getTripDestinationStationFlowUseCase: GetTripDestinationStationFlowUseCase,
     private val getTripDestinationFlowUseCase: GetTripDestinationFlowUseCase,
+    private val getTripFlowUseCase: GetTripFlowUseCase,
     private val getMarkerStylingUseCase: GetMarkerStylingUseCase,
     private val getTabSelectionFlowUseCase: GetTabSelectionFlowUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
 
+    private val _uiEventChannel = Channel<MapUiEvent>(capacity = BUFFERED)
+    val uiEventChannel: Flow<MapUiEvent> = _uiEventChannel.receiveAsFlow()
+
     private var isInDarkTheme: Boolean? = null
 
     init {
-        observeOriginStation()
-        observeDestination()
+        observeTripOriginStation()
+        observeTripDestination()
         observeTabSelection()
+        observeTrip()
     }
 
     fun onMapReady(isDarkTheme: Boolean) {
@@ -52,13 +72,13 @@ internal class MapViewModel(
             .mapNotNull { result -> result.getOrNull()?.stationList }
             .map { stationList ->
                 stationList.map { station ->
-                    MarkerLocationAndStyle(
+                    CircleMarkerInfo(
                         location = station.coordinates,
                         style =
                             getMarkerStylingUseCase(
                                 isDarkTheme = isDarkTheme,
                                 availabilityLevel =
-                                    if (getTabSelectionFlowUseCase().value == TabSelection.ORIGIN) {
+                                    if (getTabSelectionFlowUseCase().value == ORIGIN) {
                                         station.availability.freeBikeCount.toAvailabilityLevel()
                                     } else {
                                         station.availability.emptySlotCount.toAvailabilityLevel()
@@ -67,28 +87,109 @@ internal class MapViewModel(
                     )
                 }
             }.onEach { markers ->
-                _uiState.update { it.copy(styledMarkerList = markers) }
+                _uiState.update { it.copy(circleMarkerInfoList = markers) }
             }.launchIn(viewModelScope)
     }
 
-    private fun observeOriginStation() {
+    private fun observeTripOriginStation() {
         getTripOriginStationFlowUseCase()
+            .filterNotNull()
             .onEach { originStation ->
-                _uiState.update { prev ->
-                    prev.copy(
-                        tripOriginStation = originStation, // ?.coordinates,
+                if (getTabSelectionFlowUseCase().value == ORIGIN) {
+                    _uiEventChannel.send(
+                        FrameUserAndCoordinates(toFrame = originStation.coordinates),
                     )
                 }
             }.launchIn(viewModelScope)
     }
 
-    private fun observeDestination() {
+    private fun observeTripDestination() {
         getTripDestinationFlowUseCase()
+            .filterNotNull()
             .onEach { destination ->
-                _uiState.update { prev ->
-                    prev.copy(
-                        tripDestination = destination,
-                    )
+                if (getTabSelectionFlowUseCase().value == DESTINATION) {
+                    getTripDestinationStationFlowUseCase().value?.let { destinationStation ->
+                        _uiEventChannel.send(
+                            FrameCoordinates(
+                                coordinateList =
+                                    listOf(
+                                        destinationStation.coordinates,
+                                        destination.coordinates,
+                                    ),
+                            ),
+                        )
+                    } ?: run {
+                        _uiEventChannel.send(
+                            FrameUserAndCoordinates(
+                                toFrame = destination.coordinates,
+                            ),
+                        )
+                    }
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    private fun observeTrip() {
+        getTripFlowUseCase()
+            .onEach { trip ->
+                when (trip.firstLeg) {
+                    is TripLeg.Defined -> {
+                        _uiState.update { prev ->
+                            prev.copy(
+                                tripStepMarkerInfoList =
+                                    listOfNotNull(
+                                        when (trip.firstLeg.arrival) {
+                                            is TripStep.Destination -> {
+                                                TripStepMarkerInfo(
+                                                    coordinates = trip.firstLeg.arrival.coordinates,
+                                                    iconResourcePath = TRIP_DESTINATION_ICON_PATH,
+                                                    iconSize = TRIP_DESTINATION_ICON_SIZE,
+                                                    iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
+                                                    iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
+                                                )
+                                            }
+                                            is TripStep.OriginStation -> {
+                                                TripStepMarkerInfo(
+                                                    coordinates = trip.firstLeg.arrival.coordinates,
+                                                    iconResourcePath = TRIP_ORIGIN_STATION_ICON_PATH,
+                                                    iconSize = TRIP_STATION_ICON_SIZE,
+                                                    iconScaleIOS = TRIP_STATION_ICON_SCALE_IOS,
+                                                    iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
+                                                )
+                                            }
+                                            is TripStep.DestinationStation,
+                                            is TripStep.OriginUser,
+                                            -> null
+                                        },
+                                        when (trip.secondLeg) {
+                                            is TripLeg.Defined -> {
+                                                TripStepMarkerInfo(
+                                                    coordinates = trip.secondLeg.arrival.coordinates,
+                                                    iconResourcePath = TRIP_DESTINATION_STATION_ICON_PATH,
+                                                    iconSize = TRIP_STATION_ICON_SIZE,
+                                                    iconScaleIOS = TRIP_STATION_ICON_SCALE_IOS,
+                                                    iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
+                                                )
+                                            }
+                                            TripLeg.Undefined -> null
+                                        },
+                                        when (trip.thirdLeg) {
+                                            is TripLeg.Defined -> {
+                                                TripStepMarkerInfo(
+                                                    coordinates = trip.thirdLeg.arrival.coordinates,
+                                                    iconResourcePath = TRIP_DESTINATION_ICON_PATH,
+                                                    iconSize = TRIP_DESTINATION_ICON_SIZE,
+                                                    iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
+                                                    iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
+                                                )
+                                            }
+                                            TripLeg.Undefined -> null
+                                        },
+                                    ),
+                            )
+                        }
+                    }
+                    TripLeg.Undefined -> { /* no op */ }
                 }
             }.launchIn(viewModelScope)
     }
@@ -96,18 +197,20 @@ internal class MapViewModel(
     private fun observeTabSelection() {
         getTabSelectionFlowUseCase()
             .onEach { tabSelection ->
+                sendCameraFramingEvent(tabSelection)
+
                 getMobilityNetworkStatusFlowUseCase().value.getOrNull()?.stationList?.let { stationList ->
                     _uiState.update { prev ->
                         prev.copy(
-                            styledMarkerList =
+                            circleMarkerInfoList =
                                 stationList.map { station ->
-                                    MarkerLocationAndStyle(
+                                    CircleMarkerInfo(
                                         location = station.coordinates,
                                         style =
                                             getMarkerStylingUseCase(
                                                 isDarkTheme = isInDarkTheme ?: true,
                                                 availabilityLevel =
-                                                    if (tabSelection == TabSelection.ORIGIN) {
+                                                    if (tabSelection == ORIGIN) {
                                                         station.availability.freeBikeCount.toAvailabilityLevel()
                                                     } else {
                                                         station.availability.emptySlotCount.toAvailabilityLevel()
@@ -120,12 +223,64 @@ internal class MapViewModel(
                 }
             }.launchIn(viewModelScope)
     }
+
+    private suspend fun sendCameraFramingEvent(tabSelection: TabSelection) {
+        if (tabSelection == ORIGIN) {
+            val tripLeg = getTripFlowUseCase().value.firstLeg
+            when (tripLeg) {
+                is TripLeg.Defined -> {
+                    _uiEventChannel.send(
+                        FrameUserAndCoordinates(
+                            toFrame = tripLeg.arrival.coordinates,
+                        ),
+                    )
+                }
+                TripLeg.Undefined -> { /* no op */ }
+            }
+        } else {
+            val tripLeg = getTripFlowUseCase().value.thirdLeg
+            when (tripLeg) {
+                is TripLeg.Defined -> {
+                    _uiEventChannel.send(
+                        FrameCoordinates(
+                            coordinateList =
+                                listOf(
+                                    tripLeg.depart.coordinates,
+                                    tripLeg.arrival.coordinates,
+                                ),
+                        ),
+                    )
+                }
+                TripLeg.Undefined -> { /* no op */ }
+            }
+        }
+    }
 }
 
 @KoverExclude
 internal data class MapUiState(
-    val styledMarkerList: List<MarkerLocationAndStyle> = emptyList(),
-    // val tripOriginStation: Coordinates? = null,
-    val tripOriginStation: TripStep.OriginStation? = null,
-    val tripDestination: TripStep.Destination? = null,
+    val circleMarkerInfoList: List<CircleMarkerInfo> = emptyList(),
+    val tripStepMarkerInfoList: List<TripStepMarkerInfo> = emptyList(),
 )
+
+@KoverExclude
+internal sealed class MapUiEvent {
+    @KoverExclude
+    data class FrameUserAndCoordinates(
+        val toFrame: Coordinates,
+    ) : MapUiEvent()
+
+    @KoverExclude
+    data class FrameCoordinates(
+        val coordinateList: List<Coordinates>,
+    ) : MapUiEvent()
+}
+
+private const val TRIP_MARKER_ICON_OFFSET_Y = -15.0f
+private const val TRIP_STATION_ICON_SIZE = 1.2f
+private const val TRIP_STATION_ICON_SCALE_IOS = 0.45f
+private const val TRIP_DESTINATION_ICON_SIZE = 0.9f
+private const val TRIP_DESTINATION_ICON_SCALE_IOS = 0.3f
+private const val TRIP_ORIGIN_STATION_ICON_PATH = "files/icon_pin_a_black.png"
+private const val TRIP_DESTINATION_STATION_ICON_PATH = "files/icon_pin_b_black.png"
+private const val TRIP_DESTINATION_ICON_PATH = "files/icon_pin_search_black.png"

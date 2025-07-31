@@ -11,9 +11,7 @@ import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.domain.LocationSearchException.NoQuery
 import city.ludos.findmybikes.core.domain.LocationSearchException.NoResult
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.location.domain.usecase.FakeThrottledSearchUseCase
@@ -50,17 +48,15 @@ class DestinationSheetViewModelTest {
 
     @Test
     fun `initial uiState has defaults`() =
-        runTest(dispatcher) {
+        runTest {
             val stubRepo = FakeEmptyLocationRepository()
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase()
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
@@ -74,39 +70,34 @@ class DestinationSheetViewModelTest {
 
     @Test
     fun `onSearchFieldValueChange updates searchFieldText`() =
-        runTest(dispatcher) {
+        runTest {
             val stubRepo = FakeEmptyLocationRepository()
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase()
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
             viewModel.onSearchFieldValueChange("test query")
             assertEquals("test query", viewModel.uiState.value.searchFieldText)
-
             viewModel.viewModelScope.cancel()
         }
 
     @Test
     fun `onSearchFieldValueChange trims whitespace for latestQuery`() =
-        runTest(dispatcher) {
+        runTest {
             val stubRepo = FakeEmptyLocationRepository()
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase()
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
@@ -117,7 +108,6 @@ class DestinationSheetViewModelTest {
             assertEquals("  test query  ", viewModel.uiState.value.searchFieldText)
             // but the trimmed query lands in the throttled use-case
             assertTrue(throttledSearchUseCase.lastReceivedQueries.contains("test query"))
-
             viewModel.viewModelScope.cancel()
         }
 
@@ -131,44 +121,43 @@ class DestinationSheetViewModelTest {
                     name = "Name",
                     address = "Address",
                 )
-            // Stub so that any submitSearchQuery() returns our single result
             val stubRepo =
                 FakeEmptyLocationRepository(
                     searchStub = { _ -> Result.success(listOf(domainResult)) },
                 )
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase()
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
-            // first show a result via the stubbed searchStub
+            // first show a result
             viewModel.onSearchFieldValueChange("test")
             advanceUntilIdle()
             assertEquals(1, viewModel.uiState.value.searchResultList.size)
 
-            // then clear: should immediately wipe out results and hide spinner
+            // then clear via blank input
             viewModel.onSearchFieldValueChange("")
             advanceUntilIdle()
+
             assertEquals("", viewModel.uiState.value.searchFieldText)
             assertTrue(
                 viewModel.uiState.value.searchResultList
                     .isEmpty(),
             )
+            // **spinner must also be hidden**
             assertFalse(viewModel.uiState.value.isSearchProgressIndicatorVisible)
 
             viewModel.viewModelScope.cancel()
         }
 
     @Test
-    fun `onSearchResultClick clears searchFieldText, results, and sets destination`() =
-        runTest(dispatcher) {
+    fun `onSearchResultClick clears searchFieldText, results, and hides spinner`() =
+        runTest {
             val domainResult =
                 DomainSearchResult(
                     id = "42",
@@ -176,66 +165,58 @@ class DestinationSheetViewModelTest {
                     name = "Place Name",
                     address = "123 Main St",
                 )
-            // Pre‑seed the stub’s search flow so getSearchResultFlowUseCase().value contains our result
             val stubRepo =
                 FakeEmptyLocationRepository(
                     initialSearchResult = Result.success(listOf(domainResult)),
                 )
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase()
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
-            // Activate the “search” path
+            // simulate existing result
             viewModel.onSearchFieldValueChange("test")
             advanceUntilIdle()
+            assertTrue(
+                viewModel.uiState.value.searchResultList
+                    .isNotEmpty(),
+            )
 
-            // Now click the result
-            viewModel.onSearchResultClick("42")
+            // now click
+            viewModel.onSearchResultClick()
             advanceUntilIdle()
 
-            // UI should be cleared
+            // clears the text and results
             assertEquals("", viewModel.uiState.value.searchFieldText)
             assertTrue(
                 viewModel.uiState.value.searchResultList
                     .isEmpty(),
             )
+            // **and spinner is hidden**
             assertFalse(viewModel.uiState.value.isSearchProgressIndicatorVisible)
 
-            // And destinationFlow should now hold our expected TripStep.Destination
-            val expected =
-                TripStep.Destination(
-                    coordinates = domainResult.coordinates,
-                    name = domainResult.name,
-                    address = domainResult.address,
-                )
-            assertEquals(expected, stubRepo.tripDestinationFlow.value)
+            viewModel.viewModelScope.cancel()
         }
 
     @Test
     fun `throttledSearchUseCase is called with latestQuery flow`() =
-        runTest(dispatcher) {
+        runTest {
             val stubRepo = FakeEmptyLocationRepository()
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase()
             DestinationSheetViewModel(
                 getUseCase,
                 submitUseCase,
-                setTripDestinationUseCase,
                 throttledSearchUseCase,
             )
 
             assertTrue(throttledSearchUseCase.invokedWithFlow != null)
-            // no active jobs to cancel here
         }
 
     @Test
@@ -245,13 +226,11 @@ class DestinationSheetViewModelTest {
             val stubRepo = FakeEmptyLocationRepository(onSubmit = { q -> submitted.add(q) })
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase()
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
@@ -271,13 +250,11 @@ class DestinationSheetViewModelTest {
             val stubRepo = FakeEmptyLocationRepository(onSubmit = { count++ })
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase(queriesToEmit = listOf("test query"))
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
@@ -292,13 +269,11 @@ class DestinationSheetViewModelTest {
             val stubRepo = FakeEmptyLocationRepository(onSubmit = { /* ok */ })
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase(queriesToEmit = listOf("test"))
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
@@ -313,13 +288,11 @@ class DestinationSheetViewModelTest {
             val stubRepo = FakeEmptyLocationRepository(onSubmit = { throw RuntimeException("Submit failed") })
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase(queriesToEmit = listOf("test"))
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
@@ -352,14 +325,12 @@ class DestinationSheetViewModelTest {
                 )
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             // Make the throttler emit immediately for "test"
             val throttledSearchUseCase = FakeThrottledSearchUseCase(queriesToEmit = listOf("test"))
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
@@ -394,13 +365,11 @@ class DestinationSheetViewModelTest {
                 )
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase()
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
@@ -435,14 +404,12 @@ class DestinationSheetViewModelTest {
                 )
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             // Have the throttler emit "test" so executeSearch runs
             val throttledSearchUseCase = FakeThrottledSearchUseCase(queriesToEmit = listOf("test"))
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
@@ -464,13 +431,11 @@ class DestinationSheetViewModelTest {
             val stubRepo = FakeEmptyLocationRepository()
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase()
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
@@ -490,13 +455,11 @@ class DestinationSheetViewModelTest {
             val stubRepo = FakeEmptyLocationRepository()
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase()
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
@@ -516,13 +479,11 @@ class DestinationSheetViewModelTest {
             val stubRepo = FakeEmptyLocationRepository()
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase()
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 
@@ -542,13 +503,11 @@ class DestinationSheetViewModelTest {
             val stubRepo = FakeEmptyLocationRepository()
             val getUseCase = GetSearchResultFlowUseCase(stubRepo)
             val submitUseCase = SubmitSearchQueryUseCase(stubRepo)
-            val setTripDestinationUseCase = SetTripDestinationUseCase(stubRepo)
             val throttledSearchUseCase = FakeThrottledSearchUseCase()
             val viewModel =
                 DestinationSheetViewModel(
                     getUseCase,
                     submitUseCase,
-                    setTripDestinationUseCase,
                     throttledSearchUseCase,
                 )
 

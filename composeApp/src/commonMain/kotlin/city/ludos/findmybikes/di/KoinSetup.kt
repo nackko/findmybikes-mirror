@@ -11,13 +11,27 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.di.coreModules
 import city.ludos.findmybikes.feature.di.featureModules
 import city.ludos.findmybikes.framework.di.frameworkModules
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.context.startKoin
+import org.koin.dsl.module
 
 @KoverExclude
 object KoinStarter {
     private val koinApp by lazy {
         startKoin {
-            modules(modules = coreModules(platformContext = platformContext) + frameworkModules() + featureModules())
+            modules(
+                modules =
+                    coreModules(platformContext = platformContext) +
+                        frameworkModules() +
+                        featureModules() +
+                        module {
+                            single<CoroutineScope> {
+                                CoroutineScope(context = SupervisorJob() + Dispatchers.Default)
+                            }
+                        },
+            )
         }
     }
 

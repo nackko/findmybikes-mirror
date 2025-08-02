@@ -20,6 +20,16 @@
   <string name="tab_origin_icon_content_description">Origin</string>
   <!-- So that visually impaired people can understand what info is displayed -->
   <string name="trip_origin_recap_icon_content_description">trip origin recap</string>
+  <string name="trip_recap_first_leg_directions">First leg walking directions</string>
+  <string name="trip_recap_first_leg_end_destination">First leg end: your destination</string>
+  <string name="trip_recap_first_leg_end_origin_station">First leg end: origin bike station</string>
+  <string name="trip_recap_first_leg_start">First leg start: your position</string>
+  <string name="trip_recap_second_leg_directions">Second leg biking directions</string>
+  <string name="trip_recap_second_leg_end">Second leg end: destination bike station</string>
+  <string name="trip_recap_second_leg_start">Second leg start: origin bike station</string>
+  <string name="trip_recap_third_leg_directions">Third leg walking directions</string>
+  <string name="trip_recap_third_leg_end">Third leg end: tour destination</string>
+  <string name="trip_recap_third_leg_start">Third leg start: destination bike station</string>
   <!-- displayed in the ui when an error is of unknown origin -->
   <string name="unknown_error">Unknown error</string>
   <!-- Used in lists when a walk icon is displayed as header -->

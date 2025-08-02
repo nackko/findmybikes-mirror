@@ -20,6 +20,16 @@
   <string name="tab_origin_icon_content_description">Origine</string>
   <!-- So that visually impaired people can understand what info is displayed -->
   <string name="trip_origin_recap_icon_content_description">résumé de l\'origine du trajet</string>
+  <string name="trip_recap_first_leg_directions">Première étape - Itinéraire à pied</string>
+  <string name="trip_recap_first_leg_end_destination">Première étape: arrivée à votre destination</string>
+  <string name="trip_recap_first_leg_end_origin_station">Première étape - arrivée à la station de vélo d\'origine</string>
+  <string name="trip_recap_first_leg_start">Première étape - départ à votre position</string>
+  <string name="trip_recap_second_leg_directions">Deuxième étape - itinéraire à vélo</string>
+  <string name="trip_recap_second_leg_end">Deuxième étape: arrivée à la station de vélo à destination</string>
+  <string name="trip_recap_second_leg_start">Première étape - départ à la station de vélo d\'origine</string>
+  <string name="trip_recap_third_leg_directions">Troisième étape - itinéraire à pied</string>
+  <string name="trip_recap_third_leg_end">Troisième étape: arrivée à destination</string>
+  <string name="trip_recap_third_leg_start">Troisième étape: départ à la station de vélo à destination</string>
   <!-- displayed in the ui when an error is of unknown origin -->
   <string name="unknown_error">Erreur indéterminée</string>
   <!-- Used in lists when a walk icon is displayed as header -->

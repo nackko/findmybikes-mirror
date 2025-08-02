@@ -12,19 +12,19 @@ import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
 fun dummyStationList() =
     listOf(
         StationUiModel(
-            walkDurationMinutes = "2",
+            walkDuration = "2",
             name = "Station 1",
             id = "id1",
             vehicleCount = 4,
         ),
         StationUiModel(
-            walkDurationMinutes = "12",
+            walkDuration = "12",
             name = "Station 2",
             id = "id2",
             vehicleCount = 3,
         ),
         StationUiModel(
-            walkDurationMinutes = "10",
+            walkDuration = "10",
             name = "Station Three",
             id = "id3",
             vehicleCount = 0,

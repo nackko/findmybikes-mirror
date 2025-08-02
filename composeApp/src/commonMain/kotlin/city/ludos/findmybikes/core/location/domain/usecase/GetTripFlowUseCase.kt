@@ -7,8 +7,11 @@
 
 package city.ludos.findmybikes.core.location.domain.usecase
 
+import city.ludos.findmybikes.core.domain.navigation.extension.durationTo
 import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
+import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
+import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType.Legs
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
@@ -39,25 +42,65 @@ class GetTripFlowUseCase(
                 firstLeg =
                     when {
                         isMultileg -> {
-                            TripLeg.Defined(depart = userOrigin, arrival = originStation)
+                            TripLeg.Defined(
+                                depart = userOrigin,
+                                arrival = originStation,
+                                duration =
+                                    userOrigin.coordinates.durationTo(
+                                        to = originStation.coordinates,
+                                        by = Legs,
+                                    ),
+                            )
                         }
                         destination != null -> {
-                            TripLeg.Defined(depart = userOrigin, arrival = destination)
+                            TripLeg.Defined(
+                                depart = userOrigin,
+                                arrival = destination,
+                                duration =
+                                    userOrigin.coordinates.durationTo(
+                                        to = destination.coordinates,
+                                        by = Legs,
+                                    ),
+                            )
                         }
                         originStation != null -> {
-                            TripLeg.Defined(depart = userOrigin, arrival = originStation)
+                            TripLeg.Defined(
+                                depart = userOrigin,
+                                arrival = originStation,
+                                duration =
+                                    userOrigin.coordinates.durationTo(
+                                        to = originStation.coordinates,
+                                        by = Legs,
+                                    ),
+                            )
                         }
                         else -> TripLeg.Undefined
                     },
                 secondLeg =
                     if (isMultileg) {
-                        TripLeg.Defined(depart = originStation, arrival = destinationStation)
+                        TripLeg.Defined(
+                            depart = originStation,
+                            arrival = destinationStation,
+                            duration =
+                                originStation.coordinates.durationTo(
+                                    to = destinationStation.coordinates,
+                                    by = VehicleType.Bike,
+                                ),
+                        )
                     } else {
                         TripLeg.Undefined
                     },
                 thirdLeg =
                     if (destinationStation != null && destination != null) {
-                        TripLeg.Defined(depart = destinationStation, arrival = destination)
+                        TripLeg.Defined(
+                            depart = destinationStation,
+                            arrival = destination,
+                            duration =
+                                destinationStation.coordinates.durationTo(
+                                    to = destination.coordinates,
+                                    by = Legs,
+                                ),
+                        )
                     } else {
                         TripLeg.Undefined
                     },

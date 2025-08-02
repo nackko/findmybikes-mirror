@@ -142,7 +142,7 @@ class StationListTest {
 
                 // Verify station data is displayed
                 onNodeWithText(station.name).assertIsDisplayed()
-                onNodeWithText(station.walkDurationMinutes).assertIsDisplayed()
+                onNodeWithText(station.walkDuration).assertIsDisplayed()
                 onNodeWithText(station.vehicleCount.toString()).assertIsDisplayed()
             }
         }
@@ -176,7 +176,7 @@ class StationListTest {
 
                 // Verify station data is displayed
                 onNodeWithText(station.name).assertIsDisplayed()
-                onNodeWithText(station.walkDurationMinutes).assertIsDisplayed()
+                onNodeWithText(station.walkDuration).assertIsDisplayed()
                 onNodeWithText(station.vehicleCount.toString()).assertIsDisplayed()
             }
         }
@@ -276,7 +276,7 @@ class StationListTest {
             val stations =
                 listOf(
                     StationUiModel(
-                        walkDurationMinutes = "2",
+                        walkDuration = "2",
                         name = "Test Station",
                         id = "test-id",
                         vehicleCount = 5,

@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.map
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
+import city.ludos.findmybikes.feature.map.domain.entity.CameraPadding
 import city.ludos.findmybikes.feature.map.domain.entity.CircleMarkerInfo
 import city.ludos.findmybikes.feature.map.domain.entity.TripStepMarkerInfo
 
@@ -22,13 +23,13 @@ interface MapController {
     fun animateToFrameWithUserLocation(
         toFrame: Coordinates,
         animationDurationMillis: Int,
-        paddingPx: Int,
+        paddings: CameraPadding.DirectionalCameraPadding,
     )
 
     fun animateToFrame(
         coordinateListToFrame: List<Coordinates>,
         animationDurationMillis: Int,
-        paddingPx: Int,
+        paddings: CameraPadding.DirectionalCameraPadding,
     )
 }
 

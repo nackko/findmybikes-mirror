@@ -28,6 +28,7 @@ kotlin {
             compileTaskProvider.configure {
                 compilerOptions {
                     allWarningsAsErrors = true
+                    freeCompilerArgs.add("-Xexpect-actual-classes")
                 }
             }
         }

@@ -109,7 +109,7 @@ internal fun StationList(
                         Modifier
                             .testTag(tag = HEADER_ROW_TAG)
                             .background(color = MaterialTheme.colorScheme.inverseSurface)
-                            .padding(vertical = Padding.Small.Xs),
+                            .padding(vertical = Padding.Small.Xxs),
                 ) {
                     Box(
                         modifier = Modifier.weight(DURATION_COLUMN_WIDTH_PERCENTAGE),
@@ -178,7 +178,7 @@ internal fun StationList(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = station.walkDurationMinutes,
+                                text = station.walkDuration,
                                 fontWeight = FontWeight.Bold,
                                 color = textColor,
                                 modifier =
@@ -235,13 +235,13 @@ private fun StationListPreview() {
                         name = "name",
                         id = "TODO()",
                         vehicleCount = 2,
-                        walkDurationMinutes = "~3min",
+                        walkDuration = "~3min",
                     ),
                     StationUiModel(
                         name = "name longer nameeee so much longer",
                         id = "id2",
                         vehicleCount = 15,
-                        walkDurationMinutes = "~10min",
+                        walkDuration = "~10min",
                     ),
                 ),
             onRowClick = {},

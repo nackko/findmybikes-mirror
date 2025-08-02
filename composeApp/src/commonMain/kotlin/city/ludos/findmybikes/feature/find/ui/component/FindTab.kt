@@ -87,7 +87,7 @@ internal fun FindTabContent(
                 Spacer(
                     Modifier
                         .testTag(tag = TOP_SPACER_TAG)
-                        .height(Padding.Small.Xs),
+                        .height(Padding.Small.Xxs),
                 )
                 Image(
                     painter = painter,
@@ -100,7 +100,7 @@ internal fun FindTabContent(
                 Spacer(
                     Modifier
                         .testTag(tag = BOTTOM_SPACER_TAG)
-                        .height(Padding.Small.Xs),
+                        .height(Padding.Small.Xxs),
                 )
             }
         },

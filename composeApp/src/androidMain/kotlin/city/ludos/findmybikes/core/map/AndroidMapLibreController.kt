@@ -15,10 +15,13 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.view.Gravity
+import android.view.View
 import androidx.core.graphics.createBitmap
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
+import city.ludos.findmybikes.feature.map.domain.entity.CameraPadding
 import city.ludos.findmybikes.feature.map.domain.entity.CircleMarkerInfo
 import city.ludos.findmybikes.feature.map.domain.entity.TripStepMarkerInfo
 import com.google.gson.JsonParser
@@ -75,8 +78,17 @@ class AndroidMapLibreController(
 ) : MapController {
     private var locationComponent: LocationComponent? = null
 
+    private var debugOverlay: View? = null
+
     override fun setStyle(styleUrl: MapStyleUrl) {
-        map.setStyle(Style.Builder().fromUri(styleUrl.url))
+        map.setStyle(Style.Builder().fromUri(styleUrl.url)) {
+            map.uiSettings.apply {
+                logoGravity = Gravity.TOP
+                attributionGravity = Gravity.TOP
+                setLogoMargins(10, 20, 0, 0)
+                setAttributionMargins(10, 90, 0, 0)
+            }
+        }
     }
 
     override fun setCircleMarkerList(circleMarkerInfoList: List<CircleMarkerInfo>) {
@@ -190,20 +202,21 @@ class AndroidMapLibreController(
     override fun animateToFrameWithUserLocation(
         toFrame: Coordinates,
         animationDurationMillis: Int,
-        paddingPx: Int,
+        paddings: CameraPadding.DirectionalCameraPadding,
     ) {
         map.getStyle { _ ->
             locationComponent?.lastKnownLocation?.let { userLocation ->
                 animateToFrame(
-                    listOf(
-                        toFrame,
-                        Coordinates(
-                            userLocation.latitude,
-                            userLocation.longitude,
+                    coordinateListToFrame =
+                        listOf(
+                            toFrame,
+                            Coordinates(
+                                userLocation.latitude,
+                                userLocation.longitude,
+                            ),
                         ),
-                    ),
-                    animationDurationMillis,
-                    paddingPx,
+                    animationDurationMillis = animationDurationMillis,
+                    paddings = paddings,
                 )
             }
         }
@@ -212,17 +225,23 @@ class AndroidMapLibreController(
     override fun animateToFrame(
         coordinateListToFrame: List<Coordinates>,
         animationDurationMillis: Int,
-        paddingPx: Int,
+        paddings: CameraPadding.DirectionalCameraPadding,
     ) {
         map.getStyle { _ ->
             val boundsBuilder = LatLngBounds.Builder()
             coordinateListToFrame.forEach { coordinates ->
                 boundsBuilder.include(LatLng(coordinates.latitude, coordinates.longitude))
             }
+
+            val bounds = boundsBuilder.build()
+
             map.animateCamera(
                 CameraUpdateFactory.newLatLngBounds(
-                    boundsBuilder.build(),
-                    paddingPx,
+                    bounds,
+                    paddings.left,
+                    paddings.top,
+                    paddings.right,
+                    paddings.bottom,
                 ),
                 animationDurationMillis,
             )

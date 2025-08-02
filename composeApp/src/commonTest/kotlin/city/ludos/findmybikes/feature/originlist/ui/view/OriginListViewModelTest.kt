@@ -111,7 +111,7 @@ class OriginListViewModelTest {
             val expectedStationList =
                 listOf(
                     StationUiModel(
-                        walkDurationMinutes = "~6min",
+                        walkDuration = "~6min",
                         name = "Station One",
                         id = "st-1",
                         vehicleCount = 5,

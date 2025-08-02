@@ -16,9 +16,10 @@ object Padding {
 
     @KoverExclude
     object Small {
-        val Xxxs = 1.dp
-        val Xxs = 2.dp
-        val Xs = 4.dp
+        val Xxxxs = 1.dp
+        val Xxxs = 2.dp
+        val Xxs = 4.dp
+        val Xs = 6.dp
         val S = 8.dp
         val M = 12.dp
         val L = 16.dp

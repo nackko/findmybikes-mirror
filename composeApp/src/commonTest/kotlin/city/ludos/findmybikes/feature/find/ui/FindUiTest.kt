@@ -41,6 +41,7 @@ import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLoca
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
 import city.ludos.findmybikes.feature.find.ui.component.CLEAR_BUTTON_TEST_TAG
+import city.ludos.findmybikes.feature.find.ui.component.TRIP_RECAP_VIEW_TEST_TAG
 import city.ludos.findmybikes.feature.find.view.FindUiEvent
 import city.ludos.findmybikes.feature.map.data.DefaultMarkerStylingStrategy
 import city.ludos.findmybikes.feature.map.domain.usecase.GetMarkerStylingUseCase
@@ -153,6 +154,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        isTripRecapVisible = false,
                     )
                 }
             }
@@ -189,6 +191,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        isTripRecapVisible = false,
                     )
                 }
             }
@@ -213,6 +216,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
@@ -250,6 +254,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
@@ -287,6 +292,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
@@ -324,6 +330,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Denied(shouldShowRationale = false),
                         onPermissionGranted = {},
@@ -361,6 +368,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = { onPermissionGrantedCalled = true },
@@ -398,6 +406,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = true,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = { naughtyButtonClickCalled = true },
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
@@ -436,6 +445,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = true,
                         errorMessage = "Oops, something went wrong",
                         isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
@@ -474,6 +484,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
@@ -512,6 +523,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
@@ -549,6 +561,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Denied(shouldShowRationale = true),
                         onPermissionGranted = {},
@@ -586,6 +599,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
@@ -620,6 +634,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
@@ -656,6 +671,7 @@ class FindUiTest : KoinTest {
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
                         onPermissionGranted = {},
@@ -678,5 +694,77 @@ class FindUiTest : KoinTest {
                 .performClick()
 
             assertTrue(clearClicked, "Expected onClearButtonClick() to be invoked when clear FAB is clicked")
+        }
+
+    @Test
+    fun `trip recap visible shows card with correct tag`() =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
+                        isErrorMessageVisible = false,
+                        errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
+                        isTripRecapVisible = true,
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        uiEventFlow = emptyFlow(),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = {},
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
+                    )
+                }
+            }
+
+            waitForIdle()
+            onNodeWithTag(TRIP_RECAP_VIEW_TEST_TAG).assertIsDisplayed()
+        }
+
+    @Test
+    fun `trip recap not visible does not show card`() =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindUi(
+                        isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
+                        isErrorMessageVisible = false,
+                        errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        onNaughtyButtonClick = {},
+                        isTripRecapVisible = false,
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        uiEventFlow = emptyFlow(),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = {},
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
+                    )
+                }
+            }
+
+            waitForIdle()
+            onNodeWithTag(TRIP_RECAP_VIEW_TEST_TAG).assertDoesNotExist()
         }
 }

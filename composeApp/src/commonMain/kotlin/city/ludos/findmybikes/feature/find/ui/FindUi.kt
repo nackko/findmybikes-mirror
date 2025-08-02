@@ -110,6 +110,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
         isNaughtyButtonVisible = uiState.isNaughtyButtonVisible,
         onNaughtyButtonClick = viewModel::onNaughtyButtonClick,
         isClearFloatingActionButtonVisible = uiState.isClearFloatingActionButtonVisible,
+        isTripRecapVisible = uiState.isTripRecapVisible,
         onClearButtonClick = viewModel::onClearButtonClick,
         onPermissionGranted = viewModel::onLocationPermissionGranted,
         onPermissionDenied = viewModel::onLocationPermissionDenied,
@@ -139,6 +140,7 @@ internal fun FindUi(
     isErrorMessageVisible: Boolean,
     errorMessage: String?,
     isNaughtyButtonVisible: Boolean,
+    isTripRecapVisible: Boolean,
     onNaughtyButtonClick: () -> Unit,
     permissionStatus: PermissionStatus,
     onPermissionGranted: () -> Unit,
@@ -235,6 +237,10 @@ internal fun FindUi(
                         onPageSelected = onPageSelected,
                         onClearButtonClick = onClearButtonClick,
                         isClearFloatingActionButtonVisible = isClearFloatingActionButtonVisible,
+                        isTripRecapVisible = isTripRecapVisible,
+                        modifier =
+                            Modifier
+                                .fillMaxSize(),
                     )
                 }
             }

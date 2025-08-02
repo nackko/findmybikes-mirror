@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.location.domain.entity
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg.Undefined
+import kotlin.time.Duration
 
 @KoverExclude
 sealed class TripLeg {
@@ -19,6 +20,7 @@ sealed class TripLeg {
     data class Defined(
         val depart: TripStep,
         val arrival: TripStep,
+        val duration: Duration,
     ) : TripLeg()
 }
 

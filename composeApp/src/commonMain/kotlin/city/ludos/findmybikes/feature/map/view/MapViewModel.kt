@@ -9,6 +9,13 @@ package city.ludos.findmybikes.feature.map.view
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import city.ludos.findmybikes.CameraPaddingConstants.FAB_HORIZONTAL_PADDING
+import city.ludos.findmybikes.CameraPaddingConstants.FAB_VERTICAL_PADDING
+import city.ludos.findmybikes.CameraPaddingConstants.MIN_BOTTOM_PADDING
+import city.ludos.findmybikes.CameraPaddingConstants.MIN_END_PADDING
+import city.ludos.findmybikes.CameraPaddingConstants.MIN_START_PADDING
+import city.ludos.findmybikes.CameraPaddingConstants.TOP
+import city.ludos.findmybikes.CameraPaddingConstants.TRIP_RECAP_PADDING
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
@@ -24,6 +31,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetTripFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.feature.map.domain.entity.CameraPadding
 import city.ludos.findmybikes.feature.map.domain.entity.CircleMarkerInfo
 import city.ludos.findmybikes.feature.map.domain.entity.TripStepMarkerInfo
 import city.ludos.findmybikes.feature.map.domain.usecase.GetMarkerStylingUseCase
@@ -98,7 +106,10 @@ internal class MapViewModel(
             .onEach { originStation ->
                 if (getTabSelectionFlowUseCase().value == ORIGIN) {
                     _uiEventChannel.send(
-                        FrameUserAndCoordinates(toFrame = originStation.coordinates),
+                        FrameUserAndCoordinates(
+                            toFrame = originStation.coordinates,
+                            cameraPadding = getCameraPadding(),
+                        ),
                     )
                 }
             }.launchIn(viewModelScope)
@@ -117,12 +128,14 @@ internal class MapViewModel(
                                         destinationStation.coordinates,
                                         destination.coordinates,
                                     ),
+                                cameraPadding = getCameraPadding(),
                             ),
                         )
                     } ?: run {
                         _uiEventChannel.send(
                             FrameUserAndCoordinates(
                                 toFrame = destination.coordinates,
+                                cameraPadding = getCameraPadding(),
                             ),
                         )
                     }
@@ -246,6 +259,7 @@ internal class MapViewModel(
                     _uiEventChannel.send(
                         FrameUserAndCoordinates(
                             toFrame = tripLeg.arrival.coordinates,
+                            cameraPadding = getCameraPadding(),
                         ),
                     )
                 }
@@ -262,12 +276,42 @@ internal class MapViewModel(
                                     tripLeg.depart.coordinates,
                                     tripLeg.arrival.coordinates,
                                 ),
+                            cameraPadding = getCameraPadding(),
                         ),
                     )
                 }
                 TripLeg.Undefined -> { /* no op */ }
             }
         }
+    }
+
+    private fun getCameraPadding(): CameraPadding {
+        val isTripActive = getTripDestinationFlowUseCase().value != null
+        val isOriginTabSelected = getTabSelectionFlowUseCase().value == ORIGIN
+
+        val top = TOP
+        val start = if (isTripActive) TRIP_RECAP_PADDING else MIN_START_PADDING
+
+        val end =
+            if (isTripActive && isOriginTabSelected) {
+                MIN_END_PADDING
+            } else {
+                FAB_HORIZONTAL_PADDING
+            }
+
+        val bottom =
+            if (isTripActive && isOriginTabSelected) {
+                MIN_BOTTOM_PADDING
+            } else {
+                FAB_VERTICAL_PADDING
+            }
+
+        return CameraPadding(
+            top = top,
+            bottom = bottom,
+            start = start,
+            end = end,
+        )
     }
 }
 
@@ -282,11 +326,13 @@ internal sealed class MapUiEvent {
     @KoverExclude
     data class FrameUserAndCoordinates(
         val toFrame: Coordinates,
+        val cameraPadding: CameraPadding,
     ) : MapUiEvent()
 
     @KoverExclude
     data class FrameCoordinates(
         val coordinateList: List<Coordinates>,
+        val cameraPadding: CameraPadding,
     ) : MapUiEvent()
 }
 

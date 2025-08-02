@@ -7,10 +7,13 @@
 
 package city.ludos.findmybikes.core.map
 
+import MapLibre.MLNAltitudeForZoomLevel
 import MapLibre.MLNCircleStyleLayer
 import MapLibre.MLNCoordinateBounds
 import MapLibre.MLNIconTextFit
+import MapLibre.MLNMapCamera
 import MapLibre.MLNMapView
+import MapLibre.MLNOrnamentPositionTopLeft
 import MapLibre.MLNPointFeature
 import MapLibre.MLNShapeSource
 import MapLibre.MLNSymbolStyleLayer
@@ -22,6 +25,7 @@ import MapLibre.valueWithMLNTextAnchor
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl
+import city.ludos.findmybikes.feature.map.domain.entity.CameraPadding
 import city.ludos.findmybikes.feature.map.domain.entity.CircleMarkerInfo
 import city.ludos.findmybikes.feature.map.domain.entity.TripStepMarkerInfo
 import kotlinx.cinterop.CValue
@@ -30,6 +34,7 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.cValue
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
+import platform.CoreGraphics.CGAffineTransformMakeScale
 import platform.CoreGraphics.CGContextSetFillColorWithColor
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectMake
@@ -49,9 +54,13 @@ import platform.UIKit.UIGraphicsEndImageContext
 import platform.UIKit.UIGraphicsGetCurrentContext
 import platform.UIKit.UIGraphicsGetImageFromCurrentImageContext
 import platform.UIKit.UIImage
-import platform.UIKit.UIScreen
 import platform.UIKit.valueWithCGPoint
 import platform.UIKit.valueWithUIEdgeInsets
+import kotlin.math.PI
+import kotlin.math.ln
+import kotlin.math.log2
+import kotlin.math.min
+import kotlin.math.sin
 
 @KoverExclude
 @OptIn(ExperimentalForeignApi::class)
@@ -63,6 +72,15 @@ class IosMapLibreController(
             styleURL = NSURL(string = styleUrl.url),
         )
         map.userTrackingMode = MLNUserTrackingModeNone
+
+        // Set logo position and margins (CGPoint with x and y offsets)
+        map.logoViewPosition = MLNOrnamentPositionTopLeft
+        map.logoViewMargins = CGPointMake(5.0, 5.0)
+
+        // Set attribution position and margins (CGPoint with x and y offsets)
+        map.attributionButtonPosition = MLNOrnamentPositionTopLeft
+        map.attributionButtonMargins = CGPointMake(2.0, 27.0)
+        map.attributionButton.transform = CGAffineTransformMakeScale(0.75, 0.75)
     }
 
     override fun setCircleMarkerList(circleMarkerInfoList: List<CircleMarkerInfo>) {
@@ -226,41 +244,135 @@ class IosMapLibreController(
     override fun animateToFrame(
         coordinateListToFrame: List<Coordinates>,
         animationDurationMillis: Int,
-        paddingPx: Int,
+        paddings: CameraPadding.DirectionalCameraPadding,
     ) {
         map.style ?: return
 
         val bounds = calculateBounds(coordinateListToFrame)
 
-        // Convert paddingPx to UIEdgeInsets
-        val screenScale = UIScreen.mainScreen.scale
-        val paddingPoints = paddingPx.toDouble() / screenScale
-
-        val padding =
-            UIEdgeInsetsMake(
-                top = paddingPoints,
-                left = paddingPoints,
-                bottom = paddingPoints,
-                right = paddingPoints,
-            )
-
-        val fittingCamera = map.cameraThatFitsCoordinateBounds(bounds = bounds, edgePadding = padding)
-
-        // 5. Convert your Android‑style duration (ms) into seconds
         val durationSeconds = animationDurationMillis.toDouble() / 1_000.0
 
-        // 6. Fly to that camera over your desired duration
-        map.flyToCamera(
-            camera = fittingCamera,
-            withDuration = durationSeconds,
-            completionHandler = null,
+        val targetCamera = map.computeCameraForBoundsWithPadding(bounds, paddings)
+        if (targetCamera != null) {
+            map.flyToCamera(
+                camera = targetCamera,
+                withDuration = durationSeconds,
+                completionHandler = null,
+            )
+        }
+    }
+
+    private fun MLNMapView.computeCameraForBoundsWithPadding(
+        bounds: CValue<MLNCoordinateBounds>,
+        padding: CameraPadding.DirectionalCameraPadding,
+    ): MLNMapCamera? {
+        // 1. Current state
+        val currentZoom = this.zoomLevel
+        val existingCamera = this.camera
+        val heading = existingCamera.heading
+        val pitch = existingCamera.pitch
+
+        // 2. Viewport minus padding
+        val viewWidth = this.bounds.useContents { size.width }
+        val viewHeight = this.bounds.useContents { size.height }
+        val availableWidth = viewWidth - padding.left - padding.right
+        val availableHeight = viewHeight - padding.top - padding.bottom
+        if (availableWidth <= 0.0 || availableHeight <= 0.0) return null
+
+        // 3. Extract bounds corners
+        var swLat = 0.0
+        var swLon = 0.0
+        var neLat = 0.0
+        var neLon = 0.0
+        bounds.useContents {
+            swLat = this.sw.latitude
+            swLon = this.sw.longitude
+            neLat = this.ne.latitude
+            neLon = this.ne.longitude
+        }
+
+        // 4. Web Mercator projection helpers
+        fun project(
+            lat: Double,
+            lon: Double,
+        ): Pair<Double, Double> {
+            val x = (lon + 180.0) / 360.0
+            val sinLat = sin(lat * PI / 180.0)
+            val y = 0.5 - ln((1 + sinLat) / (1 - sinLat)) / (4 * PI)
+            return x to y
+        }
+
+        val (xSW, ySW) = project(swLat, swLon)
+        val (xNE, yNE) = project(neLat, neLon)
+
+        // 5. Span with antimeridian handling
+        var dx = xNE - xSW
+        if (dx < 0) dx += 1.0
+        val dy = ySW - yNE // Web Mercator Y decreases northwards
+
+        // 6. Compute target zoom to fit into padded area
+        val tileSize = 512.0
+        val zoomX = log2(availableWidth / (dx * tileSize))
+        val zoomY = log2(availableHeight / (dy * tileSize))
+        val rawZoom =
+            if (zoomX.isFinite() && zoomY.isFinite()) {
+                min(zoomX, zoomY)
+            } else {
+                currentZoom
+            }
+        val zoom = rawZoom.coerceIn(this.minimumZoomLevel, this.maximumZoomLevel)
+
+        // 7. Geographic center with longitude normalization
+        val centerLat = (swLat + neLat) / 2.0
+        var centerLon = (swLon + neLon) / 2.0
+        centerLon = ((centerLon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+        val centerCoordinate = CLLocationCoordinate2DMake(centerLat, centerLon)
+
+        // 8. Convert zoom to altitude (needs zoom, pitch, latitude, and viewport size)
+        val altitude =
+            MLNAltitudeForZoomLevel(
+                zoom,
+                pitch,
+                centerLat,
+                CGSizeMake(viewWidth, viewHeight),
+            )
+
+        // 9. Base camera for projection
+        val baseCamera =
+            MLNMapCamera.cameraLookingAtCenterCoordinate(
+                centerCoordinate,
+                altitude = altitude,
+                pitch = pitch,
+                heading = heading,
+            )
+
+        // 10. Temporarily apply to compute shifted center
+        val originalCamera = this.camera
+        this.setCamera(baseCamera, animated = false)
+
+        val offsetX = (padding.right - padding.left) / 2.0
+        val offsetY = (padding.bottom - padding.top) / 2.0
+        val midX = viewWidth / 2.0
+        val midY = viewHeight / 2.0
+        val desiredCenterPoint = CGPointMake(midX + offsetX, midY + offsetY)
+        val shiftedCenterCoordinate = this.convertPoint(desiredCenterPoint, toCoordinateFromView = this)
+
+        // 11. Restore original to avoid flicker
+        this.setCamera(originalCamera, animated = false)
+
+        // 12. Final camera with shifted center
+        return MLNMapCamera.cameraLookingAtCenterCoordinate(
+            shiftedCenterCoordinate,
+            altitude = altitude,
+            pitch = pitch,
+            heading = heading,
         )
     }
 
     override fun animateToFrameWithUserLocation(
         toFrame: Coordinates,
         animationDurationMillis: Int,
-        paddingPx: Int,
+        paddings: CameraPadding.DirectionalCameraPadding,
     ) {
         map.style ?: return
 
@@ -275,7 +387,7 @@ class IosMapLibreController(
                         toFrame,
                     ),
                 animationDurationMillis = animationDurationMillis,
-                paddingPx = paddingPx,
+                paddings = paddings,
             )
         }
     }
@@ -400,8 +512,5 @@ class IosMapLibreController(
         map.userTrackingMode = MLNUserTrackingModeFollow
     }
 }
-
-private const val TRIP_ORIGIN_STATION_ICON_SCALE = 0.4
-private const val TRIP_DESTINATION_ICON_SCALE = 0.6
 
 private const val TRIP_ICONS_OFFSET_SCALE_FACTOR = 3

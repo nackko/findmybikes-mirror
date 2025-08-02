@@ -16,12 +16,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection.Ltr
 import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.map.MapController
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl.DARK
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl.LIGHT
 import city.ludos.findmybikes.core.map.ui.MapView
+import city.ludos.findmybikes.feature.map.domain.entity.toDirectionalCameraPadding
 import city.ludos.findmybikes.feature.map.view.MapUiEvent
 import city.ludos.findmybikes.feature.map.view.MapViewModel
 import findmybikes.composeapp.generated.resources.Res
@@ -76,6 +79,8 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
         }
     }
 
+    val layoutDirection = LocalLayoutDirection.current
+
     LaunchedEffect(viewModel.uiEventChannel, mapController) {
         viewModel.uiEventChannel.collect { event ->
             when (event) {
@@ -83,14 +88,14 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
                     mapController?.animateToFrameWithUserLocation(
                         toFrame = event.toFrame,
                         animationDurationMillis = CAMERA_ANIMATION_DURATION_MILLIS,
-                        paddingPx = CAMERA_FRAME_PADDING_PX,
+                        paddings = event.cameraPadding.toDirectionalCameraPadding(isLeftToRight = layoutDirection == Ltr),
                     )
                 }
                 is MapUiEvent.FrameCoordinates -> {
                     mapController?.animateToFrame(
                         coordinateListToFrame = event.coordinateList,
                         animationDurationMillis = CAMERA_ANIMATION_DURATION_MILLIS,
-                        paddingPx = CAMERA_FRAME_PADDING_PX,
+                        paddings = event.cameraPadding.toDirectionalCameraPadding(isLeftToRight = layoutDirection == Ltr),
                     )
                 }
             }
@@ -118,5 +123,4 @@ internal fun MapUi(
     }
 }
 
-private const val CAMERA_FRAME_PADDING_PX = 200
 private const val CAMERA_ANIMATION_DURATION_MILLIS = 2000

@@ -16,7 +16,7 @@ import city.ludos.findmybikes.feature.originlist.view.toDisplayString
 
 @KoverExclude
 data class StationUiModel(
-    val walkDurationMinutes: String,
+    val walkDuration: String,
     val name: String,
     val id: String,
     val vehicleCount: Int,
@@ -24,7 +24,7 @@ data class StationUiModel(
 
 fun Station.toUiModel(userCoordinates: Coordinates): StationUiModel =
     StationUiModel(
-        walkDurationMinutes =
+        walkDuration =
             userCoordinates
                 .durationTo(
                     to = coordinates,

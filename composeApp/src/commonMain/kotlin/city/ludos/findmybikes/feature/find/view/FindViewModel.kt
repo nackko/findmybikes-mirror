@@ -30,6 +30,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUs
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.HideBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
+import city.ludos.findmybikes.feature.triprecap.ui.TripUiModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
 import kotlinx.coroutines.flow.Flow
@@ -49,7 +50,7 @@ internal class FindViewModel(
     private val getUserLocationFlowUseCase: GetUserOriginFlowUseCase,
     private val loadNearestMobilityNetworkStatusUseCase: LoadNearestMobilityNetworkStatusUseCase,
     private val setTabSelectionUseCase: SetTabSelectionUseCase,
-    getTabSelectionFlowUseCase: GetTabSelectionFlowUseCase,
+    private val getTabSelectionFlowUseCase: GetTabSelectionFlowUseCase,
     private val getTripDestinationStationUseCase: GetTripDestinationStationFlowUseCase,
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val autoSelectTripOriginStationUseCase: AutoSelectTripOriginStationUseCase,
@@ -63,29 +64,8 @@ internal class FindViewModel(
     val uiEventChannel: Flow<FindUiEvent> = _uiEventChannel.receiveAsFlow()
 
     init {
-        viewModelScope.launch {
-            loadNearestMobilityNetworkStatusUseCase()
-                .onFailure { exception ->
-                    _uiState.update { previousState ->
-                        previousState.copy(
-                            isErrorMessageVisible = true,
-                            errorMessage = exception.message,
-                        )
-                    }
-                }.onSuccess {
-                    autoSelectTripOriginStationUseCase()
-                }
-        }
-        getTabSelectionFlowUseCase()
-            .onEach { selection ->
-                if (getTripDestinationUseCase().value != null) {
-                    _uiState.update { previousUiState ->
-                        previousUiState.copy(
-                            isClearFloatingActionButtonVisible = selection == DESTINATION,
-                        )
-                    }
-                }
-            }.launchIn(viewModelScope)
+        loadMobilityNetworkAndSelectTripOriginStation()
+        observeTabSelection()
     }
 
     fun onLocationPermissionNotGranted() {
@@ -166,6 +146,7 @@ internal class FindViewModel(
             _uiState.update { previousUiState ->
                 previousUiState.copy(
                     isClearFloatingActionButtonVisible = true,
+                    isTripRecapVisible = true,
                 )
             }
         }
@@ -179,8 +160,38 @@ internal class FindViewModel(
             _uiState.update { previousUiState ->
                 previousUiState.copy(
                     isClearFloatingActionButtonVisible = false,
+                    isTripRecapVisible = false,
                 )
             }
+        }
+    }
+
+    private fun observeTabSelection() {
+        getTabSelectionFlowUseCase()
+            .onEach { selection ->
+                if (getTripDestinationUseCase().value != null) {
+                    _uiState.update { previousUiState ->
+                        previousUiState.copy(
+                            isClearFloatingActionButtonVisible = selection == DESTINATION,
+                        )
+                    }
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    private fun loadMobilityNetworkAndSelectTripOriginStation() {
+        viewModelScope.launch {
+            loadNearestMobilityNetworkStatusUseCase()
+                .onFailure { exception ->
+                    _uiState.update { previousState ->
+                        previousState.copy(
+                            isErrorMessageVisible = true,
+                            errorMessage = exception.message,
+                        )
+                    }
+                }.onSuccess {
+                    autoSelectTripOriginStationUseCase()
+                }
         }
     }
 
@@ -221,6 +232,8 @@ internal data class FindUiState(
     val isProgressIndicatorVisible: Boolean = false,
     val isErrorMessageVisible: Boolean = false,
     val isClearFloatingActionButtonVisible: Boolean = false,
+    val isTripRecapVisible: Boolean = false,
+    val tripRecap: TripUiModel? = null,
     val isNaughtyButtonVisible: Boolean = false,
     val errorMessage: String? = null,
 )

@@ -7,18 +7,26 @@
 
 package city.ludos.findmybikes.feature.find.ui.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.feature.map.view.ui.FindMapView
+import city.ludos.findmybikes.feature.triprecap.ui.TripRecapView
 
 @Composable
 internal fun FindContent(
     onPageSelected: (TabSelection) -> Unit,
+    isTripRecapVisible: Boolean,
     isClearFloatingActionButtonVisible: Boolean,
     onClearButtonClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -31,15 +39,18 @@ internal fun FindContent(
                 isVisible = isClearFloatingActionButtonVisible,
             )
         },
-    ) { paddingValues ->
+    ) { _ ->
         Column(
-            modifier = Modifier.padding(paddingValues),
+            modifier =
+                modifier
+                    .fillMaxSize(),
         ) {
             FindHorizontalPager(
                 onPageSelected = onPageSelected,
                 modifier =
                     Modifier
-                        .weight(1f),
+                        .weight(1f)
+                        .fillMaxWidth(),
             )
 
             FindMapView(
@@ -49,5 +60,26 @@ internal fun FindContent(
                         .fillMaxWidth(),
             )
         }
+
+        Box(
+            contentAlignment = Alignment.BottomStart,
+            modifier =
+                Modifier
+                    .fillMaxSize(),
+        ) {
+            AnimatedVisibility(
+                visible = isTripRecapVisible,
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                TripRecapView(
+                    modifier =
+                        Modifier
+                            .testTag(tag = TRIP_RECAP_VIEW_TEST_TAG),
+                )
+            }
+        }
     }
 }
+
+internal const val TRIP_RECAP_VIEW_TEST_TAG = "FindContent:TripRecapView"

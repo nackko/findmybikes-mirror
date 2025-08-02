@@ -293,17 +293,17 @@ internal class MapViewModel(
         val start = if (isTripActive) TRIP_RECAP_PADDING else MIN_START_PADDING
 
         val end =
-            if (isTripActive && isOriginTabSelected) {
-                MIN_END_PADDING
-            } else {
-                FAB_HORIZONTAL_PADDING
+            when {
+                isOriginTabSelected -> MIN_END_PADDING
+                isTripActive -> FAB_HORIZONTAL_PADDING
+                else -> MIN_END_PADDING
             }
 
         val bottom =
-            if (isTripActive && isOriginTabSelected) {
-                MIN_BOTTOM_PADDING
-            } else {
-                FAB_VERTICAL_PADDING
+            when {
+                isOriginTabSelected -> MIN_BOTTOM_PADDING
+                isTripActive -> FAB_VERTICAL_PADDING
+                else -> MIN_BOTTOM_PADDING
             }
 
         return CameraPadding(

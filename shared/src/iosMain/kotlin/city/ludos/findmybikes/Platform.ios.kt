@@ -35,5 +35,5 @@ actual object CameraPaddingConstants {
     actual val FAB_HORIZONTAL_PADDING: Int
         get() = 100
     actual val FAB_VERTICAL_PADDING: Int
-        get() = 30
+        get() = 100
 }

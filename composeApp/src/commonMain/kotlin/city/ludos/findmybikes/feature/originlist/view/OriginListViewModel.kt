@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.ranges.contains
@@ -100,12 +99,9 @@ internal class OriginListViewModel(
             refreshMobilityNetworkStatusUseCase(
                 mobilityNetworkId = getCurrentMobilityNetworkIdFlowUseCase().value,
             )
-            val result = getMobilityNetworkStatusFlowUseCase().value
             _uiState.update { prev ->
                 prev.copy(
                     isRefreshing = false,
-                    isErrorMessageVisible = result.isFailure,
-                    errorMessage = result.exceptionOrNull()?.message,
                 )
             }
         }
@@ -129,12 +125,6 @@ internal class OriginListViewModel(
                 .map { result ->
                     result.fold(
                         onSuccess = { coordinates ->
-                            _uiState.update {
-                                it.copy(
-                                    isErrorMessageVisible = false,
-                                    isNaughtyButtonVisible = false,
-                                )
-                            }
                             coordinates
                         },
                         onFailure = { _ ->
@@ -144,20 +134,7 @@ internal class OriginListViewModel(
                 }.filterNotNull()
 
         getMobilityNetworkStatusFlowUseCase()
-            .onStart {
-                _uiState.update { it.copy(isProgressIndicatorVisible = true) }
-            }.onEach { result ->
-                result.exceptionOrNull()?.let { error ->
-                    _uiState.update {
-                        it.copy(
-                            isProgressIndicatorVisible = false,
-                            isRefreshing = false,
-                            isErrorMessageVisible = true,
-                            errorMessage = error.message,
-                        )
-                    }
-                }
-            }.mapNotNull { it.getOrNull()?.stationList }
+            .mapNotNull { it.getOrNull()?.stationList }
             .combine(locationFlow) { stationList, userOrigin ->
                 stationList
                     .sortedBy { it.coordinates.distanceTo(userOrigin.coordinates).meters }
@@ -165,7 +142,6 @@ internal class OriginListViewModel(
             }.onEach { list ->
                 _uiState.update { prev ->
                     prev.copy(
-                        isProgressIndicatorVisible = false,
                         isRefreshing = false,
                         mobilityNetworkStationList = list,
                     )
@@ -176,11 +152,7 @@ internal class OriginListViewModel(
 
 @KoverExclude
 internal data class OriginListUiState(
-    val isProgressIndicatorVisible: Boolean = false,
     val isRefreshing: Boolean = false,
-    val isErrorMessageVisible: Boolean = false,
-    val isNaughtyButtonVisible: Boolean = false,
-    val errorMessage: String? = null,
     val selectedTripOriginId: String? = null,
     val selectedRowBackground: Color = Transparent,
     val mobilityNetworkStationList: List<StationUiModel> = emptyList(),

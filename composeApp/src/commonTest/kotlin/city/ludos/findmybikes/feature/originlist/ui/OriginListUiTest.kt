@@ -27,84 +27,12 @@ class OriginListUiTest {
     private var clickedStationId: StationId? = null
 
     @Test
-    fun `loading state shows only progress indicator`() =
-        runComposeUiTest {
-            setContent {
-                OriginListUi(
-                    isProgressIndicatorVisible = true,
-                    isErrorMessageVisible = false,
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
-                    errorMessage = null,
-                    stationList = emptyList(),
-                    selectedStationId = "",
-                    getRowStyling = rowStylingLambda,
-                    onPullToRefresh = {},
-                    onRowClick = {},
-                )
-            }
-
-            onNodeWithTag(PROGRESS_TAG).assertIsDisplayed()
-            onNodeWithTag(ERROR_TAG).assertDoesNotExist()
-            onNodeWithTag(STATION_LIST_TAG).assertDoesNotExist()
-        }
-
-    @Test
-    fun `error state shows only error message`() =
-        runComposeUiTest {
-            setContent {
-                OriginListUi(
-                    isProgressIndicatorVisible = false,
-                    isErrorMessageVisible = true,
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
-                    errorMessage = "Oops, something went wrong",
-                    stationList = emptyList(),
-                    selectedStationId = "",
-                    getRowStyling = rowStylingLambda,
-                    onPullToRefresh = {},
-                    onRowClick = {},
-                )
-            }
-
-            onNodeWithTag(ERROR_TAG).assertIsDisplayed()
-            onNodeWithTag(PROGRESS_TAG).assertDoesNotExist()
-            onNodeWithTag(STATION_LIST_TAG).assertDoesNotExist()
-        }
-
-    @Test
-    fun `error state shows generic message when error message is null`() =
-        runComposeUiTest {
-            setContent {
-                OriginListUi(
-                    isProgressIndicatorVisible = false,
-                    isErrorMessageVisible = true,
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
-                    errorMessage = null,
-                    stationList = emptyList(),
-                    selectedStationId = "",
-                    getRowStyling = rowStylingLambda,
-                    onPullToRefresh = {},
-                    onRowClick = {},
-                )
-            }
-
-            onNodeWithTag(ERROR_TAG).assertIsDisplayed()
-            onNodeWithTag(PROGRESS_TAG).assertDoesNotExist()
-            onNodeWithTag(STATION_LIST_TAG).assertDoesNotExist()
-        }
-
-    @Test
     fun `content state shows station list with empty list`() =
         runComposeUiTest {
             setContent {
                 OriginListUi(
-                    isProgressIndicatorVisible = false,
-                    isErrorMessageVisible = false,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
-                    errorMessage = null,
                     stationList = emptyList(),
                     selectedStationId = "",
                     getRowStyling = rowStylingLambda,
@@ -113,9 +41,7 @@ class OriginListUiTest {
                 )
             }
 
-            // onNodeWithTag(SCAFFOLD_TAG).assertIsDisplayed()
-            // onNodeWithTag(TOP_APP_BAR_TAG).assertIsDisplayed()
-            onNodeWithTag(STATION_LIST_TAG).assertIsDisplayed()
+            onNodeWithTag(ORIGIN_LIST_CONTENT_TAG).assertIsDisplayed()
             onNodeWithTag(PROGRESS_TAG).assertDoesNotExist()
             onNodeWithTag(ERROR_TAG).assertDoesNotExist()
         }
@@ -125,11 +51,8 @@ class OriginListUiTest {
         runComposeUiTest {
             setContent {
                 OriginListUi(
-                    isProgressIndicatorVisible = false,
-                    isErrorMessageVisible = false,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
-                    errorMessage = null,
                     stationList = dummyStationList(),
                     selectedStationId = "id1",
                     getRowStyling = rowStylingLambda,
@@ -138,7 +61,7 @@ class OriginListUiTest {
                 )
             }
 
-            onNodeWithTag(STATION_LIST_TAG).assertIsDisplayed()
+            onNodeWithTag(ORIGIN_LIST_CONTENT_TAG).assertIsDisplayed()
             onNodeWithTag(PROGRESS_TAG).assertDoesNotExist()
             onNodeWithTag(ERROR_TAG).assertDoesNotExist()
         }
@@ -148,11 +71,8 @@ class OriginListUiTest {
         runComposeUiTest {
             setContent {
                 OriginListUi(
-                    isProgressIndicatorVisible = false,
-                    isErrorMessageVisible = false,
                     isRefreshing = true,
                     isSystemInDarkTheme = false,
-                    errorMessage = null,
                     stationList = dummyStationList(),
                     selectedStationId = "id2",
                     getRowStyling = rowStylingLambda,
@@ -161,55 +81,9 @@ class OriginListUiTest {
                 )
             }
 
-            onNodeWithTag(STATION_LIST_TAG).assertIsDisplayed()
+            onNodeWithTag(ORIGIN_LIST_CONTENT_TAG).assertIsDisplayed()
             onNodeWithTag(PROGRESS_TAG).assertDoesNotExist()
             onNodeWithTag(ERROR_TAG).assertDoesNotExist()
-        }
-
-    @Test
-    fun `progress indicator takes precedence over error state`() =
-        runComposeUiTest {
-            setContent {
-                OriginListUi(
-                    isProgressIndicatorVisible = true,
-                    isErrorMessageVisible = true,
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
-                    errorMessage = "Error message",
-                    stationList = dummyStationList(),
-                    selectedStationId = "id1",
-                    getRowStyling = rowStylingLambda,
-                    onPullToRefresh = {},
-                    onRowClick = {},
-                )
-            }
-
-            onNodeWithTag(PROGRESS_TAG).assertIsDisplayed()
-            onNodeWithTag(ERROR_TAG).assertDoesNotExist()
-            onNodeWithTag(STATION_LIST_TAG).assertDoesNotExist()
-        }
-
-    @Test
-    fun `error state takes precedence over content state`() =
-        runComposeUiTest {
-            setContent {
-                OriginListUi(
-                    isProgressIndicatorVisible = false,
-                    isErrorMessageVisible = true,
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
-                    errorMessage = "Error message",
-                    stationList = dummyStationList(),
-                    selectedStationId = "id1",
-                    getRowStyling = rowStylingLambda,
-                    onPullToRefresh = {},
-                    onRowClick = {},
-                )
-            }
-
-            onNodeWithTag(ERROR_TAG).assertIsDisplayed()
-            onNodeWithTag(PROGRESS_TAG).assertDoesNotExist()
-            onNodeWithTag(STATION_LIST_TAG).assertDoesNotExist()
         }
 
     @Test
@@ -219,11 +93,8 @@ class OriginListUiTest {
 
             setContent {
                 OriginListUi(
-                    isProgressIndicatorVisible = false,
-                    isErrorMessageVisible = false,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
-                    errorMessage = null,
                     stationList = dummyStationList(),
                     selectedStationId = "id1",
                     getRowStyling = rowStylingLambda,
@@ -234,7 +105,7 @@ class OriginListUiTest {
 
             waitForIdle()
 
-            onNodeWithTag(STATION_LIST_TAG)
+            onNodeWithTag(ORIGIN_LIST_CONTENT_TAG)
                 .assertIsDisplayed()
                 .performTouchInput {
                     swipeDown(
@@ -254,11 +125,8 @@ class OriginListUiTest {
 
             setContent {
                 OriginListUi(
-                    isProgressIndicatorVisible = false,
-                    isErrorMessageVisible = false,
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
-                    errorMessage = null,
                     stationList = dummyStationList(),
                     selectedStationId = "",
                     getRowStyling = rowStylingLambda,

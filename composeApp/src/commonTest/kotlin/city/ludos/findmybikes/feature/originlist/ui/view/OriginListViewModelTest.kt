@@ -120,10 +120,7 @@ class OriginListViewModelTest {
             assertEquals(
                 expected =
                     OriginListUiState(
-                        isProgressIndicatorVisible = false,
                         isRefreshing = false,
-                        isErrorMessageVisible = false,
-                        errorMessage = null,
                         selectedTripOriginId = null,
                         mobilityNetworkStationList = expectedStationList,
                     ),
@@ -169,8 +166,6 @@ class OriginListViewModelTest {
             advanceUntilIdle()
 
             assertFalse(vm.uiState.value.isRefreshing)
-            assertTrue(vm.uiState.value.isErrorMessageVisible)
-            assertEquals("Refresh failed", vm.uiState.value.errorMessage)
 
             Dispatchers.resetMain()
         }
@@ -348,10 +343,7 @@ class OriginListViewModelTest {
             assertEquals(
                 expected =
                     OriginListUiState(
-                        isProgressIndicatorVisible = false,
                         isRefreshing = false,
-                        isErrorMessageVisible = false,
-                        errorMessage = null,
                         selectedTripOriginId = null,
                         mobilityNetworkStationList = emptyList(),
                     ),

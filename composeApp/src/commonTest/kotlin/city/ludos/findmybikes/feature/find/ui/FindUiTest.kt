@@ -50,8 +50,8 @@ import city.ludos.findmybikes.feature.originlist.data.DefaultRowStylingStrategy
 import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStylingStrategy
 import city.ludos.findmybikes.feature.originlist.ui.ERROR_TAG
+import city.ludos.findmybikes.feature.originlist.ui.ORIGIN_LIST_CONTENT_TAG
 import city.ludos.findmybikes.feature.originlist.ui.PROGRESS_TAG
-import city.ludos.findmybikes.feature.originlist.ui.STATION_LIST_TAG
 import city.ludos.findmybikes.feature.originrecap.data.DefaultTripOriginRecapStylingStrategy
 import city.ludos.findmybikes.feature.originrecap.domain.usecase.GetTripOriginRecapStylingUseCase
 import city.ludos.findmybikes.feature.originrecap.domain.usecase.TripOriginRecapStylingStrategy
@@ -467,7 +467,7 @@ class FindUiTest : KoinTest {
             onNodeWithTag(TOP_APP_BAR_TAG).assertIsDisplayed()
             onNodeWithTag(ERROR_TAG).assertIsDisplayed()
             onNodeWithTag(PROGRESS_TAG).assertDoesNotExist()
-            onNodeWithTag(STATION_LIST_TAG).assertDoesNotExist()
+            onNodeWithTag(ORIGIN_LIST_CONTENT_TAG).assertDoesNotExist()
         }
 
     @Test
@@ -506,7 +506,7 @@ class FindUiTest : KoinTest {
             onNodeWithTag(TOP_APP_BAR_TAG).assertIsDisplayed()
             onNodeWithTag(PROGRESS_TAG).assertIsDisplayed()
             onNodeWithTag(ERROR_TAG).assertDoesNotExist()
-            onNodeWithTag(STATION_LIST_TAG).assertDoesNotExist()
+            onNodeWithTag(ORIGIN_LIST_CONTENT_TAG).assertDoesNotExist()
         }
 
     @Test

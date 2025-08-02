@@ -54,7 +54,7 @@ class StationListTest {
     fun `displays header with walk icon and bikes text`() =
         runComposeUiTest {
             setContent {
-                StationList(
+                OriginListContent(
                     stationList = emptyList(),
                     selectedStationId = "",
                     isRefreshing = false,
@@ -75,7 +75,7 @@ class StationListTest {
     fun `displays pull to refresh container`() =
         runComposeUiTest {
             setContent {
-                StationList(
+                OriginListContent(
                     stationList = emptyList(),
                     selectedStationId = "",
                     isRefreshing = false,
@@ -94,7 +94,7 @@ class StationListTest {
     fun `displays empty list with only header`() =
         runComposeUiTest {
             setContent {
-                StationList(
+                OriginListContent(
                     stationList = emptyList(),
                     selectedStationId = "",
                     isRefreshing = false,
@@ -119,7 +119,7 @@ class StationListTest {
             val stations = dummyStationList()
 
             setContent {
-                StationList(
+                OriginListContent(
                     stationList = stations,
                     selectedStationId = "id2",
                     isRefreshing = false,
@@ -153,7 +153,7 @@ class StationListTest {
             val stations = dummyStationList()
 
             setContent {
-                StationList(
+                OriginListContent(
                     stationList = stations,
                     selectedStationId = "id2",
                     isRefreshing = false,
@@ -188,7 +188,7 @@ class StationListTest {
             val stations = dummyStationList()
 
             setContent {
-                StationList(
+                OriginListContent(
                     stationList = stations,
                     selectedStationId = "",
                     isRefreshing = false,
@@ -240,7 +240,7 @@ class StationListTest {
             }
 
             setContent {
-                StationList(
+                OriginListContent(
                     stationList = stations,
                     selectedStationId = "id2", // Station Two is selected
                     isRefreshing = false,
@@ -303,7 +303,7 @@ class StationListTest {
             ) -> RowStyling = { _, _, _, _, _, _ -> customStyling }
 
             setContent {
-                StationList(
+                OriginListContent(
                     stationList = stations,
                     selectedStationId = "",
                     isRefreshing = false,
@@ -325,7 +325,7 @@ class StationListTest {
     fun `shows refreshing state correctly`() =
         runComposeUiTest {
             setContent {
-                StationList(
+                OriginListContent(
                     stationList = dummyStationList(),
                     selectedStationId = "",
                     isRefreshing = true,

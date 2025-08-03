@@ -18,10 +18,9 @@ import city.ludos.findmybikes.CameraPaddingConstants.TOP
 import city.ludos.findmybikes.CameraPaddingConstants.TRIP_RECAP_PADDING
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
-import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
-import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadString
 import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
@@ -103,43 +102,16 @@ internal class MapViewModel(
     private fun observeTripOriginStation() {
         getTripOriginStationFlowUseCase()
             .filterNotNull()
-            .onEach { originStation ->
-                if (getTabSelectionFlowUseCase().value == ORIGIN) {
-                    _uiEventChannel.send(
-                        FrameUserAndCoordinates(
-                            toFrame = originStation.coordinates,
-                            cameraPadding = getCameraPadding(),
-                        ),
-                    )
-                }
+            .onEach { _ ->
+                sendCameraFramingEvent()
             }.launchIn(viewModelScope)
     }
 
     private fun observeTripDestination() {
         getTripDestinationFlowUseCase()
             .filterNotNull()
-            .onEach { destination ->
-                if (getTabSelectionFlowUseCase().value == DESTINATION) {
-                    getTripDestinationStationFlowUseCase().value?.let { destinationStation ->
-                        _uiEventChannel.send(
-                            FrameCoordinates(
-                                coordinateList =
-                                    listOf(
-                                        destinationStation.coordinates,
-                                        destination.coordinates,
-                                    ),
-                                cameraPadding = getCameraPadding(),
-                            ),
-                        )
-                    } ?: run {
-                        _uiEventChannel.send(
-                            FrameUserAndCoordinates(
-                                toFrame = destination.coordinates,
-                                cameraPadding = getCameraPadding(),
-                            ),
-                        )
-                    }
-                }
+            .onEach { _ ->
+                sendCameraFramingEvent()
             }.launchIn(viewModelScope)
     }
 
@@ -147,7 +119,10 @@ internal class MapViewModel(
         getTripFlowUseCase()
             .onEach { trip ->
                 when (trip.firstLeg) {
-                    is TripLeg.Defined -> updateTripStepMarkerList(trip)
+                    is TripLeg.Defined -> {
+                        updateTripStepMarkerList(trip)
+                        sendCameraFramingEvent()
+                    }
                     TripLeg.Undefined -> { /* no op */ }
                 }
             }.launchIn(viewModelScope)
@@ -175,7 +150,7 @@ internal class MapViewModel(
                     iconSize = TRIP_DESTINATION_ICON_SIZE,
                     iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
                     iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
-                    text = firstLeg.arrival.address,
+                    text = firstLeg.arrival.address.toHouseNumberAndRoadString(),
                 )
             is TripStep.OriginStation ->
                 TripStepMarkerInfo(
@@ -208,7 +183,7 @@ internal class MapViewModel(
             is TripLeg.Defined -> {
                 val destination = thirdLeg.arrival as TripStep.Destination
                 val name = destination.name
-                val destinationAddress = destination.address
+                val destinationAddress = destination.address.toHouseNumberAndRoadString()
                 TripStepMarkerInfo(
                     coordinates = destination.coordinates,
                     iconResourcePath = TRIP_DESTINATION_ICON_PATH,
@@ -224,7 +199,7 @@ internal class MapViewModel(
     private fun observeTabSelection() {
         getTabSelectionFlowUseCase()
             .onEach { tabSelection ->
-                sendCameraFramingEvent(tabSelection)
+                sendCameraFramingEvent()
 
                 getMobilityNetworkStatusFlowUseCase().value.getOrNull()?.stationList?.let { stationList ->
                     _uiState.update { prev ->
@@ -251,14 +226,16 @@ internal class MapViewModel(
             }.launchIn(viewModelScope)
     }
 
-    private suspend fun sendCameraFramingEvent(tabSelection: TabSelection) {
-        if (tabSelection == ORIGIN) {
-            val tripLeg = getTripFlowUseCase().value.firstLeg
-            when (tripLeg) {
+    private suspend fun sendCameraFramingEvent() {
+        val trip = getTripFlowUseCase().value
+
+        if (getTabSelectionFlowUseCase().value == ORIGIN) {
+            val firstLeg = trip.firstLeg
+            when (firstLeg) {
                 is TripLeg.Defined -> {
                     _uiEventChannel.send(
                         FrameUserAndCoordinates(
-                            toFrame = tripLeg.arrival.coordinates,
+                            toFrame = firstLeg.arrival.coordinates,
                             cameraPadding = getCameraPadding(),
                         ),
                     )
@@ -280,7 +257,16 @@ internal class MapViewModel(
                         ),
                     )
                 }
-                TripLeg.Undefined -> { /* no op */ }
+                TripLeg.Undefined -> {
+                    (trip.firstLeg as? TripLeg.Defined)?.let { firstLeg ->
+                        _uiEventChannel.send(
+                            FrameUserAndCoordinates(
+                                toFrame = firstLeg.arrival.coordinates,
+                                cameraPadding = getCameraPadding(),
+                            ),
+                        )
+                    }
+                }
             }
         }
     }

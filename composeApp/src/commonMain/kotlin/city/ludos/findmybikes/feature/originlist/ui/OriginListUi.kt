@@ -20,7 +20,7 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.design.theme.Alpha
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
-import city.ludos.findmybikes.feature.originlist.domain.usecase.AvailabilityCount
+import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
 import city.ludos.findmybikes.feature.originlist.domain.usecase.InverseOnSurface
 import city.ludos.findmybikes.feature.originlist.domain.usecase.IsDarkMode
 import city.ludos.findmybikes.feature.originlist.domain.usecase.IsSelected
@@ -77,7 +77,7 @@ internal fun OriginListUi(
     stationList: List<StationUiModel>,
     selectedStationId: String,
     getRowStyling: (
-        AvailabilityCount, // FMB-109 change that for a plain AvailabilityLevel
+        AvailabilityLevel,
         IsSelected,
         IsDarkMode,
         Surface,

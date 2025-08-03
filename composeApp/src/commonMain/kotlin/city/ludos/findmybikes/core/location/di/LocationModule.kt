@@ -12,6 +12,7 @@ import city.ludos.findmybikes.core.domain.location.repository.LocationRepository
 import city.ludos.findmybikes.core.location.data.UserLocationUpdateStarter
 import city.ludos.findmybikes.core.location.data.repository.LocationRepository
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
@@ -70,12 +71,19 @@ fun locationModule() =
         single { SetTripDestinationUseCase(repository = get()) }
 
         single {
-            SetOptimalTripUseCase(
-                getSearchResultFlowUseCase = get(),
+            Get20BestTripListUseCaseFlow(
+                getUserOriginFlowUseCase = get(),
                 getMobilityNetworkStatusFlowUseCase = get(),
+                getTripDestinationUseCase = get(),
+                scope = get(),
+            )
+        }
+
+        single {
+            SetOptimalTripUseCase(
                 setTripOriginStationUseCase = get(),
                 setTripDestinationStationUseCase = get(),
-                setTripDestinationUseCase = get(),
+                get20BestTripListUseCaseFlow = get(),
             )
         }
 

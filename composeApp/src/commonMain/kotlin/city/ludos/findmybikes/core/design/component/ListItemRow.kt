@@ -19,7 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.design.layout.Size.Large
-import city.ludos.findmybikes.feature.originlist.domain.usecase.AvailabilityCount
+import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
+import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
 import city.ludos.findmybikes.feature.originlist.domain.usecase.InverseOnSurface
 import city.ludos.findmybikes.feature.originlist.domain.usecase.IsDarkMode
 import city.ludos.findmybikes.feature.originlist.domain.usecase.IsSelected
@@ -27,10 +28,7 @@ import city.ludos.findmybikes.feature.originlist.domain.usecase.OnSurface
 import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStyling
 import city.ludos.findmybikes.feature.originlist.domain.usecase.Surface
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
-import city.ludos.findmybikes.feature.originlist.ui.component.DURATION_COLUMN_WIDTH_PERCENTAGE
-import city.ludos.findmybikes.feature.originlist.ui.component.NAME_COLUMN_WIDTH_PERCENTAGE
 import city.ludos.findmybikes.feature.originlist.ui.component.StationId
-import city.ludos.findmybikes.feature.originlist.ui.component.VEHICLE_COUNT_COLUMN_WIDTH_PERCENTAGE
 
 @Composable
 fun ListItemRow(
@@ -38,7 +36,7 @@ fun ListItemRow(
     onClick: (StationId) -> Unit,
     selectedStationId: StationId,
     getRowStyling: (
-        AvailabilityCount,
+        AvailabilityLevel,
         IsSelected,
         IsDarkMode,
         Surface,
@@ -57,7 +55,7 @@ fun ListItemRow(
         availabilityAlpha,
     ) =
         getRowStyling(
-            station.vehicleCount,
+            station.vehicleCount.toAvailabilityLevel(),
             station.id == selectedStationId,
             isSystemInDarkTheme(),
             MaterialTheme.colorScheme.surface,
@@ -117,6 +115,9 @@ fun ListItemRow(
     }
 }
 
+internal const val DURATION_COLUMN_WIDTH_PERCENTAGE = 0.2f
+internal const val NAME_COLUMN_WIDTH_PERCENTAGE = 0.6f
+internal const val VEHICLE_COUNT_COLUMN_WIDTH_PERCENTAGE = 0.2f
 internal const val LIST_ITEM_DURATION_TAG_PREFIX = "ListItemRow:Duration:"
 internal const val LIST_ITEM_NAME_TAG_PREFIX = "ListItemRow:Name:"
 internal const val LIST_ITEM_AVAILABILITY_TAG_PREFIX = "ListItemRow:Availability:"

@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 
 class GetTripFlowUseCase(
@@ -26,9 +27,12 @@ class GetTripFlowUseCase(
     private val getTripDestinationFlowUseCase: GetTripDestinationFlowUseCase,
     scope: CoroutineScope,
 ) {
+    operator fun invoke(): StateFlow<Trip> = tripFlow
+
     private val tripFlow by lazy {
         combine(
-            getUserOriginFlowUseCase(),
+            getUserOriginFlowUseCase()
+                .filterNotNull(),
             getTripOriginStationFlowUseCase(),
             getTripDestinationStationFlowUseCase(),
             getTripDestinationFlowUseCase(),
@@ -111,8 +115,6 @@ class GetTripFlowUseCase(
             initialValue = Trip(),
         )
     }
-
-    operator fun invoke(): StateFlow<Trip> = tripFlow
 }
 
 private const val FLOW_TIMEOUT_COLLECTION_MILLIS = 5000L

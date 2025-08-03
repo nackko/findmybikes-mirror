@@ -71,10 +71,11 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 setTabSelectionUseCase = getKoin().get(),
                 autoSelectTripOriginStationUseCase = getKoin().get(),
                 setOptimalTripUseCase = getKoin().get(),
-                getTripDestinationStationUseCase = getKoin().get(),
                 clearTripUseCase = getKoin().get(),
                 getTabSelectionFlowUseCase = getKoin().get(),
                 getTripDestinationUseCase = getKoin().get(),
+                setTripDestinationUseCase = getKoin().get(),
+                getSearchResultFlowUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()

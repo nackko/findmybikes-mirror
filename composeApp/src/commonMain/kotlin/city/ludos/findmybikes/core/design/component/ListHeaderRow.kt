@@ -14,9 +14,6 @@ import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
-import city.ludos.findmybikes.feature.originlist.ui.component.DURATION_COLUMN_WIDTH_PERCENTAGE
-import city.ludos.findmybikes.feature.originlist.ui.component.NAME_COLUMN_WIDTH_PERCENTAGE
-import city.ludos.findmybikes.feature.originlist.ui.component.VEHICLE_COUNT_COLUMN_WIDTH_PERCENTAGE
 
 @Composable
 fun ListHeaderRow(

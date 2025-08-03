@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.core.location.domain.entity
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 
 @KoverExclude
@@ -39,6 +40,6 @@ sealed class TripStep(
     data class Destination(
         override val coordinates: Coordinates,
         val name: String?,
-        val address: String,
+        val address: Address,
     ) : TripStep(coordinates)
 }

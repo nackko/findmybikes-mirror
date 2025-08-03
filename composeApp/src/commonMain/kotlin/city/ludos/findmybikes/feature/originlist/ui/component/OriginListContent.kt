@@ -24,7 +24,7 @@ import city.ludos.findmybikes.core.design.layout.Padding
 import city.ludos.findmybikes.core.design.theme.Alpha
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
-import city.ludos.findmybikes.feature.originlist.domain.usecase.AvailabilityCount
+import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
 import city.ludos.findmybikes.feature.originlist.domain.usecase.InverseOnSurface
 import city.ludos.findmybikes.feature.originlist.domain.usecase.IsDarkMode
 import city.ludos.findmybikes.feature.originlist.domain.usecase.IsSelected
@@ -49,7 +49,7 @@ internal fun OriginListContent(
     isRefreshing: Boolean,
     isSystemInDarkTheme: Boolean,
     getRowStyling: (
-        AvailabilityCount,
+        AvailabilityLevel,
         IsSelected,
         IsDarkMode,
         Surface,

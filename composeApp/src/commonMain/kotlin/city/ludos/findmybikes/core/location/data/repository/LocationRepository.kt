@@ -19,11 +19,10 @@ import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.stateIn
 
 class LocationRepository(
     userLocationDataSource: UserLocationDataSource,
@@ -111,11 +110,11 @@ class LocationRepository(
         userLocationDataSource
             .getLocationFlow()
             .map(transform = userLocationResultMapper)
-            .shareIn(
+            .stateIn(
                 scope = scope,
                 started = Eagerly,
-                replay = 1,
+                initialValue = null,
             )
 
-    override val originUserFlow: SharedFlow<Result<TripStep.OriginUser>> = _originUserFlow
+    override val originUserFlow: StateFlow<Result<TripStep.OriginUser>?> = _originUserFlow
 }

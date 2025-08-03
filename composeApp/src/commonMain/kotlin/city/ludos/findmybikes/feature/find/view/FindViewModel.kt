@@ -20,10 +20,12 @@ import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
@@ -41,7 +43,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -51,10 +52,11 @@ internal class FindViewModel(
     private val loadNearestMobilityNetworkStatusUseCase: LoadNearestMobilityNetworkStatusUseCase,
     private val setTabSelectionUseCase: SetTabSelectionUseCase,
     private val getTabSelectionFlowUseCase: GetTabSelectionFlowUseCase,
-    private val getTripDestinationStationUseCase: GetTripDestinationStationFlowUseCase,
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val autoSelectTripOriginStationUseCase: AutoSelectTripOriginStationUseCase,
     private val setOptimalTripUseCase: SetOptimalTripUseCase,
+    private val setTripDestinationUseCase: SetTripDestinationUseCase,
+    private val getSearchResultFlowUseCase: GetSearchResultFlowUseCase,
     private val clearTripUseCase: ClearTripUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = FindUiState())
@@ -93,6 +95,7 @@ internal class FindViewModel(
             startUserLocationUpdateUseCase(intervalMillis = LOCATION_REQUEST_INTERVAL_MILLIS)
 
             getUserLocationFlowUseCase()
+                .filterNotNull()
                 .collect { result ->
                     result.fold(
                         onSuccess = { _ ->
@@ -126,7 +129,7 @@ internal class FindViewModel(
             if (newPage == ORIGIN) {
                 _uiEventChannel.send(HideBottomSheet)
             } else {
-                if (getTripDestinationStationUseCase().value == null) {
+                if (getTripDestinationUseCase().value == null) {
                     _uiEventChannel.send(ExpandBottomSheet)
                 }
             }
@@ -135,13 +138,21 @@ internal class FindViewModel(
 
     internal fun onSearchResultClick(searchResultId: String) {
         viewModelScope.launch {
-            getUserLocationFlowUseCase()
-                .filterNotNull()
-                .take(1)
-                .collect { result ->
-                    result.getOrNull()?.let { userOrigin ->
-                        setOptimalTripUseCase(searchResultId = searchResultId, originUser = userOrigin)
-                    }
+            getSearchResultFlowUseCase()
+                .value
+                .getOrNull()
+                ?.find { searchResult ->
+                    searchResult.id == searchResultId
+                }?.let { searchResult ->
+                    setTripDestinationUseCase(
+                        destination =
+                            TripStep.Destination(
+                                coordinates = searchResult.coordinates,
+                                name = searchResult.name,
+                                address = searchResult.address,
+                            ),
+                    )
+                    setOptimalTripUseCase()
                 }
             _uiState.update { previousUiState ->
                 previousUiState.copy(

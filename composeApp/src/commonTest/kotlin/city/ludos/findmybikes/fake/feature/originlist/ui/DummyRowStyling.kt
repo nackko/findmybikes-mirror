@@ -10,7 +10,7 @@ package city.ludos.findmybikes.fake.feature.originlist.ui
 import city.ludos.findmybikes.core.design.theme.Alpha.OPAQUE
 import city.ludos.findmybikes.core.design.theme.Colors.primaryLight
 import city.ludos.findmybikes.core.design.theme.Colors.selectedRowBackgroundRed
-import city.ludos.findmybikes.feature.originlist.domain.usecase.AvailabilityCount
+import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
 import city.ludos.findmybikes.feature.originlist.domain.usecase.InverseOnSurface
 import city.ludos.findmybikes.feature.originlist.domain.usecase.IsDarkMode
 import city.ludos.findmybikes.feature.originlist.domain.usecase.IsSelected
@@ -28,7 +28,7 @@ val dummyRowStyling =
     )
 
 val rowStylingLambda: (
-    AvailabilityCount,
+    AvailabilityLevel,
     IsSelected,
     IsDarkMode,
     Surface,

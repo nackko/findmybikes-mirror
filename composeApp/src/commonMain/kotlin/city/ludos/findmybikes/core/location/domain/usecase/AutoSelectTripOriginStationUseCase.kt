@@ -16,6 +16,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkSta
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.CRITICAL
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.takeWhile
 
 class AutoSelectTripOriginStationUseCase(
@@ -28,7 +29,8 @@ class AutoSelectTripOriginStationUseCase(
         combine(
             getMobilityNetworkStatusFlowUseCase(),
             getTripOriginStationFlowUseCase(),
-            getUserLocationFlowUseCase(),
+            getUserLocationFlowUseCase()
+                .filterNotNull(),
         ) { networkStatus, tripOrigin, userLocationResult ->
             AutoSelectionData(
                 networkStatus = networkStatus,

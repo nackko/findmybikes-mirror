@@ -8,14 +8,13 @@
 package city.ludos.findmybikes.feature.originlist.domain.usecase
 
 import androidx.compose.ui.graphics.Color
-import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
+import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
 
 internal typealias IsSelected = Boolean
 internal typealias IsDarkMode = Boolean
 internal typealias Surface = Color
 internal typealias OnSurface = Color
 internal typealias InverseOnSurface = Color
-internal typealias AvailabilityCount = Int
 
 data class RowStyling(
     val backgroundColor: Color,
@@ -29,7 +28,7 @@ class GetRowStylingUseCase(
     private val stylingStrategy: RowStylingStrategy,
 ) {
     operator fun invoke(
-        availabilityCount: Int,
+        availabilityLevel: AvailabilityLevel,
         isSelected: Boolean,
         isDarkMode: Boolean,
         surface: Color,
@@ -37,7 +36,7 @@ class GetRowStylingUseCase(
         inverseOnSurface: Color,
     ): RowStyling =
         stylingStrategy.getRowStyling(
-            availabilityLevel = availabilityCount.toAvailabilityLevel(),
+            availabilityLevel = availabilityLevel,
             isSelected = isSelected,
             isDarkMode = isDarkMode,
             surface = surface,

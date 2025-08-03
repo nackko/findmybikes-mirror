@@ -29,4 +29,5 @@ data class Trip(
     val firstLeg: TripLeg = Undefined,
     val secondLeg: TripLeg = Undefined,
     val thirdLeg: TripLeg = Undefined,
+    val totalDuration: Duration = Duration.ZERO,
 )

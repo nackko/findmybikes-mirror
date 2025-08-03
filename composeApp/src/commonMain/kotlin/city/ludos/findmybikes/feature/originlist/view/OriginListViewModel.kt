@@ -20,6 +20,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
 import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
 import city.ludos.findmybikes.feature.originlist.ui.toUiModel
@@ -56,14 +57,14 @@ internal class OriginListViewModel(
     }
 
     internal fun getRowStyling(
-        availabilityCount: Int,
+        availabilityLevel: AvailabilityLevel,
         isSelected: Boolean,
         isDarkMode: Boolean,
         surface: Color,
         onSurface: Color,
         inverseOnSurface: Color,
     ) = getRowStylingUseCase(
-        availabilityCount = availabilityCount,
+        availabilityLevel = availabilityLevel,
         isSelected = isSelected,
         isDarkMode = isDarkMode,
         onSurface = onSurface,
@@ -122,6 +123,7 @@ internal class OriginListViewModel(
     private fun combineStationListWithUserCoordinates() {
         val locationFlow =
             getUserOriginFlowUseCase()
+                .filterNotNull()
                 .map { result ->
                     result.fold(
                         onSuccess = { coordinates ->

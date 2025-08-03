@@ -29,9 +29,9 @@ class ThrottledSearchUseCase(
 ) : ThrottledSearchUseCaseInterface {
     override operator fun invoke(queryFlow: Flow<String>): Flow<String> =
         queryFlow
-            .sample(periodMillis = intervalMs)
-            .distinctUntilChanged()
             .filter { it.isNotBlank() }
+            .distinctUntilChanged()
+            .sample(periodMillis = intervalMs)
             .flowOn(scheduler)
 }
 

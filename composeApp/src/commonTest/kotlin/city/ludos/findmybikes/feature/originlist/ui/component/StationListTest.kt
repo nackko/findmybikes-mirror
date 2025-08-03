@@ -25,7 +25,7 @@ import city.ludos.findmybikes.core.design.component.LIST_PULL_TO_REFRESH_TAG
 import city.ludos.findmybikes.fake.feature.originlist.ui.dummyRowStyling
 import city.ludos.findmybikes.fake.feature.originlist.ui.dummyStationList
 import city.ludos.findmybikes.fake.feature.originlist.ui.rowStylingLambda
-import city.ludos.findmybikes.feature.originlist.domain.usecase.AvailabilityCount
+import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
 import city.ludos.findmybikes.feature.originlist.domain.usecase.InverseOnSurface
 import city.ludos.findmybikes.feature.originlist.domain.usecase.IsDarkMode
 import city.ludos.findmybikes.feature.originlist.domain.usecase.IsSelected
@@ -225,7 +225,7 @@ class StationListTest {
             val stylingCalls = mutableListOf<StylingCall>()
 
             val trackingGetRowStyling: (
-                AvailabilityCount,
+                AvailabilityLevel,
                 IsSelected,
                 IsDarkMode,
                 Surface,
@@ -234,7 +234,7 @@ class StationListTest {
             ) -> RowStyling = { availabilityCount, isSelected, isDarkMode, surface, onSurface, inverseOnSurface ->
                 stylingCalls.add(
                     StylingCall(
-                        availabilityCount = availabilityCount,
+                        availabilityLevel = availabilityCount,
                         isSelected = isSelected,
                         isDarkMode = isDarkMode,
                         surface = surface,
@@ -262,17 +262,17 @@ class StationListTest {
 
             // Verify first station (not selected)
             val firstCall = stylingCalls[0]
-            assertEquals(4, firstCall.availabilityCount) // Station One vehicle count
+            assertEquals(AvailabilityLevel.LOW, firstCall.availabilityLevel) // Station One vehicle count
             assertFalse(firstCall.isSelected) // st-1 is not selected
 
             // Verify second station (selected)
             val secondCall = stylingCalls[1]
-            assertEquals(3, secondCall.availabilityCount) // Station Two vehicle count
+            assertEquals(AvailabilityLevel.LOW, secondCall.availabilityLevel) // Station Two vehicle count
             assertTrue(secondCall.isSelected) // st-2 is selected
 
             // Verify third station (not selected)
             val thirdCall = stylingCalls[2]
-            assertEquals(0, thirdCall.availabilityCount) // Station Three vehicle count
+            assertEquals(AvailabilityLevel.CRITICAL, thirdCall.availabilityLevel) // Station Three vehicle count
             assertFalse(thirdCall.isSelected) // st-3 is not selected
         }
 
@@ -300,7 +300,7 @@ class StationListTest {
                 )
 
             val customGetRowStyling: (
-                AvailabilityCount,
+                AvailabilityLevel,
                 IsSelected,
                 IsDarkMode,
                 Surface,
@@ -351,7 +351,7 @@ class StationListTest {
         }
 
     private data class StylingCall(
-        val availabilityCount: Int,
+        val availabilityLevel: AvailabilityLevel,
         val isSelected: Boolean,
         val isDarkMode: Boolean,
         val surface: Color,

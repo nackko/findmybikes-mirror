@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.feature.originlist.domain.usecase
 
 import androidx.compose.ui.graphics.Color
+import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
 import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -62,11 +63,15 @@ class GetRowStylingUseCaseTest {
         val strategy = CapturingStrategy()
         val useCase = GetRowStylingUseCase(strategy)
 
-        // test both bounds 0 and 1
         for (count in listOf(0, 1)) {
+            val expectedLevel = AvailabilityLevel.CRITICAL
+            val availabilityLevel = count.toAvailabilityLevel()
+            // sanity: ensure mapping behaves as expected
+            assertEquals(expectedLevel, availabilityLevel)
+
             val result =
                 useCase(
-                    availabilityCount = count,
+                    availabilityLevel = availabilityLevel,
                     isSelected = true,
                     isDarkMode = false,
                     surface = surface,
@@ -79,7 +84,7 @@ class GetRowStylingUseCaseTest {
             assertEquals(onSurface, result.textColor)
 
             // verify we passed the right AvailabilityLevel and flags
-            assertEquals(AvailabilityLevel.CRITICAL, strategy.captured.availabilityLevel)
+            assertEquals(expectedLevel, strategy.captured.availabilityLevel)
             assertEquals(true, strategy.captured.isSelected)
             assertEquals(false, strategy.captured.isDarkMode)
             assertEquals(surface, strategy.captured.surface)
@@ -94,9 +99,13 @@ class GetRowStylingUseCaseTest {
         val useCase = GetRowStylingUseCase(strategy)
 
         for (count in 2..4) {
+            val expectedLevel = AvailabilityLevel.LOW
+            val availabilityLevel = count.toAvailabilityLevel()
+            assertEquals(expectedLevel, availabilityLevel)
+
             val result =
                 useCase(
-                    availabilityCount = count,
+                    availabilityLevel = availabilityLevel,
                     isSelected = false,
                     isDarkMode = true,
                     surface = surface,
@@ -107,7 +116,7 @@ class GetRowStylingUseCaseTest {
             assertEquals(surface, result.backgroundColor)
             assertEquals(onSurface, result.textColor)
 
-            assertEquals(AvailabilityLevel.LOW, strategy.captured.availabilityLevel)
+            assertEquals(expectedLevel, strategy.captured.availabilityLevel)
             assertEquals(false, strategy.captured.isSelected)
             assertEquals(true, strategy.captured.isDarkMode)
         }
@@ -119,9 +128,13 @@ class GetRowStylingUseCaseTest {
         val useCase = GetRowStylingUseCase(strategy)
 
         for (count in listOf(5, 10, -1)) {
+            val expectedLevel = AvailabilityLevel.HIGH
+            val availabilityLevel = count.toAvailabilityLevel()
+            assertEquals(expectedLevel, availabilityLevel)
+
             val result =
                 useCase(
-                    availabilityCount = count,
+                    availabilityLevel = availabilityLevel,
                     isSelected = false,
                     isDarkMode = false,
                     surface = surface,
@@ -132,7 +145,7 @@ class GetRowStylingUseCaseTest {
             assertEquals(surface, result.backgroundColor)
             assertEquals(onSurface, result.textColor)
 
-            assertEquals(AvailabilityLevel.HIGH, strategy.captured.availabilityLevel)
+            assertEquals(expectedLevel, strategy.captured.availabilityLevel)
             assertEquals(false, strategy.captured.isSelected)
             assertEquals(false, strategy.captured.isDarkMode)
         }

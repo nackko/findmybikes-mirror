@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
@@ -85,10 +86,8 @@ class MapViewModelTest {
                     )
                 }
             val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
-            val getTabSelection =
-                GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN))
+            val getTabSelection = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN))
 
-            // <-- use backgroundScope here so stateIn is tied to the test lifecycle
             val getTripFlow =
                 GetTripFlowUseCase(
                     getUserOriginFlowUseCase = getUserOrigin,
@@ -100,13 +99,13 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getStatus,
-                    getTripOrigin,
-                    getTripDestStation,
-                    getDestination,
-                    getTripFlow,
-                    getMarkerStyling,
-                    getTabSelection,
+                    getMobilityNetworkStatusFlowUseCase = getStatus,
+                    getTripOriginStationFlowUseCase = getTripOrigin,
+                    getTripDestinationStationFlowUseCase = getTripDestStation,
+                    getTripDestinationFlowUseCase = getDestination,
+                    getTripFlowUseCase = getTripFlow,
+                    getMarkerStylingUseCase = getMarkerStyling,
+                    getTabSelectionFlowUseCase = getTabSelection,
                 )
 
             // act
@@ -122,7 +121,6 @@ class MapViewModelTest {
                 )
             assertEquals(expected, vm.uiState.value.circleMarkerInfoList)
 
-            // cancel VM jobs so the test ends immediately
             vm.viewModelScope.cancel()
         }
 
@@ -148,10 +146,8 @@ class MapViewModelTest {
                     )
                 }
             val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
-            val getTabSelection =
-                GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN))
+            val getTabSelection = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN))
 
-            // use the test's backgroundScope so stateIn can be cancelled automatically
             val getTripFlow =
                 GetTripFlowUseCase(
                     getUserOriginFlowUseCase = getUserOrigin,
@@ -163,13 +159,13 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getStatus,
-                    getTripOrigin,
-                    getTripDestStation,
-                    getDestination,
-                    getTripFlow,
-                    getMarkerStyling,
-                    getTabSelection,
+                    getMobilityNetworkStatusFlowUseCase = getStatus,
+                    getTripOriginStationFlowUseCase = getTripOrigin,
+                    getTripDestinationStationFlowUseCase = getTripDestStation,
+                    getTripDestinationFlowUseCase = getDestination,
+                    getTripFlowUseCase = getTripFlow,
+                    getMarkerStylingUseCase = getMarkerStyling,
+                    getTabSelectionFlowUseCase = getTabSelection,
                 )
 
             // act
@@ -185,7 +181,6 @@ class MapViewModelTest {
                 )
             assertEquals(expected, vm.uiState.value.circleMarkerInfoList)
 
-            // cancel all MapViewModel coroutines so the test terminates cleanly
             vm.viewModelScope.cancel()
         }
 
@@ -211,10 +206,8 @@ class MapViewModelTest {
                     )
                 }
             val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
-            val getTabSelection =
-                GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.DESTINATION))
+            val getTabSelection = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.DESTINATION))
 
-            // tie the trip‐flow stateIn to the test’s lifecycle
             val getTripFlow =
                 GetTripFlowUseCase(
                     getUserOriginFlowUseCase = getUserOrigin,
@@ -226,13 +219,13 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getStatus,
-                    getTripOrigin,
-                    getTripDestStation,
-                    getDestination,
-                    getTripFlow,
-                    getMarkerStyling,
-                    getTabSelection,
+                    getMobilityNetworkStatusFlowUseCase = getStatus,
+                    getTripOriginStationFlowUseCase = getTripOrigin,
+                    getTripDestinationStationFlowUseCase = getTripDestStation,
+                    getTripDestinationFlowUseCase = getDestination,
+                    getTripFlowUseCase = getTripFlow,
+                    getMarkerStylingUseCase = getMarkerStyling,
+                    getTabSelectionFlowUseCase = getTabSelection,
                 )
 
             // act
@@ -248,7 +241,6 @@ class MapViewModelTest {
                 )
             assertEquals(expected, vm.uiState.value.circleMarkerInfoList)
 
-            // **tear down**: cancel all active VM coroutines so runTest can finish
             vm.viewModelScope.cancel()
         }
 
@@ -274,10 +266,8 @@ class MapViewModelTest {
                     )
                 }
             val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
-            val getTabSelection =
-                GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.DESTINATION))
+            val getTabSelection = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.DESTINATION))
 
-            // tie the trip‐flow to this test's lifecycle
             val getTripFlow =
                 GetTripFlowUseCase(
                     getUserOriginFlowUseCase = getUserOrigin,
@@ -289,13 +279,13 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getStatus,
-                    getTripOrigin,
-                    getTripDestStation,
-                    getDestination,
-                    getTripFlow,
-                    getMarkerStyling,
-                    getTabSelection,
+                    getMobilityNetworkStatusFlowUseCase = getStatus,
+                    getTripOriginStationFlowUseCase = getTripOrigin,
+                    getTripDestinationStationFlowUseCase = getTripDestStation,
+                    getTripDestinationFlowUseCase = getDestination,
+                    getTripFlowUseCase = getTripFlow,
+                    getMarkerStylingUseCase = getMarkerStyling,
+                    getTabSelectionFlowUseCase = getTabSelection,
                 )
 
             // act
@@ -311,42 +301,38 @@ class MapViewModelTest {
                 )
             assertEquals(expected, vm.uiState.value.circleMarkerInfoList)
 
-            // tear down coroutines so the test can finish immediately
             vm.viewModelScope.cancel()
         }
 
     @Test
     fun `init emits FrameUserAndCoordinates for a pre-set origin station when tab is ORIGIN`() =
         runTest {
-            // arrange
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            // 1) prepare a fake repo that holds an origin station
+            // prepare a user origin so first leg is defined
             val userCoordinates = Coordinates(12.34, 56.78)
+            val userRepo = FakeSuccessLocationRepository(Result.success(userCoordinates))
+            val getUserOrigin = GetUserOriginFlowUseCase(userRepo)
+
+            // prepare trip repo with an origin station
+            val tripRepo = FakeEmptyLocationRepository()
             val originStation =
                 TripStep.OriginStation(
-                    id = "os-1",
                     coordinates = userCoordinates,
+                    id = "os-1",
                     name = "My Station",
                     vehicleCount = 3,
                 )
-            // this stub repo will back both the origin‐station flow and destination‐station flow
-            val fakeRepo = FakeEmptyLocationRepository()
-            // pre–set the origin
-            SetTripOriginStationUseCase(fakeRepo)(originStation)
+            SetTripOriginStationUseCase(tripRepo)(originStation)
 
-            // 2) set up all of MapViewModel’s dependencies
+            // other dependencies
             val repoMobility = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
             val getStatus = GetMobilityNetworkStatusFlowUseCase(repoMobility)
-            val getTripOrigin = GetTripOriginStationFlowUseCase(fakeRepo)
-            val getTripDestStat = GetTripDestinationStationFlowUseCase(fakeRepo)
-            val getDest = GetTripDestinationFlowUseCase(fakeRepo)
-            val getUserOrigin = GetUserOriginFlowUseCase(fakeRepo)
+            val getTripOrigin = GetTripOriginStationFlowUseCase(tripRepo)
+            val getTripDestStat = GetTripDestinationStationFlowUseCase(tripRepo)
+            val getDest = GetTripDestinationFlowUseCase(tripRepo)
             val fakeStyling = MarkerStylingStrategy { _, lvl -> MarkerStyling("b-${lvl.name}", "f-${lvl.name}") }
             val getStyling = GetMarkerStylingUseCase(fakeStyling)
             val getTabSel = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN))
-            // tie the TripFlow to this test’s backgroundScope so it auto-cancels
+
             val getTripFlow =
                 GetTripFlowUseCase(
                     getUserOriginFlowUseCase = getUserOrigin,
@@ -356,34 +342,32 @@ class MapViewModelTest {
                     scope = backgroundScope,
                 )
 
-            // act
             val vm =
                 MapViewModel(
                     getMobilityNetworkStatusFlowUseCase = getStatus,
                     getTripOriginStationFlowUseCase = getTripOrigin,
+                    getTripDestinationStationFlowUseCase = getTripDestStat,
                     getTripDestinationFlowUseCase = getDest,
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = getStyling,
                     getTabSelectionFlowUseCase = getTabSel,
-                    getTripDestinationStationFlowUseCase = getTripDestStat,
                 )
 
             // assert: we should immediately get one FrameUserAndCoordinates event
             vm.uiEventChannel.test {
                 val ev = awaitItem()
                 assertTrue(ev is MapUiEvent.FrameUserAndCoordinates)
-                assertEquals(userCoordinates, ev.toFrame)
+                assertEquals(userCoordinates, (ev as MapUiEvent.FrameUserAndCoordinates).toFrame)
                 cancelAndIgnoreRemainingEvents()
             }
-
-            Dispatchers.resetMain()
         }
 
     @Test
     fun `observeTrip maps only firstLeg arrival OriginStation to a single marker`() =
-        runTest(dispatcher) {
+        runTest {
             val userCoord = Coordinates(1.0, 2.0)
-            // 1) trip repo: seed only an origin station
+
+            // trip repo: seed only an origin station
             val tripRepo = FakeEmptyLocationRepository()
             val originStation =
                 TripStep.OriginStation(
@@ -394,85 +378,16 @@ class MapViewModelTest {
                 )
             SetTripOriginStationUseCase(tripRepo)(originStation)
 
-            // 2) stub the user‐origin flow so combine() can run
+            // stub the user-origin flow so combine can run
             val userRepo = FakeSuccessLocationRepository(Result.success(userCoord))
             val getUserOrigin = GetUserOriginFlowUseCase(userRepo)
 
-            // 3) build all four trip‐flows
             val getOriginFlow = GetTripOriginStationFlowUseCase(tripRepo)
             val getDestStatFlow = GetTripDestinationStationFlowUseCase(tripRepo)
             val getDestFlow = GetTripDestinationFlowUseCase(tripRepo)
 
-            // Create a dedicated scope for the test
+            // dedicated scope for the trip flow
             val testScope = CoroutineScope(dispatcher + SupervisorJob())
-
-            val tripFlow =
-                GetTripFlowUseCase(
-                    getUserOriginFlowUseCase = getUserOrigin,
-                    getTripOriginStationFlowUseCase = getOriginFlow,
-                    getTripDestinationStationFlowUseCase = getDestStatFlow,
-                    getTripDestinationFlowUseCase = getDestFlow,
-                    scope = testScope, // Use test scope instead of backgroundScope
-                )
-
-            // 4) wire up VM
-            val vm =
-                MapViewModel(
-                    getMobilityNetworkStatusFlowUseCase =
-                        GetMobilityNetworkStatusFlowUseCase(
-                            FakeSuccessMobilityRepository(dummyMobilityNetworkMultipleStations()),
-                        ),
-                    getTripOriginStationFlowUseCase = getOriginFlow,
-                    getTripDestinationStationFlowUseCase = getDestStatFlow,
-                    getTripDestinationFlowUseCase = getDestFlow,
-                    getTripFlowUseCase = tripFlow,
-                    getMarkerStylingUseCase =
-                        GetMarkerStylingUseCase(
-                            MarkerStylingStrategy { _, _ ->
-                                MarkerStyling("X", "Y")
-                            },
-                        ),
-                    getTabSelectionFlowUseCase =
-                        GetTabSelectionFlowUseCase(
-                            FakeEmptyAppStateRepository(TabSelection.ORIGIN),
-                        ),
-                )
-
-            advanceUntilIdle()
-
-            val markers = vm.uiState.value.tripStepMarkerInfoList
-
-            // Clean up before assertions
-            vm.viewModelScope.cancel()
-            testScope.cancel()
-
-            // Now do assertions
-            assertEquals(1, markers.size)
-            assertEquals("files/icon_pin_a_black.png", markers.first().iconResourcePath)
-        }
-
-    @Test
-    fun `observeTrip maps two markers when originStation and destinationStation are set`() =
-        runTest(dispatcher) {
-            val userCoord = Coordinates(1.0, 2.0)
-            // seed both origin‐ and destination‐station
-            val tripRepo = FakeEmptyLocationRepository()
-            val originStation = TripStep.OriginStation(userCoord, "os-1", "S1", 2)
-            val destStation = TripStep.DestinationStation(userCoord, "ds-1", "S2", 3)
-            SetTripOriginStationUseCase(tripRepo)(originStation)
-            SetTripDestinationStationUseCase(tripRepo)(destStation)
-
-            // Create a proper user origin result
-            val userRepo = FakeSuccessLocationRepository(Result.success(userCoord))
-            val getUserOrigin = GetUserOriginFlowUseCase(userRepo)
-            val getOriginFlow = GetTripOriginStationFlowUseCase(tripRepo)
-            val getDestStatFlow = GetTripDestinationStationFlowUseCase(tripRepo)
-            val getDestFlow = GetTripDestinationFlowUseCase(tripRepo)
-
-            // Create a dedicated scope for the test that we can cancel
-            val testScope = CoroutineScope(dispatcher + SupervisorJob())
-
-            // Create GetTripFlowUseCase with our test scope
             val tripFlow =
                 GetTripFlowUseCase(
                     getUserOriginFlowUseCase = getUserOrigin,
@@ -482,7 +397,6 @@ class MapViewModelTest {
                     scope = testScope,
                 )
 
-            // Create the ViewModel
             val vm =
                 MapViewModel(
                     getMobilityNetworkStatusFlowUseCase =
@@ -495,26 +409,74 @@ class MapViewModelTest {
                     getTripFlowUseCase = tripFlow,
                     getMarkerStylingUseCase =
                         GetMarkerStylingUseCase(
-                            MarkerStylingStrategy { _, _ ->
-                                MarkerStyling("X", "Y")
-                            },
+                            MarkerStylingStrategy { _, _ -> MarkerStyling("X", "Y") },
                         ),
-                    getTabSelectionFlowUseCase =
-                        GetTabSelectionFlowUseCase(
-                            FakeEmptyAppStateRepository(TabSelection.ORIGIN),
-                        ),
+                    getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN)),
                 )
 
-            // Give time for all flows to propagate
             advanceUntilIdle()
 
             val markers = vm.uiState.value.tripStepMarkerInfoList
 
-            // Clean up everything before assertions
             vm.viewModelScope.cancel()
             testScope.cancel()
 
-            // Now do assertions
+            assertEquals(1, markers.size)
+            assertEquals("files/icon_pin_a_black.png", markers.first().iconResourcePath)
+        }
+
+    @Test
+    fun `observeTrip maps two markers when originStation and destinationStation are set`() =
+        runTest {
+            val userCoord = Coordinates(1.0, 2.0)
+
+            // seed both origin and destination station
+            val tripRepo = FakeEmptyLocationRepository()
+            val originStation = TripStep.OriginStation(userCoord, "os-1", "S1", 2)
+            val destStation = TripStep.DestinationStation(userCoord, "ds-1", "S2", 3)
+            SetTripOriginStationUseCase(tripRepo)(originStation)
+            SetTripDestinationStationUseCase(tripRepo)(destStation)
+
+            val userRepo = FakeSuccessLocationRepository(Result.success(userCoord))
+            val getUserOrigin = GetUserOriginFlowUseCase(userRepo)
+            val getOriginFlow = GetTripOriginStationFlowUseCase(tripRepo)
+            val getDestStatFlow = GetTripDestinationStationFlowUseCase(tripRepo)
+            val getDestFlow = GetTripDestinationFlowUseCase(tripRepo)
+
+            val testScope = CoroutineScope(dispatcher + SupervisorJob())
+            val tripFlow =
+                GetTripFlowUseCase(
+                    getUserOriginFlowUseCase = getUserOrigin,
+                    getTripOriginStationFlowUseCase = getOriginFlow,
+                    getTripDestinationStationFlowUseCase = getDestStatFlow,
+                    getTripDestinationFlowUseCase = getDestFlow,
+                    scope = testScope,
+                )
+
+            val vm =
+                MapViewModel(
+                    getMobilityNetworkStatusFlowUseCase =
+                        GetMobilityNetworkStatusFlowUseCase(
+                            FakeSuccessMobilityRepository(dummyMobilityNetworkMultipleStations()),
+                        ),
+                    getTripOriginStationFlowUseCase = getOriginFlow,
+                    getTripDestinationStationFlowUseCase = getDestStatFlow,
+                    getTripDestinationFlowUseCase = getDestFlow,
+                    getTripFlowUseCase = tripFlow,
+                    getMarkerStylingUseCase =
+                        GetMarkerStylingUseCase(
+                            MarkerStylingStrategy { _, _ -> MarkerStyling("X", "Y") },
+                        ),
+                    getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN)),
+                )
+
+            advanceUntilIdle()
+
+            val markers = vm.uiState.value.tripStepMarkerInfoList
+
+            vm.viewModelScope.cancel()
+            testScope.cancel()
+
             assertEquals(2, markers.size)
             assertEquals("files/icon_pin_a_black.png", markers[0].iconResourcePath)
             assertEquals("files/icon_pin_b_black.png", markers[1].iconResourcePath)
@@ -522,35 +484,32 @@ class MapViewModelTest {
 
     @Test
     fun `observeTrip maps three markers when full trip (originStation→destinationStation→destination)`() =
-        runTest(dispatcher) {
+        runTest {
             val userCoord = Coordinates(1.0, 2.0)
-            // seed originStation, destStation and final destination
+
+            // seed full trip: origin station, destination station, final destination
             val tripRepo = FakeEmptyLocationRepository()
             val originStation = TripStep.OriginStation(userCoord, "os-1", "S1", 2)
             val destStation = TripStep.DestinationStation(userCoord, "ds-1", "S2", 3)
-            val destination = TripStep.Destination(userCoord, "MyDest", "Addr")
+            val destination = TripStep.Destination(userCoord, "MyDest", Address(houseNumber = "Addr"))
             SetTripOriginStationUseCase(tripRepo)(originStation)
             SetTripDestinationStationUseCase(tripRepo)(destStation)
             SetTripDestinationUseCase(tripRepo)(destination)
 
-            // stub user origin
             val userRepo = FakeSuccessLocationRepository(Result.success(userCoord))
             val getUserOrigin = GetUserOriginFlowUseCase(userRepo)
-
             val getOriginFlow = GetTripOriginStationFlowUseCase(tripRepo)
             val getDestStatFlow = GetTripDestinationStationFlowUseCase(tripRepo)
             val getDestFlow = GetTripDestinationFlowUseCase(tripRepo)
 
-            // Create a dedicated scope for the test
             val testScope = CoroutineScope(dispatcher + SupervisorJob())
-
             val tripFlow =
                 GetTripFlowUseCase(
                     getUserOriginFlowUseCase = getUserOrigin,
                     getTripOriginStationFlowUseCase = getOriginFlow,
                     getTripDestinationStationFlowUseCase = getDestStatFlow,
                     getTripDestinationFlowUseCase = getDestFlow,
-                    scope = testScope, // Use test scope instead of backgroundScope
+                    scope = testScope,
                 )
 
             val vm =
@@ -565,25 +524,18 @@ class MapViewModelTest {
                     getTripFlowUseCase = tripFlow,
                     getMarkerStylingUseCase =
                         GetMarkerStylingUseCase(
-                            MarkerStylingStrategy { _, _ ->
-                                MarkerStyling("X", "Y")
-                            },
+                            MarkerStylingStrategy { _, _ -> MarkerStyling("X", "Y") },
                         ),
-                    getTabSelectionFlowUseCase =
-                        GetTabSelectionFlowUseCase(
-                            FakeEmptyAppStateRepository(TabSelection.ORIGIN),
-                        ),
+                    getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN)),
                 )
 
             advanceUntilIdle()
 
             val markers = vm.uiState.value.tripStepMarkerInfoList
 
-            // Clean up before assertions
             vm.viewModelScope.cancel()
             testScope.cancel()
 
-            // Now do assertions
             assertEquals(3, markers.size)
             assertEquals("files/icon_pin_a_black.png", markers[0].iconResourcePath) // origin
             assertEquals("files/icon_pin_b_black.png", markers[1].iconResourcePath) // destination station
@@ -592,26 +544,24 @@ class MapViewModelTest {
 
     @Test
     fun `observeTripDestination sends FrameCoordinates when destination station and destination are set`() =
-        runTest(dispatcher) {
+        runTest {
             val destStationCoord = Coordinates(1.0, 2.0)
             val destinationCoord = Coordinates(3.0, 4.0)
 
             // Create repos with destination station and destination
             val tripRepo = FakeEmptyLocationRepository()
             val destStation = TripStep.DestinationStation(destStationCoord, "ds-1", "S2", 3)
-            val destination = TripStep.Destination(destinationCoord, "MyDest", "Addr")
+            val destination = TripStep.Destination(destinationCoord, "MyDest", Address(houseNumber = "Addr"))
             SetTripDestinationStationUseCase(tripRepo)(destStation)
             SetTripDestinationUseCase(tripRepo)(destination)
 
-            val userRepo = FakeSuccessLocationRepository()
+            val userRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
             val getUserOrigin = GetUserOriginFlowUseCase(userRepo)
             val getOriginFlow = GetTripOriginStationFlowUseCase(tripRepo)
             val getDestStatFlow = GetTripDestinationStationFlowUseCase(tripRepo)
             val getDestFlow = GetTripDestinationFlowUseCase(tripRepo)
 
-            // Create test scope
             val testScope = CoroutineScope(dispatcher + SupervisorJob())
-
             val tripFlow =
                 GetTripFlowUseCase(
                     getUserOriginFlowUseCase = getUserOrigin,
@@ -621,7 +571,6 @@ class MapViewModelTest {
                     scope = testScope,
                 )
 
-            // Create ViewModel with DESTINATION tab selected
             val vm =
                 MapViewModel(
                     getMobilityNetworkStatusFlowUseCase =
@@ -634,33 +583,24 @@ class MapViewModelTest {
                     getTripFlowUseCase = tripFlow,
                     getMarkerStylingUseCase =
                         GetMarkerStylingUseCase(
-                            MarkerStylingStrategy { _, _ ->
-                                MarkerStyling("X", "Y")
-                            },
+                            MarkerStylingStrategy { _, _ -> MarkerStyling("X", "Y") },
                         ),
                     getTabSelectionFlowUseCase =
                         GetTabSelectionFlowUseCase(
-                            FakeEmptyAppStateRepository(TabSelection.DESTINATION), // DESTINATION tab selected
+                            FakeEmptyAppStateRepository(TabSelection.DESTINATION),
                         ),
                 )
 
             // Collect UI events
             val events = mutableListOf<MapUiEvent>()
-            val eventJob =
-                launch {
-                    vm.uiEventChannel.collect { event ->
-                        events.add(event)
-                    }
-                }
+            val eventJob = launch { vm.uiEventChannel.collect { events.add(it) } }
 
             advanceUntilIdle()
 
-            // Clean up
             vm.viewModelScope.cancel()
             testScope.cancel()
             eventJob.cancel()
 
-            // Should have sent a FrameCoordinates event with both station and destination coordinates
             val frameCoordinatesEvents = events.filterIsInstance<MapUiEvent.FrameCoordinates>()
             assertTrue(frameCoordinatesEvents.isNotEmpty())
 
@@ -672,15 +612,14 @@ class MapViewModelTest {
 
     @Test
     fun `observeTripDestination sends FrameUserAndCoordinates when only destination is set (no station)`() =
-        runTest(dispatcher) {
+        runTest {
             val userCoord = Coordinates(1.0, 2.0)
             val destinationCoord = Coordinates(3.0, 4.0)
 
             // Create repos with ONLY destination (no destination station)
             val tripRepo = FakeEmptyLocationRepository()
-            val destination = TripStep.Destination(destinationCoord, "MyDest", "Addr")
+            val destination = TripStep.Destination(destinationCoord, "MyDest", Address(houseNumber = "Addr"))
             SetTripDestinationUseCase(tripRepo)(destination)
-            // DO NOT set destination station
 
             val userRepo = FakeSuccessLocationRepository(Result.success(userCoord))
             val getUserOrigin = GetUserOriginFlowUseCase(userRepo)
@@ -688,9 +627,7 @@ class MapViewModelTest {
             val getDestStatFlow = GetTripDestinationStationFlowUseCase(tripRepo)
             val getDestFlow = GetTripDestinationFlowUseCase(tripRepo)
 
-            // Create test scope
             val testScope = CoroutineScope(dispatcher + SupervisorJob())
-
             val tripFlow =
                 GetTripFlowUseCase(
                     getUserOriginFlowUseCase = getUserOrigin,
@@ -700,7 +637,6 @@ class MapViewModelTest {
                     scope = testScope,
                 )
 
-            // Create ViewModel with DESTINATION tab selected
             val vm =
                 MapViewModel(
                     getMobilityNetworkStatusFlowUseCase =
@@ -711,33 +647,22 @@ class MapViewModelTest {
                     getTripDestinationStationFlowUseCase = getDestStatFlow,
                     getTripDestinationFlowUseCase = getDestFlow,
                     getTripFlowUseCase = tripFlow,
-                    getMarkerStylingUseCase =
-                        GetMarkerStylingUseCase { _, _ ->
-                            MarkerStyling("X", "Y")
-                        },
+                    getMarkerStylingUseCase = GetMarkerStylingUseCase { _, _ -> MarkerStyling("X", "Y") },
                     getTabSelectionFlowUseCase =
                         GetTabSelectionFlowUseCase(
-                            FakeEmptyAppStateRepository(TabSelection.DESTINATION), // DESTINATION tab selected
+                            FakeEmptyAppStateRepository(TabSelection.DESTINATION),
                         ),
                 )
 
-            // Collect UI events
             val events = mutableListOf<MapUiEvent>()
-            val eventJob =
-                launch {
-                    vm.uiEventChannel.collect { event ->
-                        events.add(event)
-                    }
-                }
+            val eventJob = launch { vm.uiEventChannel.collect { events.add(it) } }
 
             advanceUntilIdle()
 
-            // Clean up
             vm.viewModelScope.cancel()
             testScope.cancel()
             eventJob.cancel()
 
-            // Should have sent a FrameUserAndCoordinates event
             val frameUserAndCoordinatesEvents = events.filterIsInstance<MapUiEvent.FrameUserAndCoordinates>()
             assertTrue(frameUserAndCoordinatesEvents.isNotEmpty())
 
@@ -747,17 +672,17 @@ class MapViewModelTest {
 
     @Test
     fun `sendCameraFramingEvent sends FrameCoordinates when DESTINATION tab selected and thirdLeg is defined`() =
-        runTest(dispatcher) {
+        runTest {
             val userCoord = Coordinates(1.0, 2.0)
             val originStationCoord = Coordinates(3.0, 4.0)
             val destStationCoord = Coordinates(5.0, 6.0)
             val destinationCoord = Coordinates(7.0, 8.0)
 
-            // Create repos with full trip setup
+            // full trip setup
             val tripRepo = FakeEmptyLocationRepository()
             val originStation = TripStep.OriginStation(originStationCoord, "os-1", "S1", 2)
             val destStation = TripStep.DestinationStation(destStationCoord, "ds-1", "S2", 3)
-            val destination = TripStep.Destination(destinationCoord, "MyDest", "Addr")
+            val destination = TripStep.Destination(destinationCoord, "MyDest", Address(houseNumber = "Addr"))
             SetTripOriginStationUseCase(tripRepo)(originStation)
             SetTripDestinationStationUseCase(tripRepo)(destStation)
             SetTripDestinationUseCase(tripRepo)(destination)
@@ -768,9 +693,7 @@ class MapViewModelTest {
             val getDestStatFlow = GetTripDestinationStationFlowUseCase(tripRepo)
             val getDestFlow = GetTripDestinationFlowUseCase(tripRepo)
 
-            // Create test scope
             val testScope = CoroutineScope(dispatcher + SupervisorJob())
-
             val tripFlow =
                 GetTripFlowUseCase(
                     getUserOriginFlowUseCase = getUserOrigin,
@@ -780,7 +703,6 @@ class MapViewModelTest {
                     scope = testScope,
                 )
 
-            // Create a tab selection repository that we can control
             val tabRepo = FakeEmptyAppStateRepository(TabSelection.ORIGIN)
 
             val vm =
@@ -795,41 +717,31 @@ class MapViewModelTest {
                     getTripFlowUseCase = tripFlow,
                     getMarkerStylingUseCase =
                         GetMarkerStylingUseCase(
-                            MarkerStylingStrategy { _, _ ->
-                                MarkerStyling("X", "Y")
-                            },
+                            MarkerStylingStrategy { _, _ -> MarkerStyling("X", "Y") },
                         ),
                     getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(tabRepo),
                 )
 
-            // Collect UI events
             val events = mutableListOf<MapUiEvent>()
-            val eventJob =
-                launch {
-                    vm.uiEventChannel.collect { event ->
-                        events.add(event)
-                    }
-                }
+            val eventJob = launch { vm.uiEventChannel.collect { events.add(it) } }
 
             advanceUntilIdle()
-            events.clear() // Clear initial events
+            events.clear()
 
-            // Now switch to DESTINATION tab
+            // switch to DESTINATION tab
             tabRepo.setTabSelection(TabSelection.DESTINATION)
             advanceUntilIdle()
 
-            // Clean up
             vm.viewModelScope.cancel()
             testScope.cancel()
             eventJob.cancel()
 
-            // Should have sent a FrameCoordinates event with depart and arrival coordinates
             val frameCoordinatesEvents = events.filterIsInstance<MapUiEvent.FrameCoordinates>()
             assertTrue(frameCoordinatesEvents.isNotEmpty())
 
             val event = frameCoordinatesEvents.last()
             assertEquals(2, event.coordinateList.size)
-            assertEquals(destStationCoord, event.coordinateList[0]) // tripLeg.depart (destination station)
-            assertEquals(destinationCoord, event.coordinateList[1]) // tripLeg.arrival (final destination)
+            assertEquals(destStationCoord, event.coordinateList[0])
+            assertEquals(destinationCoord, event.coordinateList[1])
         }
 }

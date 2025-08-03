@@ -16,6 +16,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import city.ludos.findmybikes.core.design.component.LIST_HEADER_AVAILABILITY_TAG
+import city.ludos.findmybikes.core.design.component.LIST_HEADER_DURATION_ICON_TAG
+import city.ludos.findmybikes.core.design.component.LIST_ITEM_AVAILABILITY_TAG_PREFIX
+import city.ludos.findmybikes.core.design.component.LIST_ITEM_DURATION_TAG_PREFIX
+import city.ludos.findmybikes.core.design.component.LIST_ITEM_NAME_TAG_PREFIX
+import city.ludos.findmybikes.core.design.component.LIST_PULL_TO_REFRESH_TAG
 import city.ludos.findmybikes.fake.feature.originlist.ui.dummyRowStyling
 import city.ludos.findmybikes.fake.feature.originlist.ui.dummyStationList
 import city.ludos.findmybikes.fake.feature.originlist.ui.rowStylingLambda
@@ -65,9 +71,9 @@ class StationListTest {
                 )
             }
 
-            onNodeWithTag(HEADER_ROW_TAG).assertIsDisplayed()
-            onNodeWithTag(WALK_ICON_TAG).assertIsDisplayed()
-            onNodeWithTag(VEHICLE_COUNT_HEADER_TAG).assertIsDisplayed()
+            onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
+            onNodeWithTag(LIST_HEADER_DURATION_ICON_TAG).assertIsDisplayed()
+            onNodeWithTag(LIST_HEADER_AVAILABILITY_TAG).assertIsDisplayed()
             onNodeWithText("#bikes").assertIsDisplayed()
         }
 
@@ -86,7 +92,7 @@ class StationListTest {
                 )
             }
 
-            onNodeWithTag(PULL_TO_REFRESH_TAG).assertIsDisplayed()
+            onNodeWithTag(LIST_PULL_TO_REFRESH_TAG).assertIsDisplayed()
             onNodeWithTag(LAZY_COLUMN_TAG).assertIsDisplayed()
         }
 
@@ -106,7 +112,7 @@ class StationListTest {
             }
 
             // Header should be displayed
-            onNodeWithTag(HEADER_ROW_TAG).assertIsDisplayed()
+            onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
 
             // No station rows should exist
             onNodeWithTag("${STATION_ROW_TAG_PREFIX}st-1").assertDoesNotExist()
@@ -131,14 +137,14 @@ class StationListTest {
             }
 
             // Header should be displayed
-            onNodeWithTag(HEADER_ROW_TAG).assertIsDisplayed()
+            onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
 
             // All station rows should be displayed
             stations.forEach { station ->
                 onNodeWithTag("${STATION_ROW_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
-                onNodeWithTag("${NAME_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
-                onNodeWithTag("${DURATION_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
-                onNodeWithTag("${VEHICLE_COUNT_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
+                onNodeWithTag("${LIST_ITEM_NAME_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
+                onNodeWithTag("${LIST_ITEM_DURATION_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
+                onNodeWithTag("${LIST_ITEM_AVAILABILITY_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
 
                 // Verify station data is displayed
                 onNodeWithText(station.name).assertIsDisplayed()
@@ -165,14 +171,14 @@ class StationListTest {
             }
 
             // Header should be displayed
-            onNodeWithTag(HEADER_ROW_TAG).assertIsDisplayed()
+            onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
 
             // All station rows should be displayed
             stations.forEach { station ->
                 onNodeWithTag("${STATION_ROW_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
-                onNodeWithTag("${NAME_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
-                onNodeWithTag("${DURATION_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
-                onNodeWithTag("${VEHICLE_COUNT_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
+                onNodeWithTag("${LIST_ITEM_NAME_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
+                onNodeWithTag("${LIST_ITEM_DURATION_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
+                onNodeWithTag("${LIST_ITEM_AVAILABILITY_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
 
                 // Verify station data is displayed
                 onNodeWithText(station.name).assertIsDisplayed()
@@ -316,9 +322,9 @@ class StationListTest {
 
             // Verify the station row is displayed with styling applied
             onNodeWithTag("${STATION_ROW_TAG_PREFIX}test-id", useUnmergedTree = true).assertIsDisplayed()
-            onNodeWithTag("${NAME_TAG_PREFIX}test-id", useUnmergedTree = true).assertIsDisplayed()
-            onNodeWithTag("${DURATION_TAG_PREFIX}test-id", useUnmergedTree = true).assertIsDisplayed()
-            onNodeWithTag("${VEHICLE_COUNT_TAG_PREFIX}test-id", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithTag("${LIST_ITEM_NAME_TAG_PREFIX}test-id", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithTag("${LIST_ITEM_DURATION_TAG_PREFIX}test-id", useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithTag("${LIST_ITEM_AVAILABILITY_TAG_PREFIX}test-id", useUnmergedTree = true).assertIsDisplayed()
         }
 
     @Test
@@ -337,10 +343,10 @@ class StationListTest {
             }
 
             // Pull to refresh container should be displayed
-            onNodeWithTag(PULL_TO_REFRESH_TAG).assertIsDisplayed()
+            onNodeWithTag(LIST_PULL_TO_REFRESH_TAG).assertIsDisplayed()
 
             // Content should still be displayed during refresh
-            onNodeWithTag(HEADER_ROW_TAG).assertIsDisplayed()
+            onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
             onNodeWithTag("${STATION_ROW_TAG_PREFIX}id1").assertIsDisplayed()
         }
 

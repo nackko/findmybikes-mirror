@@ -16,6 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import city.ludos.findmybikes.core.design.component.ListHeaderRow
+import city.ludos.findmybikes.core.design.component.ListItemRow
+import city.ludos.findmybikes.core.design.component.ListPullRefreshBox
+import city.ludos.findmybikes.core.design.graphic.Icons.walk
 import city.ludos.findmybikes.core.design.layout.Padding
 import city.ludos.findmybikes.core.design.theme.Alpha
 import city.ludos.findmybikes.core.design.theme.Colors
@@ -28,6 +32,11 @@ import city.ludos.findmybikes.feature.originlist.domain.usecase.OnSurface
 import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStyling
 import city.ludos.findmybikes.feature.originlist.domain.usecase.Surface
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
+import findmybikes.composeapp.generated.resources.Res
+import findmybikes.composeapp.generated.resources.availability_count
+import findmybikes.composeapp.generated.resources.walk_duration_header_content_description
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 internal typealias StationId = String
@@ -51,7 +60,7 @@ internal fun OriginListContent(
     onRowClick: (StationId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OriginListPullRefreshBox(
+    ListPullRefreshBox(
         isRefreshing = isRefreshing,
         onPullToRefresh = onPullToRefresh,
         isSystemInDarkTheme = isSystemInDarkTheme,
@@ -63,10 +72,13 @@ internal fun OriginListContent(
                     .testTag(tag = LAZY_COLUMN_TAG),
         ) {
             item {
-                OriginListHeaderRow(
+                ListHeaderRow(
+                    durationIconPainter = painterResource(resource = walk),
+                    durationIconContentDescription = stringResource(resource = Res.string.walk_duration_header_content_description),
+                    availabilityText = stringResource(resource = Res.string.availability_count), // bad resource name
                     modifier =
                         Modifier
-                            .testTag(tag = HEADER_ROW_TAG)
+                            .testTag(tag = ORIGIN_CONTENT_HEADER_ROW_TAG)
                             .background(color = MaterialTheme.colorScheme.inverseSurface)
                             .padding(vertical = Padding.Small.Xxs),
                 )
@@ -74,11 +86,13 @@ internal fun OriginListContent(
 
             stationList.forEach { station ->
                 item {
-                    OriginListItemRow(
+                    ListItemRow(
                         station = station,
                         onClick = onRowClick,
                         selectedStationId = selectedStationId,
                         getRowStyling = getRowStyling,
+                        durationText = station.walkDuration,
+                        availabilityText = station.vehicleCount.toString(),
                         modifier =
                             Modifier
                                 .testTag(tag = "$STATION_ROW_TAG_PREFIX${station.id}"),
@@ -133,10 +147,5 @@ internal const val NAME_COLUMN_WIDTH_PERCENTAGE = 0.6f
 internal const val VEHICLE_COUNT_COLUMN_WIDTH_PERCENTAGE = 0.2f
 
 internal const val LAZY_COLUMN_TAG = "StationList:LazyColumn"
-internal const val HEADER_ROW_TAG = "StationList:Header"
-internal const val WALK_ICON_TAG = "StationList:WalkIcon"
-internal const val VEHICLE_COUNT_HEADER_TAG = "StationList:BikesHeader"
+internal const val ORIGIN_CONTENT_HEADER_ROW_TAG = "StationList:Header"
 internal const val STATION_ROW_TAG_PREFIX = "StationList:Row:"
-internal const val DURATION_TAG_PREFIX = "StationList:Duration:"
-internal const val NAME_TAG_PREFIX = "StationList:Name:"
-internal const val VEHICLE_COUNT_TAG_PREFIX = "StationList:VehicleCount:"

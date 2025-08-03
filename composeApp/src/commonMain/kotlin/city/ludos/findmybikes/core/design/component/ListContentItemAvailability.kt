@@ -5,18 +5,17 @@
  * Created on August 02, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.feature.originlist.ui.component
+package city.ludos.findmybikes.core.design.component
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign.Companion.Center
+import androidx.compose.ui.text.font.FontWeight.Companion.Bold
 
 @Composable
-internal fun OriginListContentItemName(
+fun ListContentItemAvailability(
     text: String,
     textColor: Color,
     textAlpha: Float,
@@ -24,9 +23,8 @@ internal fun OriginListContentItemName(
 ) {
     Text(
         text = text,
-        textAlign = Center,
+        fontWeight = Bold,
         color = textColor,
-        style = MaterialTheme.typography.bodyLarge,
         modifier =
             modifier
                 .alpha(textAlpha),

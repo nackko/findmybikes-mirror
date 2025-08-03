@@ -5,7 +5,7 @@
  * Created on August 02, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.feature.originlist.ui.component
+package city.ludos.findmybikes.core.design.component
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,7 +20,7 @@ import androidx.compose.ui.platform.testTag
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun OriginListPullRefreshBox(
+fun ListPullRefreshBox(
     modifier: Modifier = Modifier,
     isRefreshing: Boolean,
     onPullToRefresh: () -> Unit,
@@ -51,10 +51,10 @@ internal fun OriginListPullRefreshBox(
         },
         modifier =
             modifier
-                .testTag(tag = PULL_TO_REFRESH_TAG),
+                .testTag(tag = LIST_PULL_TO_REFRESH_TAG),
     ) {
         content()
     }
 }
 
-internal const val PULL_TO_REFRESH_TAG = "OriginListPullRefreshBox"
+internal const val LIST_PULL_TO_REFRESH_TAG = "ListPullRefreshBox"

@@ -5,7 +5,7 @@
  * Created on August 02, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.feature.originlist.ui.component
+package city.ludos.findmybikes.core.design.component
 
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 
 @Composable
-internal fun OriginListContentHeaderDuration(
+fun ListContentHeaderDuration(
     iconPainter: Painter,
     contentDescription: String,
     modifier: Modifier = Modifier,

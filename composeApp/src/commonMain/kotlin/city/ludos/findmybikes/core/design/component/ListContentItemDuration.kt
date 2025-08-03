@@ -5,7 +5,7 @@
  * Created on August 02, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.feature.originlist.ui.component
+package city.ludos.findmybikes.core.design.component
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 
 @Composable
-internal fun OriginListContentItemDuration(
+fun ListContentItemDuration(
     text: String,
     textColor: Color,
     textAlpha: Float,

@@ -7,6 +7,7 @@
 
 package city.ludos.findmybikes.core.location.domain.usecase
 
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.CRITICAL
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
 import city.ludos.findmybikes.core.domain.navigation.extension.durationTo
@@ -18,7 +19,6 @@ import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.CRITICAL
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview

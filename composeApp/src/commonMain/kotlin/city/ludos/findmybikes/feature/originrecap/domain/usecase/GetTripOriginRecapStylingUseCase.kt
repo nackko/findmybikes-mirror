@@ -8,7 +8,7 @@
 package city.ludos.findmybikes.feature.originrecap.domain.usecase
 
 import androidx.compose.ui.graphics.Color
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 
 data class TripOriginRecapStyling(
     val availabilityColor: Color,

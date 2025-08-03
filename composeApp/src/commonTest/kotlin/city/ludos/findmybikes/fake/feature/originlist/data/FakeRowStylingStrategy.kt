@@ -11,9 +11,9 @@ import androidx.compose.ui.graphics.Color
 import city.ludos.findmybikes.core.design.theme.Alpha.OPAQUE
 import city.ludos.findmybikes.core.design.theme.Colors.primaryLight
 import city.ludos.findmybikes.core.design.theme.Colors.selectedRowBackgroundRed
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
-import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStyling
-import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStylingStrategy
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
+import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
 
 internal class FakeRowStylingStrategy : RowStylingStrategy {
     val expectedResult =

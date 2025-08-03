@@ -5,7 +5,7 @@
  * Created on July 14, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.feature.originlist.domain.entity
+package city.ludos.findmybikes.core.domain.list.entity
 
 enum class AvailabilityLevel {
     CRITICAL,

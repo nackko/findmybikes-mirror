@@ -7,6 +7,10 @@
 
 package city.ludos.findmybikes.core.mobility.data.datasource
 
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.CRITICAL
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.HIGH
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.LOW
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.LocationDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkDto
@@ -23,10 +27,6 @@ import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.entity.StationAvailability
 import city.ludos.findmybikes.core.mobility.domain.entity.Vehicle
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.CRITICAL
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.HIGH
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.LOW
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 

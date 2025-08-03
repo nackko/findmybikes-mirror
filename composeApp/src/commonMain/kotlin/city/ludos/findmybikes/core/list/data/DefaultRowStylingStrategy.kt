@@ -5,7 +5,7 @@
  * Created on July 14, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.feature.originlist.data
+package city.ludos.findmybikes.core.list.data
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.Transparent
@@ -18,14 +18,14 @@ import city.ludos.findmybikes.core.design.theme.Colors.selectedRowBackgroundRed
 import city.ludos.findmybikes.core.design.theme.Colors.selectedRowBackgroundYellow
 import city.ludos.findmybikes.core.design.theme.Colors.unselectedRowBackgroundRed
 import city.ludos.findmybikes.core.design.theme.Colors.unselectedRowBackgroundYellow
-import city.ludos.findmybikes.feature.originlist.domain.entity.AlphaValues
-import city.ludos.findmybikes.feature.originlist.domain.entity.AlphaValues.Companion.FULL_OPAQUE
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.CRITICAL
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.HIGH
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.LOW
-import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStyling
-import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStylingStrategy
+import city.ludos.findmybikes.core.domain.list.entity.AlphaValues
+import city.ludos.findmybikes.core.domain.list.entity.AlphaValues.Companion.FULL_OPAQUE
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.CRITICAL
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.HIGH
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.LOW
+import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
+import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
 
 class DefaultRowStylingStrategy : RowStylingStrategy {
     override fun getRowStyling(

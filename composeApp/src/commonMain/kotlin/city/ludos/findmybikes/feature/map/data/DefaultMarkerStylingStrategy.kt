@@ -18,13 +18,13 @@ import city.ludos.findmybikes.core.design.theme.Colors.markerStrokeHighAvailabil
 import city.ludos.findmybikes.core.design.theme.Colors.markerStrokeHighAvailabilityLight
 import city.ludos.findmybikes.core.design.theme.Colors.markerStrokeLowAvailabilityDark
 import city.ludos.findmybikes.core.design.theme.Colors.markerStrokeLowAvailabilityLight
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.CRITICAL
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.HIGH
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.LOW
 import city.ludos.findmybikes.feature.map.domain.usecase.MarkerStyling
 import city.ludos.findmybikes.feature.map.domain.usecase.MarkerStylingStrategy
 import city.ludos.findmybikes.feature.map.view.toHex
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.CRITICAL
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.HIGH
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.LOW
 
 class DefaultMarkerStylingStrategy : MarkerStylingStrategy {
     override fun getMarkerStyling(

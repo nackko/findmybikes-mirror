@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.feature.map.domain.usecase
 
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 
 data class MarkerStyling(
     val borderColorHex: String,

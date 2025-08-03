@@ -8,8 +8,8 @@
 package city.ludos.findmybikes.feature.originrecap.domain
 
 import androidx.compose.ui.graphics.Color
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import city.ludos.findmybikes.fake.feature.triporigin.data.fakeTripOriginRecapStylingStrategy
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
 import city.ludos.findmybikes.feature.originrecap.domain.usecase.GetTripOriginRecapStylingUseCase
 import kotlin.test.Test
 import kotlin.test.assertEquals

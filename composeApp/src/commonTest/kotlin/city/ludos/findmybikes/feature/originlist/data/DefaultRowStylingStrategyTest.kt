@@ -13,8 +13,9 @@ import city.ludos.findmybikes.core.design.theme.Colors.selectedRowBackgroundRed
 import city.ludos.findmybikes.core.design.theme.Colors.selectedRowBackgroundYellow
 import city.ludos.findmybikes.core.design.theme.Colors.unselectedRowBackgroundRed
 import city.ludos.findmybikes.core.design.theme.Colors.unselectedRowBackgroundYellow
-import city.ludos.findmybikes.feature.originlist.domain.entity.AlphaValues.Companion.FULL_OPAQUE
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.domain.list.entity.AlphaValues.Companion.FULL_OPAQUE
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.list.data.DefaultRowStylingStrategy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

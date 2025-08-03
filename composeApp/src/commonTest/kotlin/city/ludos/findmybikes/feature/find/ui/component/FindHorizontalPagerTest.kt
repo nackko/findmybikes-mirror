@@ -15,7 +15,10 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
+import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
+import city.ludos.findmybikes.core.list.data.DefaultRowStylingStrategy
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
@@ -26,9 +29,6 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetwor
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
-import city.ludos.findmybikes.feature.originlist.data.DefaultRowStylingStrategy
-import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUseCase
-import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStylingStrategy
 import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel
 import city.ludos.findmybikes.feature.originrecap.data.DefaultTripOriginRecapStylingStrategy
 import city.ludos.findmybikes.feature.originrecap.domain.usecase.GetTripOriginRecapStylingUseCase

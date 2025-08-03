@@ -7,12 +7,12 @@
 
 package city.ludos.findmybikes.core.location.domain.usecase
 
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.CRITICAL
 import city.ludos.findmybikes.core.domain.navigation.extension.durationTo
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel.CRITICAL
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 

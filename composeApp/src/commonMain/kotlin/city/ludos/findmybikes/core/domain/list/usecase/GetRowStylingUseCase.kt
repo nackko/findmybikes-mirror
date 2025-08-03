@@ -5,10 +5,10 @@
  * Created on July 07, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.feature.originlist.domain.usecase
+package city.ludos.findmybikes.core.domain.list.usecase
 
 import androidx.compose.ui.graphics.Color
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 
 internal typealias IsSelected = Boolean
 internal typealias IsDarkMode = Boolean

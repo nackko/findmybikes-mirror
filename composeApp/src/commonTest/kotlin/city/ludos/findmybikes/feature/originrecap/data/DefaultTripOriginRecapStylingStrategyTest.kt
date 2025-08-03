@@ -8,7 +8,7 @@
 package city.ludos.findmybikes.feature.originrecap.data
 
 import city.ludos.findmybikes.core.design.theme.Colors
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

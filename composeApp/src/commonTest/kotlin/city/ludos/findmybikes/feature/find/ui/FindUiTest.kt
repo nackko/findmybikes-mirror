@@ -20,7 +20,10 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
+import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
+import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
+import city.ludos.findmybikes.core.list.data.DefaultRowStylingStrategy
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
@@ -46,9 +49,6 @@ import city.ludos.findmybikes.feature.find.view.FindUiEvent
 import city.ludos.findmybikes.feature.map.data.DefaultMarkerStylingStrategy
 import city.ludos.findmybikes.feature.map.domain.usecase.GetMarkerStylingUseCase
 import city.ludos.findmybikes.feature.map.domain.usecase.MarkerStylingStrategy
-import city.ludos.findmybikes.feature.originlist.data.DefaultRowStylingStrategy
-import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUseCase
-import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStylingStrategy
 import city.ludos.findmybikes.feature.originlist.ui.ERROR_TAG
 import city.ludos.findmybikes.feature.originlist.ui.ORIGIN_LIST_CONTENT_TAG
 import city.ludos.findmybikes.feature.originlist.ui.PROGRESS_TAG

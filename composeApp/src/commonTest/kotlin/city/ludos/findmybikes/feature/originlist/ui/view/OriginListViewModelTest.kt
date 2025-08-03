@@ -7,6 +7,7 @@
 
 package city.ludos.findmybikes.feature.originlist.ui.view
 
+import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdFlowUseCase
@@ -20,7 +21,6 @@ import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobi
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkMultipleStations
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
 import city.ludos.findmybikes.fake.feature.originlist.data.FakeRowStylingStrategy
-import city.ludos.findmybikes.feature.originlist.domain.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
 import city.ludos.findmybikes.feature.originlist.view.OriginListUiState
 import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel

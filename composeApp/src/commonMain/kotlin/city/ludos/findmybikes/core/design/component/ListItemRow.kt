@@ -19,14 +19,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.design.layout.Size.Large
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.domain.list.usecase.InverseOnSurface
+import city.ludos.findmybikes.core.domain.list.usecase.IsDarkMode
+import city.ludos.findmybikes.core.domain.list.usecase.IsSelected
+import city.ludos.findmybikes.core.domain.list.usecase.OnSurface
+import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
+import city.ludos.findmybikes.core.domain.list.usecase.Surface
 import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
-import city.ludos.findmybikes.feature.originlist.domain.entity.AvailabilityLevel
-import city.ludos.findmybikes.feature.originlist.domain.usecase.InverseOnSurface
-import city.ludos.findmybikes.feature.originlist.domain.usecase.IsDarkMode
-import city.ludos.findmybikes.feature.originlist.domain.usecase.IsSelected
-import city.ludos.findmybikes.feature.originlist.domain.usecase.OnSurface
-import city.ludos.findmybikes.feature.originlist.domain.usecase.RowStyling
-import city.ludos.findmybikes.feature.originlist.domain.usecase.Surface
 import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
 import city.ludos.findmybikes.feature.originlist.ui.component.StationId
 

@@ -14,6 +14,7 @@ import findmybikes.composeapp.generated.resources.icon_action_clear
 import findmybikes.composeapp.generated.resources.icon_action_walking_directions
 import findmybikes.composeapp.generated.resources.icon_inverse_pin_a
 import findmybikes.composeapp.generated.resources.icon_inverse_pin_b
+import findmybikes.composeapp.generated.resources.icon_inverse_pin_search
 import findmybikes.composeapp.generated.resources.icon_my_location
 import findmybikes.composeapp.generated.resources.icon_pin_a
 import findmybikes.composeapp.generated.resources.icon_pin_a_origin_recap
@@ -31,6 +32,7 @@ object Icons {
     val pinB = Res.drawable.icon_pin_b
     val inversePinB = Res.drawable.icon_inverse_pin_b
     val pinSearch = Res.drawable.icon_pin_search
+    val inversePinSearch = Res.drawable.icon_inverse_pin_search
     val pinAOriginRecap = Res.drawable.icon_pin_a_origin_recap
     val myLocationTripRecap = Res.drawable.icon_my_location
     val walkingDirection = Res.drawable.icon_action_walking_directions

@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  ~ SPDX-License-Identifier: GPL-3.0-or-later
+  ~ Copyright (c) 2025 ludos.city Inc.
+  ~
+  ~ Created on August 03, 2025 by nackko.
+  -->
+
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-  <!-- in the form of #[vehilce] -->
-  <string name="availability_count">#bikes</string>
+  <!-- in the form of #[docks] -->
+  <string name="dock_availability_count">#docks</string>
   <!-- Displayed in the ui next to the open settings button -->
   <string name="location_permission_required">Location permission required</string>
   <!-- Displayed in the ui on the opening screen -->
@@ -32,6 +39,8 @@
   <string name="trip_recap_third_leg_start">Third leg start: destination bike station</string>
   <!-- displayed in the ui when an error is of unknown origin -->
   <string name="unknown_error">Unknown error</string>
+  <!-- in the form of #[vehilce] -->
+  <string name="vehicle_availability_count">#bikes</string>
   <!-- Used in lists when a walk icon is displayed as header -->
   <string name="walk_duration_header_content_description">walking time</string>
   <!-- That is the question isn't it? -->

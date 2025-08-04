@@ -29,5 +29,5 @@ interface LocationRepositoryInterface {
 
     suspend fun submitSearchQuery(query: String)
 
-    val originUserFlow: SharedFlow<Result<TripStep.OriginUser>?>
+    val originUserFlow: SharedFlow<Result<TripStep.OriginUser>>
 }

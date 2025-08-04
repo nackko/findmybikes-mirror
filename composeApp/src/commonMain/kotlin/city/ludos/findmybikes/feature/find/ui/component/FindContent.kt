@@ -27,6 +27,7 @@ import city.ludos.findmybikes.feature.triprecap.ui.TripRecapView
 internal fun FindContent(
     onPageSelected: (TabSelection) -> Unit,
     isTripRecapVisible: Boolean,
+    isTripOriginRecapVisible: Boolean,
     isClearFloatingActionButtonVisible: Boolean,
     onClearButtonClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -47,6 +48,7 @@ internal fun FindContent(
         ) {
             FindHorizontalPager(
                 onPageSelected = onPageSelected,
+                isTripOriginRecapVisible = isTripOriginRecapVisible,
                 modifier =
                     Modifier
                         .weight(1f)

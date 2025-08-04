@@ -27,8 +27,9 @@ import city.ludos.findmybikes.core.domain.list.usecase.IsSelected
 import city.ludos.findmybikes.core.domain.list.usecase.OnSurface
 import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.Surface
+import city.ludos.findmybikes.core.list.ui.ListItemUiModel
+import city.ludos.findmybikes.core.list.ui.component.StationId
 import city.ludos.findmybikes.feature.originlist.ui.component.OriginListContent
-import city.ludos.findmybikes.feature.originlist.ui.component.StationId
 import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -48,6 +49,8 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
                 getTripOriginStationFlowUseCase = getKoin().get(),
                 setTripOriginStationUseCase = getKoin().get(),
                 getCurrentMobilityNetworkIdFlowUseCase = getKoin().get(),
+                get20BestTripListUseCaseFlow = getKoin().get(),
+                getTripDestinationUseCase = getKoin().get(),
             )
         }
 
@@ -74,7 +77,7 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
 internal fun OriginListUi(
     isSystemInDarkTheme: Boolean,
     isRefreshing: Boolean,
-    stationList: List<StationUiModel>,
+    stationList: List<ListItemUiModel>,
     selectedStationId: String,
     getRowStyling: (
         AvailabilityLevel,

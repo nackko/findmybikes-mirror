@@ -2,10 +2,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city Inc.
  *
- * Created on August 02, 2025 by nackko.
+ * Created on August 03, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.core.design.component
+package city.ludos.findmybikes.core.list.ui.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
+import city.ludos.findmybikes.core.design.component.ListContentHeaderDuration
 
 @Composable
 fun ListHeaderRow(

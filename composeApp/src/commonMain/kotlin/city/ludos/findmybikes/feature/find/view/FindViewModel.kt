@@ -39,7 +39,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -68,6 +67,7 @@ internal class FindViewModel(
     init {
         loadMobilityNetworkAndSelectTripOriginStation()
         observeTabSelection()
+        observeTripDestination()
     }
 
     fun onLocationPermissionNotGranted() {
@@ -95,7 +95,6 @@ internal class FindViewModel(
             startUserLocationUpdateUseCase(intervalMillis = LOCATION_REQUEST_INTERVAL_MILLIS)
 
             getUserLocationFlowUseCase()
-                .filterNotNull()
                 .collect { result ->
                     result.fold(
                         onSuccess = { _ ->
@@ -190,6 +189,17 @@ internal class FindViewModel(
             }.launchIn(viewModelScope)
     }
 
+    private fun observeTripDestination() {
+        getTripDestinationUseCase()
+            .onEach { destination ->
+                _uiState.update { prev ->
+                    prev.copy(
+                        isTripOriginRecapVisible = destination == null,
+                    )
+                }
+            }.launchIn(viewModelScope)
+    }
+
     private fun loadMobilityNetworkAndSelectTripOriginStation() {
         viewModelScope.launch {
             loadNearestMobilityNetworkStatusUseCase()
@@ -243,6 +253,7 @@ internal data class FindUiState(
     val isProgressIndicatorVisible: Boolean = false,
     val isErrorMessageVisible: Boolean = false,
     val isClearFloatingActionButtonVisible: Boolean = false,
+    val isTripOriginRecapVisible: Boolean = true,
     val isTripRecapVisible: Boolean = false,
     val tripRecap: TripUiModel? = null,
     val isNaughtyButtonVisible: Boolean = false,

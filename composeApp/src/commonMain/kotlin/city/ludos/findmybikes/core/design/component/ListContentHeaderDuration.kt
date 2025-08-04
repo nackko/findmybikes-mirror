@@ -7,8 +7,7 @@
 
 package city.ludos.findmybikes.core.design.component
 
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
@@ -19,10 +18,9 @@ fun ListContentHeaderDuration(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
-    Icon(
+    Image(
         painter = iconPainter,
         contentDescription = contentDescription,
-        tint = MaterialTheme.colorScheme.inverseOnSurface,
         modifier = modifier,
     )
 }

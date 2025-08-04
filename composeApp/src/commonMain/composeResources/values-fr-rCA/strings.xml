@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-  <!-- in the form of #[vehilce] -->
-  <string name="availability_count">#vélos</string>
+  <!-- in the form of #[docks] -->
+  <string name="dock_availability_count">#ancrages</string>
   <!-- Displayed in the ui next to the open settings button -->
   <string name="location_permission_required">Permission de geolocation requise</string>
   <!-- Displayed in the ui on the opening screen -->
@@ -32,6 +32,8 @@
   <string name="trip_recap_third_leg_start">Troisième étape: départ à la station de vélo à destination</string>
   <!-- displayed in the ui when an error is of unknown origin -->
   <string name="unknown_error">Erreur indéterminée</string>
+  <!-- in the form of #[vehilce] -->
+  <string name="vehicle_availability_count">#vélos</string>
   <!-- Used in lists when a walk icon is displayed as header -->
   <string name="walk_duration_header_content_description">temps de marche</string>
   <!-- That is the question isn't it? -->

@@ -17,7 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 
 class GetTripFlowUseCase(
@@ -32,13 +32,11 @@ class GetTripFlowUseCase(
     private val tripFlow by lazy {
         combine(
             getUserOriginFlowUseCase()
-                .filterNotNull(),
+                .mapNotNull { it.getOrNull() },
             getTripOriginStationFlowUseCase(),
             getTripDestinationStationFlowUseCase(),
             getTripDestinationFlowUseCase(),
-        ) { userOriginResult, originStation, destinationStation, destination ->
-
-            val userOrigin = userOriginResult.getOrNull() ?: return@combine Trip()
+        ) { userOrigin, originStation, destinationStation, destination ->
 
             val isMultileg = originStation != null && destinationStation != null
 

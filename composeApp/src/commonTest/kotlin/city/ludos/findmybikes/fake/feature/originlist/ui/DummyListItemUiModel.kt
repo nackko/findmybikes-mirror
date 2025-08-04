@@ -7,26 +7,26 @@
 
 package city.ludos.findmybikes.fake.feature.originlist.ui
 
-import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
+import city.ludos.findmybikes.core.list.ui.ListItemUiModel
 
-fun dummyStationList() =
+fun dummyListItemList() =
     listOf(
-        StationUiModel(
-            walkDuration = "2",
+        ListItemUiModel(
+            duration = "2",
             name = "Station 1",
             id = "id1",
-            vehicleCount = 4,
+            availabilityCount = 4,
         ),
-        StationUiModel(
-            walkDuration = "12",
+        ListItemUiModel(
+            duration = "12",
             name = "Station 2",
             id = "id2",
-            vehicleCount = 3,
+            availabilityCount = 3,
         ),
-        StationUiModel(
-            walkDuration = "10",
+        ListItemUiModel(
+            duration = "10",
             name = "Station Three",
             id = "id3",
-            vehicleCount = 0,
+            availabilityCount = 0,
         ),
     )

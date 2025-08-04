@@ -112,6 +112,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
         onNaughtyButtonClick = viewModel::onNaughtyButtonClick,
         isClearFloatingActionButtonVisible = uiState.isClearFloatingActionButtonVisible,
         isTripRecapVisible = uiState.isTripRecapVisible,
+        isTripOriginRecapVisible = uiState.isTripOriginRecapVisible,
         onClearButtonClick = viewModel::onClearButtonClick,
         onPermissionGranted = viewModel::onLocationPermissionGranted,
         onPermissionDenied = viewModel::onLocationPermissionDenied,
@@ -142,6 +143,7 @@ internal fun FindUi(
     errorMessage: String?,
     isNaughtyButtonVisible: Boolean,
     isTripRecapVisible: Boolean,
+    isTripOriginRecapVisible: Boolean,
     onNaughtyButtonClick: () -> Unit,
     permissionStatus: PermissionStatus,
     onPermissionGranted: () -> Unit,
@@ -239,6 +241,7 @@ internal fun FindUi(
                         onClearButtonClick = onClearButtonClick,
                         isClearFloatingActionButtonVisible = isClearFloatingActionButtonVisible,
                         isTripRecapVisible = isTripRecapVisible,
+                        isTripOriginRecapVisible = isTripOriginRecapVisible,
                         modifier =
                             Modifier
                                 .fillMaxSize(),

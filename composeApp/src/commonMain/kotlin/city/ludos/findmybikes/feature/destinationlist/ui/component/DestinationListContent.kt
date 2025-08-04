@@ -1,0 +1,129 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (c) 2025 ludos.city Inc.
+ *
+ * Created on August 03, 2025 by nackko.
+ */
+
+package city.ludos.findmybikes.feature.destinationlist.ui.component
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import city.ludos.findmybikes.core.design.graphic.Icons
+import city.ludos.findmybikes.core.design.layout.Padding
+import city.ludos.findmybikes.core.design.theme.Alpha
+import city.ludos.findmybikes.core.design.theme.Colors
+import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.domain.list.usecase.InverseOnSurface
+import city.ludos.findmybikes.core.domain.list.usecase.IsDarkMode
+import city.ludos.findmybikes.core.domain.list.usecase.IsSelected
+import city.ludos.findmybikes.core.domain.list.usecase.OnSurface
+import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
+import city.ludos.findmybikes.core.domain.list.usecase.Surface
+import city.ludos.findmybikes.core.list.ui.ListItemUiModel
+import city.ludos.findmybikes.core.list.ui.component.ListHeaderRow
+import city.ludos.findmybikes.core.list.ui.component.ListLazyColumn
+import city.ludos.findmybikes.core.list.ui.component.ListPullRefreshBox
+import city.ludos.findmybikes.core.list.ui.component.StationId
+import findmybikes.composeapp.generated.resources.Res
+import findmybikes.composeapp.generated.resources.dock_availability_count
+import findmybikes.composeapp.generated.resources.walk_duration_header_content_description
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.ui.tooling.preview.Preview
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DestinationListContent(
+    stationList: List<ListItemUiModel>,
+    selectedStationId: String,
+    isRefreshing: Boolean,
+    isSystemInDarkTheme: Boolean,
+    getRowStyling: (
+        AvailabilityLevel,
+        IsSelected,
+        IsDarkMode,
+        Surface,
+        OnSurface,
+        InverseOnSurface,
+    ) -> RowStyling,
+    onPullToRefresh: () -> Unit,
+    onRowClick: (StationId) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ListPullRefreshBox(
+        isRefreshing = isRefreshing,
+        onPullToRefresh = onPullToRefresh,
+        isSystemInDarkTheme = isSystemInDarkTheme,
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier,
+        ) {
+            ListHeaderRow(
+                durationIconPainter = painterResource(resource = Icons.inversePinSearch),
+                durationIconContentDescription = stringResource(resource = Res.string.walk_duration_header_content_description), // nope
+                availabilityText = stringResource(resource = Res.string.dock_availability_count),
+                modifier =
+                    Modifier
+                        .testTag(tag = ORIGIN_CONTENT_HEADER_ROW_TAG)
+                        .background(color = MaterialTheme.colorScheme.inverseSurface)
+                        .padding(vertical = Padding.Small.Xxs),
+            )
+
+            ListLazyColumn(
+                stationList = stationList,
+                onRowClick = onRowClick,
+                selectedStationId = selectedStationId,
+                getRowStyling = getRowStyling,
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun StationListPreview() {
+    FindMyBikesTheme {
+        DestinationListContent(
+            stationList =
+                listOf(
+                    ListItemUiModel(
+                        name = "name",
+                        id = "TODO()",
+                        availabilityCount = 2,
+                        duration = "~3min",
+                    ),
+                    ListItemUiModel(
+                        name = "name longer nameeee so much longer",
+                        id = "id2",
+                        availabilityCount = 15,
+                        duration = "~10min",
+                    ),
+                ),
+            onRowClick = {},
+            selectedStationId = "",
+            getRowStyling = { _, _, _, _, _, _ ->
+                RowStyling(
+                    backgroundColor = Colors.selectedRowBackgroundRed,
+                    textColor = Colors.primaryLight,
+                    durationAlpha = Alpha.OPAQUE,
+                    nameAlpha = Alpha.OPAQUE,
+                    availabilityAlpha = Alpha.OPAQUE,
+                )
+            },
+            isRefreshing = false,
+            onPullToRefresh = { },
+            isSystemInDarkTheme = false,
+        )
+    }
+}
+
+internal const val ORIGIN_CONTENT_HEADER_ROW_TAG = "StationList:Header"

@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city Inc.
  *
- * Created on July 18, 2025 by nackko.
+ * Created on July 18, 2025 by nackko. (updated)
  */
 
 package city.ludos.findmybikes.feature.find.ui.component
@@ -15,11 +15,16 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.list.data.DefaultRowStylingStrategy
+import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdFlowUseCase
@@ -33,6 +38,8 @@ import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel
 import city.ludos.findmybikes.feature.originrecap.data.DefaultTripOriginRecapStylingStrategy
 import city.ludos.findmybikes.feature.originrecap.domain.usecase.GetTripOriginRecapStylingUseCase
 import city.ludos.findmybikes.feature.originrecap.domain.usecase.TripOriginRecapStylingStrategy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.TestScope
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
@@ -41,6 +48,7 @@ import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class FindHorizontalPagerTest {
@@ -53,6 +61,7 @@ class FindHorizontalPagerTest {
         koinApplication {
             modules(
                 module {
+                    single<CoroutineScope> { TestScope() }
                     single<MobilityRepositoryInterface> { FakeSuccessMobilityRepository(status = dummyMobilityNetworkSingleStation()) }
                     single<LocationRepositoryInterface> { FakeSuccessLocationRepository() }
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
@@ -63,6 +72,17 @@ class FindHorizontalPagerTest {
                     single { GetTripOriginStationFlowUseCase(repository = get()) }
                     single { GetCurrentMobilityNetworkIdFlowUseCase(repository = get()) }
                     single { SetTripOriginStationUseCase(repository = get()) }
+                    single { GetTripDestinationFlowUseCase(repository = get()) }
+                    single { SetTripDestinationStationUseCase(repository = get()) }
+                    single { GetTripDestinationStationFlowUseCase(repository = get()) }
+                    single {
+                        Get20BestTripListUseCaseFlow(
+                            getUserOriginFlowUseCase = get(),
+                            getMobilityNetworkStatusFlowUseCase = get(),
+                            getTripDestinationUseCase = get(),
+                            scope = get(),
+                        )
+                    }
                     single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
                     single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
                     single {
@@ -74,6 +94,8 @@ class FindHorizontalPagerTest {
                             getTripOriginStationFlowUseCase = get(),
                             setTripOriginStationUseCase = get(),
                             getCurrentMobilityNetworkIdFlowUseCase = get(),
+                            get20BestTripListUseCaseFlow = get(),
+                            getTripDestinationUseCase = get(),
                         )
                     }
                 },
@@ -91,21 +113,51 @@ class FindHorizontalPagerTest {
     }
 
     @Test
-    fun `display expected content`() =
+    fun `display expected content when trip origin recap visible`() =
         runComposeUiTest {
+            var selected: TabSelection? = null
+
             setContent {
                 CompositionLocalProvider(
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindHorizontalPager(
-                        onPageSelected = {},
+                        onPageSelected = { selected = it },
+                        isTripOriginRecapVisible = true,
                     )
                 }
             }
 
+            // initial page is DESTINATION, so callback should have been invoked.
+            assertEquals(TabSelection.DESTINATION, selected)
+
             onNodeWithTag(ROOT_COLUMN_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(HORIZONTAL_PAGER_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(DESTINATION_TAB_TAG, useUnmergedTree = true).assertIsDisplayed()
-            onNodeWithTag(TRIP_ORIGIN_RECAP_TAG, useUnmergedTree = true).assertIsDisplayed()
+        }
+
+    @Test
+    fun `destination tab shows destination list when recap not visible`() =
+        runComposeUiTest {
+            var selected: TabSelection? = null
+
+            setContent {
+                CompositionLocalProvider(
+                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
+                ) {
+                    FindHorizontalPager(
+                        onPageSelected = { selected = it },
+                        isTripOriginRecapVisible = false,
+                    )
+                }
+            }
+
+            // still should select DESTINATION initially
+            assertEquals(TabSelection.DESTINATION, selected)
+
+            onNodeWithTag(ROOT_COLUMN_TAG, useUnmergedTree = true).assertIsDisplayed()
+            onNodeWithTag(HORIZONTAL_PAGER_TAG, useUnmergedTree = true).assertIsDisplayed()
+            // When recap is not visible, the recap-specific tag is absent.
+            onNodeWithTag(DESTINATION_TAB_TAG, useUnmergedTree = true).assertDoesNotExist()
         }
 }

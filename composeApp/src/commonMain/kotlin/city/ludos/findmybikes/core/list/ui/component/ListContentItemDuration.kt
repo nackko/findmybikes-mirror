@@ -5,7 +5,7 @@
  * Created on August 02, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.core.design.component
+package city.ludos.findmybikes.core.list.ui.component
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable

@@ -1,0 +1,152 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (c) 2025 ludos.city Inc.
+ *
+ * Created on August 03, 2025 by nackko.
+ */
+
+package city.ludos.findmybikes.feature.destinationlist.view
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Color.Companion.Transparent
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
+import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
+import city.ludos.findmybikes.core.list.ui.ListItemUiModel
+import city.ludos.findmybikes.core.location.domain.entity.Trip
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.feature.originlist.view.filterOn
+import city.ludos.findmybikes.feature.triprecap.ui.toDestinationStationUiModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.collections.map
+
+internal class DestinationListViewModel(
+    private val getCurrentMobilityNetworkIdFlowUseCase: GetCurrentMobilityNetworkIdFlowUseCase,
+    private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
+    private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
+    private val setTripDestinationStationUseCase: SetTripDestinationStationUseCase,
+    private val get20BestTripListUseCaseFlow: Get20BestTripListUseCaseFlow,
+    private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
+    private val getTripDestinationStationUseCase: GetTripDestinationStationFlowUseCase,
+    private val getRowStylingUseCase: GetRowStylingUseCase,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(value = OriginListUiState())
+    val uiState: StateFlow<OriginListUiState> = _uiState.asStateFlow()
+
+    init {
+        observeTripDestinationStation()
+        observeBestTripList()
+    }
+
+    internal fun getRowStyling(
+        availabilityLevel: AvailabilityLevel,
+        isSelected: Boolean,
+        isDarkMode: Boolean,
+        surface: Color,
+        onSurface: Color,
+        inverseOnSurface: Color,
+    ) = getRowStylingUseCase(
+        availabilityLevel = availabilityLevel,
+        isSelected = isSelected,
+        isDarkMode = isDarkMode,
+        onSurface = onSurface,
+        surface = surface,
+        inverseOnSurface = inverseOnSurface,
+    )
+
+    internal fun onRowClick(stationId: String) =
+        getMobilityNetworkStatusFlowUseCase()
+            .value
+            .getOrNull()
+            ?.stationList
+            ?.find { station ->
+                station.id == stationId
+            }?.let { station ->
+                setTripDestinationStationUseCase(
+                    TripStep.DestinationStation(
+                        id = stationId,
+                        coordinates = station.coordinates,
+                        name = station.name,
+                        slotCount = station.availability.emptySlotCount,
+                    ),
+                )
+            }
+
+    internal fun onPullToRefresh() {
+        _uiState.update { uiState ->
+            uiState.copy(
+                isRefreshing = true,
+            )
+        }
+        viewModelScope.launch {
+            refreshMobilityNetworkStatusUseCase(
+                mobilityNetworkId = getCurrentMobilityNetworkIdFlowUseCase().value,
+            )
+            _uiState.update { prev ->
+                prev.copy(
+                    isRefreshing = false,
+                )
+            }
+        }
+    }
+
+    private fun observeTripDestinationStation() {
+        getTripDestinationStationUseCase()
+            .onEach { originStation ->
+                _uiState.update { prev ->
+                    prev.copy(
+                        selectedTripDestinationStationId = originStation?.id,
+                    )
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    private fun observeBestTripList() {
+        val destinationIsNotNull: Flow<Boolean> =
+            getTripDestinationUseCase()
+                .map { it != null }
+                .distinctUntilChanged()
+
+        get20BestTripListUseCaseFlow()
+            .filterOn(destinationIsNotNull)
+            .filter { tripList -> tripList.isNotEmpty() }
+            .map { tripList ->
+                tripList
+                    .map(Trip::toDestinationStationUiModel)
+                    .distinctBy { station -> station.id }
+            }.onEach { stationUiModelList ->
+                _uiState.update { previousUiState ->
+                    previousUiState.copy(
+                        mobilityNetworkStationList = stationUiModelList,
+                    )
+                }
+            }.launchIn(viewModelScope)
+    }
+}
+
+@KoverExclude
+internal data class OriginListUiState(
+    val isRefreshing: Boolean = false,
+    val selectedTripDestinationStationId: String? = null,
+    val selectedRowBackground: Color = Transparent,
+    val mobilityNetworkStationList: List<ListItemUiModel> = emptyList(),
+)

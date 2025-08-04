@@ -5,32 +5,38 @@
  * Created on July 13, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.feature.originlist.ui
+package city.ludos.findmybikes.core.list.ui
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.navigation.extension.durationTo
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType.Legs
-import city.ludos.findmybikes.feature.originlist.view.toDisplayString
+import kotlin.time.Duration
 
 @KoverExclude
-data class StationUiModel(
-    val walkDuration: String,
+data class ListItemUiModel(
+    val duration: String,
     val name: String,
     val id: String,
-    val vehicleCount: Int,
+    val availabilityCount: Int,
 )
 
-fun Station.toUiModel(userCoordinates: Coordinates): StationUiModel =
-    StationUiModel(
-        walkDuration =
-            userCoordinates
+fun Station.toOriginStationUiModel(originUser: TripStep.OriginUser) =
+    ListItemUiModel(
+        duration =
+            originUser.coordinates
                 .durationTo(
                     to = coordinates,
                     by = Legs,
                 ).toDisplayString(),
         name = name,
         id = id,
-        vehicleCount = availability.freeBikeCount,
+        availabilityCount = availability.freeBikeCount,
     )
+
+internal fun Duration.toDisplayString(): String =
+    when (inWholeMinutes) {
+        in 0..59 -> "~${inWholeMinutes}min"
+        else -> "> 1h"
+    }

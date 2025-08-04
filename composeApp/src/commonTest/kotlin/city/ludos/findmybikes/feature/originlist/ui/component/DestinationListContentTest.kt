@@ -16,12 +16,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
-import city.ludos.findmybikes.core.design.component.LIST_HEADER_AVAILABILITY_TAG
-import city.ludos.findmybikes.core.design.component.LIST_HEADER_DURATION_ICON_TAG
-import city.ludos.findmybikes.core.design.component.LIST_ITEM_AVAILABILITY_TAG_PREFIX
-import city.ludos.findmybikes.core.design.component.LIST_ITEM_DURATION_TAG_PREFIX
-import city.ludos.findmybikes.core.design.component.LIST_ITEM_NAME_TAG_PREFIX
-import city.ludos.findmybikes.core.design.component.LIST_PULL_TO_REFRESH_TAG
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import city.ludos.findmybikes.core.domain.list.usecase.InverseOnSurface
 import city.ludos.findmybikes.core.domain.list.usecase.IsDarkMode
@@ -29,17 +23,25 @@ import city.ludos.findmybikes.core.domain.list.usecase.IsSelected
 import city.ludos.findmybikes.core.domain.list.usecase.OnSurface
 import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.Surface
+import city.ludos.findmybikes.core.list.ui.ListItemUiModel
+import city.ludos.findmybikes.core.list.ui.component.LIST_HEADER_AVAILABILITY_TAG
+import city.ludos.findmybikes.core.list.ui.component.LIST_HEADER_DURATION_ICON_TAG
+import city.ludos.findmybikes.core.list.ui.component.LIST_ITEM_AVAILABILITY_TAG_PREFIX
+import city.ludos.findmybikes.core.list.ui.component.LIST_ITEM_DURATION_TAG_PREFIX
+import city.ludos.findmybikes.core.list.ui.component.LIST_ITEM_NAME_TAG_PREFIX
+import city.ludos.findmybikes.core.list.ui.component.LIST_PULL_TO_REFRESH_TAG
+import city.ludos.findmybikes.core.list.ui.component.StationId
+import city.ludos.findmybikes.fake.feature.originlist.ui.dummyListItemList
 import city.ludos.findmybikes.fake.feature.originlist.ui.dummyRowStyling
-import city.ludos.findmybikes.fake.feature.originlist.ui.dummyStationList
 import city.ludos.findmybikes.fake.feature.originlist.ui.rowStylingLambda
-import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
+import city.ludos.findmybikes.feature.destinationlist.ui.component.DestinationListContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
-class StationListTest {
+class DestinationListContentTest {
     private var clickedStationId: String? = null
     private var pullToRefreshCalled = false
 
@@ -60,7 +62,7 @@ class StationListTest {
     fun `displays header with walk icon and bikes text`() =
         runComposeUiTest {
             setContent {
-                OriginListContent(
+                DestinationListContent(
                     stationList = emptyList(),
                     selectedStationId = "",
                     isRefreshing = false,
@@ -74,33 +76,13 @@ class StationListTest {
             onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
             onNodeWithTag(LIST_HEADER_DURATION_ICON_TAG).assertIsDisplayed()
             onNodeWithTag(LIST_HEADER_AVAILABILITY_TAG).assertIsDisplayed()
-            onNodeWithText("#bikes").assertIsDisplayed()
-        }
-
-    @Test
-    fun `displays pull to refresh container`() =
-        runComposeUiTest {
-            setContent {
-                OriginListContent(
-                    stationList = emptyList(),
-                    selectedStationId = "",
-                    isRefreshing = false,
-                    getRowStyling = rowStylingLambda,
-                    onPullToRefresh = onPullToRefresh,
-                    onRowClick = onRowClick,
-                    isSystemInDarkTheme = false,
-                )
-            }
-
-            onNodeWithTag(LIST_PULL_TO_REFRESH_TAG).assertIsDisplayed()
-            onNodeWithTag(LAZY_COLUMN_TAG).assertIsDisplayed()
         }
 
     @Test
     fun `displays empty list with only header`() =
         runComposeUiTest {
             setContent {
-                OriginListContent(
+                DestinationListContent(
                     stationList = emptyList(),
                     selectedStationId = "",
                     isRefreshing = false,
@@ -122,10 +104,10 @@ class StationListTest {
     @Test
     fun `displays station list with all stations light theme`() =
         runComposeUiTest {
-            val stations = dummyStationList()
+            val stations = dummyListItemList()
 
             setContent {
-                OriginListContent(
+                DestinationListContent(
                     stationList = stations,
                     selectedStationId = "id2",
                     isRefreshing = false,
@@ -148,18 +130,18 @@ class StationListTest {
 
                 // Verify station data is displayed
                 onNodeWithText(station.name).assertIsDisplayed()
-                onNodeWithText(station.walkDuration).assertIsDisplayed()
-                onNodeWithText(station.vehicleCount.toString()).assertIsDisplayed()
+                onNodeWithText(station.duration).assertIsDisplayed()
+                onNodeWithText(station.availabilityCount.toString()).assertIsDisplayed()
             }
         }
 
     @Test
     fun `displays station list with all stations dark theme`() =
         runComposeUiTest {
-            val stations = dummyStationList()
+            val stations = dummyListItemList()
 
             setContent {
-                OriginListContent(
+                DestinationListContent(
                     stationList = stations,
                     selectedStationId = "id2",
                     isRefreshing = false,
@@ -182,8 +164,8 @@ class StationListTest {
 
                 // Verify station data is displayed
                 onNodeWithText(station.name).assertIsDisplayed()
-                onNodeWithText(station.walkDuration).assertIsDisplayed()
-                onNodeWithText(station.vehicleCount.toString()).assertIsDisplayed()
+                onNodeWithText(station.duration).assertIsDisplayed()
+                onNodeWithText(station.availabilityCount.toString()).assertIsDisplayed()
             }
         }
 
@@ -191,10 +173,10 @@ class StationListTest {
     fun `calls onRowClick when station row is clicked`() =
         runComposeUiTest {
             resetCallbacks()
-            val stations = dummyStationList()
+            val stations = dummyListItemList()
 
             setContent {
-                OriginListContent(
+                DestinationListContent(
                     stationList = stations,
                     selectedStationId = "",
                     isRefreshing = false,
@@ -221,7 +203,7 @@ class StationListTest {
     @Test
     fun `calls getRowStyling with correct parameters for each station`() =
         runComposeUiTest {
-            val stations = dummyStationList()
+            val stations = dummyListItemList()
             val stylingCalls = mutableListOf<StylingCall>()
 
             val trackingGetRowStyling: (
@@ -246,7 +228,7 @@ class StationListTest {
             }
 
             setContent {
-                OriginListContent(
+                DestinationListContent(
                     stationList = stations,
                     selectedStationId = "id2", // Station Two is selected
                     isRefreshing = false,
@@ -281,11 +263,11 @@ class StationListTest {
         runComposeUiTest {
             val stations =
                 listOf(
-                    StationUiModel(
-                        walkDuration = "2",
+                    ListItemUiModel(
+                        duration = "2",
                         name = "Test Station",
                         id = "test-id",
-                        vehicleCount = 5,
+                        availabilityCount = 5,
                     ),
                 )
 
@@ -309,7 +291,7 @@ class StationListTest {
             ) -> RowStyling = { _, _, _, _, _, _ -> customStyling }
 
             setContent {
-                OriginListContent(
+                DestinationListContent(
                     stationList = stations,
                     selectedStationId = "",
                     isRefreshing = false,
@@ -331,8 +313,8 @@ class StationListTest {
     fun `shows refreshing state correctly`() =
         runComposeUiTest {
             setContent {
-                OriginListContent(
-                    stationList = dummyStationList(),
+                DestinationListContent(
+                    stationList = dummyListItemList(),
                     selectedStationId = "",
                     isRefreshing = true,
                     getRowStyling = rowStylingLambda,

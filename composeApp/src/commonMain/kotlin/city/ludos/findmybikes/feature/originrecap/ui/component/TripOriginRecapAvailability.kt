@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight.Companion.Bold
 import findmybikes.composeapp.generated.resources.Res
-import findmybikes.composeapp.generated.resources.availability_count
+import findmybikes.composeapp.generated.resources.vehicle_availability_count
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -24,7 +24,7 @@ fun TripOriginRecapAvailability(
     modifier: Modifier = Modifier,
 ) {
     Text(
-        text = "${stringResource(Res.string.availability_count)}: $vehicleCount",
+        text = "${stringResource(Res.string.vehicle_availability_count)}: $vehicleCount",
         color = vehicleCountColor,
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = Bold,

@@ -5,7 +5,7 @@
  * Created on August 02, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.core.design.component
+package city.ludos.findmybikes.core.list.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,13 +26,14 @@ import city.ludos.findmybikes.core.domain.list.usecase.IsSelected
 import city.ludos.findmybikes.core.domain.list.usecase.OnSurface
 import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.Surface
+import city.ludos.findmybikes.core.list.ui.ListItemUiModel
 import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
-import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
-import city.ludos.findmybikes.feature.originlist.ui.component.StationId
+
+internal typealias StationId = String
 
 @Composable
 fun ListItemRow(
-    station: StationUiModel,
+    station: ListItemUiModel,
     onClick: (StationId) -> Unit,
     selectedStationId: StationId,
     getRowStyling: (
@@ -55,7 +56,7 @@ fun ListItemRow(
         availabilityAlpha,
     ) =
         getRowStyling(
-            station.vehicleCount.toAvailabilityLevel(),
+            station.availabilityCount.toAvailabilityLevel(),
             station.id == selectedStationId,
             isSystemInDarkTheme(),
             MaterialTheme.colorScheme.surface,

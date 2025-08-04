@@ -7,16 +7,16 @@
 
 package city.ludos.findmybikes.feature.originlist.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
-import androidx.compose.ui.test.swipeDown
-import city.ludos.findmybikes.fake.feature.originlist.ui.dummyStationList
+import city.ludos.findmybikes.core.list.ui.component.StationId
+import city.ludos.findmybikes.fake.feature.originlist.ui.dummyListItemList
 import city.ludos.findmybikes.fake.feature.originlist.ui.rowStylingLambda
-import city.ludos.findmybikes.feature.originlist.ui.component.StationId
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,7 +53,7 @@ class OriginListUiTest {
                 OriginListUi(
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
-                    stationList = dummyStationList(),
+                    stationList = dummyListItemList(),
                     selectedStationId = "id1",
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = {},
@@ -73,7 +73,7 @@ class OriginListUiTest {
                 OriginListUi(
                     isRefreshing = true,
                     isSystemInDarkTheme = false,
-                    stationList = dummyStationList(),
+                    stationList = dummyListItemList(),
                     selectedStationId = "id2",
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = {},
@@ -86,6 +86,7 @@ class OriginListUiTest {
             onNodeWithTag(ERROR_TAG).assertDoesNotExist()
         }
 
+    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `swipe down invokes pullToRefresh`() =
         runComposeUiTest {
@@ -93,9 +94,9 @@ class OriginListUiTest {
 
             setContent {
                 OriginListUi(
-                    isRefreshing = false,
                     isSystemInDarkTheme = false,
-                    stationList = dummyStationList(),
+                    isRefreshing = false,
+                    stationList = dummyListItemList(),
                     selectedStationId = "id1",
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = { refreshCalled = true },
@@ -103,18 +104,24 @@ class OriginListUiTest {
                 )
             }
 
+            // ensure composable settled
             waitForIdle()
 
-            onNodeWithTag(ORIGIN_LIST_CONTENT_TAG)
-                .assertIsDisplayed()
-                .performTouchInput {
-                    swipeDown(
-                        startY = top,
-                        endY = bottom,
-                    )
-                }
+            val node =
+                onNodeWithTag(ORIGIN_LIST_CONTENT_TAG)
+                    .assertIsDisplayed()
 
-            waitForIdle()
+            // perform an explicit large downward drag to exceed pull-to-refresh threshold
+            node.performTouchInput {
+                val start = center
+                down(start)
+                moveBy(Offset(0f, 300f))
+                up()
+            }
+
+            // give it up to 1 second to fire the refresh callback
+            waitUntil(timeoutMillis = 1_000) { refreshCalled }
+
             assertTrue(refreshCalled, "Expected swipe-down gesture to invoke onPullToRefresh()")
         }
 
@@ -127,7 +134,7 @@ class OriginListUiTest {
                 OriginListUi(
                     isRefreshing = false,
                     isSystemInDarkTheme = false,
-                    stationList = dummyStationList(),
+                    stationList = dummyListItemList(),
                     selectedStationId = "",
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = { },

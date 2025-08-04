@@ -8,9 +8,11 @@
 package city.ludos.findmybikes.core.location.data.repository
 
 import city.ludos.findmybikes.core.domain.LocationSearchException
+import city.ludos.findmybikes.core.domain.UserLocationUpdateException
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
+import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
 import city.ludos.findmybikes.core.location.data.datasource.SearchLocationDataSource
 import city.ludos.findmybikes.core.location.data.datasource.UserLocationDataSource
 import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResponseDto
@@ -18,11 +20,13 @@ import city.ludos.findmybikes.core.location.data.datasource.dto.toDomain
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStation
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 
 class LocationRepository(
     userLocationDataSource: UserLocationDataSource,
@@ -110,11 +114,33 @@ class LocationRepository(
         userLocationDataSource
             .getLocationFlow()
             .map(transform = userLocationResultMapper)
+            .distinctUntilFar(thresholdMeters = LOCATION_UPDATE_DISTANCE_THRESHOLD_METERS)
             .stateIn(
                 scope = scope,
                 started = Eagerly,
-                initialValue = null,
+                initialValue = Result.failure(exception = UserLocationUpdateException.Waiting),
             )
 
-    override val originUserFlow: StateFlow<Result<TripStep.OriginUser>?> = _originUserFlow
+    override val originUserFlow: StateFlow<Result<TripStep.OriginUser>> = _originUserFlow
 }
+
+fun Flow<Result<TripStep.OriginUser>>.distinctUntilFar(thresholdMeters: Double): Flow<Result<TripStep.OriginUser>> {
+    var lastCoords: Coordinates? = null
+    return transform { result ->
+        result
+            .onFailure { emit(result) }
+            .onSuccess { originUser ->
+                val shouldEmit =
+                    lastCoords?.let {
+                        it.distanceTo(destination = originUser.coordinates).meters >= thresholdMeters
+                    } ?: true
+
+                if (shouldEmit) {
+                    emit(result)
+                    lastCoords = originUser.coordinates
+                }
+            }
+    }
+}
+
+private const val LOCATION_UPDATE_DISTANCE_THRESHOLD_METERS = 50.0

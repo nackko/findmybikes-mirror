@@ -8,17 +8,13 @@
 package city.ludos.findmybikes.feature.originlist.ui.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import city.ludos.findmybikes.core.design.component.ListHeaderRow
-import city.ludos.findmybikes.core.design.component.ListItemRow
-import city.ludos.findmybikes.core.design.component.ListPullRefreshBox
 import city.ludos.findmybikes.core.design.graphic.Icons.walk
 import city.ludos.findmybikes.core.design.layout.Padding
 import city.ludos.findmybikes.core.design.theme.Alpha
@@ -31,20 +27,22 @@ import city.ludos.findmybikes.core.domain.list.usecase.IsSelected
 import city.ludos.findmybikes.core.domain.list.usecase.OnSurface
 import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.Surface
-import city.ludos.findmybikes.feature.originlist.ui.StationUiModel
+import city.ludos.findmybikes.core.list.ui.ListItemUiModel
+import city.ludos.findmybikes.core.list.ui.component.ListHeaderRow
+import city.ludos.findmybikes.core.list.ui.component.ListLazyColumn
+import city.ludos.findmybikes.core.list.ui.component.ListPullRefreshBox
+import city.ludos.findmybikes.core.list.ui.component.StationId
 import findmybikes.composeapp.generated.resources.Res
-import findmybikes.composeapp.generated.resources.availability_count
+import findmybikes.composeapp.generated.resources.vehicle_availability_count
 import findmybikes.composeapp.generated.resources.walk_duration_header_content_description
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
-internal typealias StationId = String
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun OriginListContent(
-    stationList: List<StationUiModel>,
+    stationList: List<ListItemUiModel>,
     selectedStationId: String,
     isRefreshing: Boolean,
     isSystemInDarkTheme: Boolean,
@@ -66,40 +64,26 @@ internal fun OriginListContent(
         isSystemInDarkTheme = isSystemInDarkTheme,
         modifier = modifier,
     ) {
-        LazyColumn(
-            modifier =
-                Modifier
-                    .testTag(tag = LAZY_COLUMN_TAG),
+        Column(
+            modifier = Modifier,
         ) {
-            item {
-                ListHeaderRow(
-                    durationIconPainter = painterResource(resource = walk),
-                    durationIconContentDescription = stringResource(resource = Res.string.walk_duration_header_content_description),
-                    availabilityText = stringResource(resource = Res.string.availability_count), // bad resource name
-                    modifier =
-                        Modifier
-                            .testTag(tag = ORIGIN_CONTENT_HEADER_ROW_TAG)
-                            .background(color = MaterialTheme.colorScheme.inverseSurface)
-                            .padding(vertical = Padding.Small.Xxs),
-                )
-            }
+            ListHeaderRow(
+                durationIconPainter = painterResource(resource = walk),
+                durationIconContentDescription = stringResource(resource = Res.string.walk_duration_header_content_description),
+                availabilityText = stringResource(resource = Res.string.vehicle_availability_count),
+                modifier =
+                    Modifier
+                        .testTag(tag = ORIGIN_CONTENT_HEADER_ROW_TAG)
+                        .background(color = MaterialTheme.colorScheme.inverseSurface)
+                        .padding(vertical = Padding.Small.Xxs),
+            )
 
-            stationList.forEach { station ->
-                item {
-                    ListItemRow(
-                        station = station,
-                        onClick = onRowClick,
-                        selectedStationId = selectedStationId,
-                        getRowStyling = getRowStyling,
-                        durationText = station.walkDuration,
-                        availabilityText = station.vehicleCount.toString(),
-                        modifier =
-                            Modifier
-                                .testTag(tag = "$STATION_ROW_TAG_PREFIX${station.id}"),
-                    )
-                    HorizontalDivider()
-                }
-            }
+            ListLazyColumn(
+                stationList = stationList,
+                onRowClick = onRowClick,
+                selectedStationId = selectedStationId,
+                getRowStyling = getRowStyling,
+            )
         }
     }
 }
@@ -111,17 +95,17 @@ private fun StationListPreview() {
         OriginListContent(
             stationList =
                 listOf(
-                    StationUiModel(
+                    ListItemUiModel(
                         name = "name",
                         id = "TODO()",
-                        vehicleCount = 2,
-                        walkDuration = "~3min",
+                        availabilityCount = 2,
+                        duration = "~3min",
                     ),
-                    StationUiModel(
+                    ListItemUiModel(
                         name = "name longer nameeee so much longer",
                         id = "id2",
-                        vehicleCount = 15,
-                        walkDuration = "~10min",
+                        availabilityCount = 15,
+                        duration = "~10min",
                     ),
                 ),
             onRowClick = {},
@@ -141,10 +125,6 @@ private fun StationListPreview() {
         )
     }
 }
-
-internal const val DURATION_COLUMN_WIDTH_PERCENTAGE = 0.2f
-internal const val NAME_COLUMN_WIDTH_PERCENTAGE = 0.6f
-internal const val VEHICLE_COUNT_COLUMN_WIDTH_PERCENTAGE = 0.2f
 
 internal const val LAZY_COLUMN_TAG = "StationList:LazyColumn"
 internal const val ORIGIN_CONTENT_HEADER_ROW_TAG = "StationList:Header"

@@ -9,8 +9,8 @@ package city.ludos.findmybikes.core.mobility.domain.usecase
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 
 class LoadNearestMobilityNetworkStatusUseCase(
     private val getLocationUseCase: GetUserOriginFlowUseCase,
@@ -25,9 +25,8 @@ class LoadNearestMobilityNetworkStatusUseCase(
                 val locationDeferred =
                     async {
                         getLocationUseCase()
-                            .filterNotNull()
-                            .first { result -> result.isSuccess }
-                            .getOrThrow()
+                            .mapNotNull { it.getOrNull() }
+                            .first()
                     }
 
                 val networkListResultDeferred =

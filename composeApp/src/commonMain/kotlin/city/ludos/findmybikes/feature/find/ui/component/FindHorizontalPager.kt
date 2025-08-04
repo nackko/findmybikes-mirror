@@ -25,6 +25,7 @@ import city.ludos.findmybikes.core.design.graphic.Icons
 import city.ludos.findmybikes.core.design.layout.Padding.Medium
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.feature.destinationlist.ui.DestinationListView
 import city.ludos.findmybikes.feature.find.ui.component.FindTabResources.DESTINATION
 import city.ludos.findmybikes.feature.find.ui.component.FindTabResources.ORIGIN
 import city.ludos.findmybikes.feature.originlist.ui.OriginListView
@@ -38,6 +39,7 @@ import org.jetbrains.compose.resources.StringResource
 @Composable
 internal fun FindHorizontalPager(
     onPageSelected: (TabSelection) -> Unit,
+    isTripOriginRecapVisible: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val pagerState =
@@ -78,12 +80,16 @@ internal fun FindHorizontalPager(
                     )
                 }
                 DESTINATION -> {
-                    FindTripOriginRecap(
-                        modifier =
-                            Modifier
-                                .testTag(tag = DESTINATION_TAB_TAG)
-                                .padding(top = Medium.M),
-                    )
+                    if (isTripOriginRecapVisible) {
+                        FindTripOriginRecap(
+                            modifier =
+                                Modifier
+                                    .testTag(tag = DESTINATION_TAB_TAG)
+                                    .padding(top = Medium.M),
+                        )
+                    } else {
+                        DestinationListView()
+                    }
                 }
             }
         }

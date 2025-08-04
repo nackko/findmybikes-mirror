@@ -8,10 +8,11 @@
 package city.ludos.findmybikes.feature.triprecap.ui
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.list.ui.ListItemUiModel
+import city.ludos.findmybikes.core.list.ui.toDisplayString
 import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
-import city.ludos.findmybikes.feature.originlist.view.toDisplayString
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.trip_recap_first_leg_end_destination
 import findmybikes.composeapp.generated.resources.trip_recap_first_leg_end_origin_station
@@ -22,8 +23,6 @@ import findmybikes.composeapp.generated.resources.trip_recap_third_leg_end
 import findmybikes.composeapp.generated.resources.trip_recap_third_leg_start
 import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Duration
-import kotlin.time.DurationUnit
-import kotlin.time.toDuration
 
 @KoverExclude
 data class TripUiModel(
@@ -39,6 +38,26 @@ data class TripUiModel(
     val thirdLegEndIconContentDescriptionResource: StringResource? = null,
     val totalDuration: String? = null,
 )
+
+fun Trip.toOriginStationUiModel(): ListItemUiModel {
+    val origin = (firstLeg as TripLeg.Defined).arrival as TripStep.OriginStation
+    return ListItemUiModel(
+        duration = totalDuration.toDisplayString(),
+        name = origin.name,
+        id = origin.id,
+        availabilityCount = origin.vehicleCount,
+    )
+}
+
+fun Trip.toDestinationStationUiModel(): ListItemUiModel {
+    val destination = (secondLeg as TripLeg.Defined).arrival as TripStep.DestinationStation
+    return ListItemUiModel(
+        duration = totalDuration.toDisplayString(),
+        name = destination.name,
+        id = destination.id,
+        availabilityCount = destination.slotCount,
+    )
+}
 
 fun Trip.toUiModel(): TripUiModel {
     val firstLegDuration = firstLeg.durationOrNull
@@ -56,11 +75,11 @@ fun Trip.toUiModel(): TripUiModel {
 
     val totalDuration =
         listOfNotNull(
-            firstLegDuration?.inWholeMinutes,
-            secondLegDuration?.inWholeMinutes,
-            thirdLegDuration?.inWholeMinutes,
+            firstLegDuration, // ?.inWholeMinutes,
+            secondLegDuration, // ?.inWholeMinutes,
+            thirdLegDuration, // ?.inWholeMinutes,
         ).reduceOrNull { summedDuration, nextDuration -> summedDuration + nextDuration }
-            ?.toDuration(unit = DurationUnit.MINUTES)
+            //    ?.toDuration(unit = DurationUnit.MINUTES)
             ?.toDisplayString()
 
     return TripUiModel(

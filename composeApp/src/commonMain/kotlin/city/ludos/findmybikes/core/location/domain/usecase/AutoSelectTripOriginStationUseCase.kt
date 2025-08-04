@@ -16,7 +16,7 @@ import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.takeWhile
 
 class AutoSelectTripOriginStationUseCase(
@@ -30,12 +30,12 @@ class AutoSelectTripOriginStationUseCase(
             getMobilityNetworkStatusFlowUseCase(),
             getTripOriginStationFlowUseCase(),
             getUserLocationFlowUseCase()
-                .filterNotNull(),
+                .mapNotNull { it.getOrNull() },
         ) { networkStatus, tripOrigin, userLocationResult ->
             AutoSelectionData(
                 networkStatus = networkStatus,
                 currentTripOrigin = tripOrigin,
-                userLocationResult = userLocationResult,
+                originUser = userLocationResult,
             )
         }.takeWhile { data -> data.currentTripOrigin == null }
             .collect { data ->
@@ -51,9 +51,9 @@ class AutoSelectTripOriginStationUseCase(
 
     private fun findNearestAvailableStation(data: AutoSelectionData): TripStep.OriginStation? {
         val stationList = data.networkStatus.getOrNull()?.stationList
-        val userLocation = data.userLocationResult.getOrNull()
+        val userLocation = data.originUser
 
-        if (stationList.isNullOrEmpty() || userLocation == null) {
+        if (stationList.isNullOrEmpty()) {
             return null
         }
 
@@ -76,6 +76,6 @@ class AutoSelectTripOriginStationUseCase(
     private data class AutoSelectionData(
         val networkStatus: Result<MobilityNetworkStatus>,
         val currentTripOrigin: TripStep.OriginStation?,
-        val userLocationResult: Result<TripStep.OriginUser>,
+        val originUser: TripStep.OriginUser,
     )
 }

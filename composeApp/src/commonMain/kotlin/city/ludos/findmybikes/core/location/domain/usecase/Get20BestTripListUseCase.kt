@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.core.location.domain.usecase
 
-import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.CRITICAL
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.HIGH
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
 import city.ludos.findmybikes.core.domain.navigation.extension.durationTo
@@ -26,9 +26,11 @@ import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
+import kotlin.time.Duration
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class Get20BestTripListUseCaseFlow(
@@ -37,116 +39,26 @@ class Get20BestTripListUseCaseFlow(
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val scope: CoroutineScope,
 ) {
-    operator fun invoke(): StateFlow<List<Trip>> = best20TripListFlow
+    operator fun invoke(): StateFlow<List<Trip>> = bestTripListFlow
 
-    private val best20TripListFlow by lazy {
+    private val bestTripListFlow by lazy {
         combine(
             getTripDestinationUseCase(),
-            getUserOriginFlowUseCase().filterNotNull().distinctUntilChanged(),
+            getUserOriginFlowUseCase()
+                .mapNotNull { it.getOrNull() },
             getMobilityNetworkStatusFlowUseCase(),
-        ) { destination, originUser, mobilityStatusResponse ->
-            Triple(destination, originUser.getOrNull(), mobilityStatusResponse.getOrNull())
+        ) { destination, originUserResult, mobilityStatusResponse ->
+            Triple(destination, originUserResult, mobilityStatusResponse.getOrNull())
         }.mapLatest { (destination, originUser, mobilityStatus) ->
-            if (destination == null || mobilityStatus == null || originUser == null) {
-                return@mapLatest emptyList()
-            }
-
-            val userCoordinates = originUser.coordinates
-            val destinationCoordinates = destination.coordinates
-            val stationList = mobilityStatus.stationList
-
-            val nearestToUser =
-                stationList.takeNearestUntilPreferredCount(
-                    fromCoordinates = userCoordinates,
-                    isPreferred = { station -> station.availability.freeBikeCount.toAvailabilityLevel() != CRITICAL },
+            if (destination == null || mobilityStatus == null) {
+                emptyList()
+            } else {
+                computeTrips(
+                    originUser = originUser,
+                    destination = destination,
+                    stationList = mobilityStatus.stationList,
                 )
-
-            val nearestToDestination =
-                stationList.takeNearestUntilPreferredCount(
-                    fromCoordinates = destinationCoordinates,
-                    isPreferred = { station -> station.availability.emptySlotCount.toAvailabilityLevel() != CRITICAL },
-                )
-
-            val tripOptions = mutableListOf<Trip>()
-
-            for (originStation in nearestToUser) {
-                for (destinationStation in nearestToDestination) {
-                    if (originStation == destinationStation) {
-                        continue
-                    }
-
-                    val walkToOriginStationDuration =
-                        userCoordinates.durationTo(
-                            to = originStation.coordinates,
-                            by = VehicleType.Legs,
-                        )
-                    val bikeToDestinationStationDuration =
-                        originStation.coordinates.durationTo(
-                            to = destinationStation.coordinates,
-                            by = VehicleType.Bike,
-                        )
-                    val walkToDestinationDuration =
-                        destinationStation.coordinates.durationTo(
-                            to = destinationCoordinates,
-                            by = VehicleType.Legs,
-                        )
-                    val totalDurationMinutes =
-                        walkToOriginStationDuration +
-                            bikeToDestinationStationDuration +
-                            walkToDestinationDuration
-
-                    val originStationStep =
-                        TripStep.OriginStation(
-                            coordinates = originStation.coordinates,
-                            id = originStation.id,
-                            name = originStation.name,
-                            vehicleCount = originStation.availability.freeBikeCount,
-                        )
-                    val destinationStationStep =
-                        TripStep.DestinationStation(
-                            coordinates = destinationStation.coordinates,
-                            id = destinationStation.id,
-                            name = destinationStation.name,
-                            slotCount = destinationStation.availability.emptySlotCount,
-                        )
-                    val destinationStep =
-                        TripStep.Destination(
-                            coordinates = destinationCoordinates,
-                            name = destination.name,
-                            address = destination.address,
-                        )
-
-                    val firstLeg =
-                        TripLeg.Defined(
-                            depart = originUser,
-                            arrival = originStationStep,
-                            duration = walkToOriginStationDuration,
-                        )
-                    val secondLeg =
-                        TripLeg.Defined(
-                            depart = originStationStep,
-                            arrival = destinationStationStep,
-                            duration = bikeToDestinationStationDuration,
-                        )
-                    val thirdLeg =
-                        TripLeg.Defined(
-                            depart = destinationStationStep,
-                            arrival = destinationStep,
-                            duration = walkToDestinationDuration,
-                        )
-
-                    tripOptions +=
-                        Trip(
-                            firstLeg = firstLeg,
-                            secondLeg = secondLeg,
-                            thirdLeg = thirdLeg,
-                            totalDuration = totalDurationMinutes,
-                        )
-                }
             }
-            tripOptions
-                .sortedBy { trip -> trip.totalDuration }
-                .take(n = TRIP_COUNT)
         }.distinctUntilChanged()
             .stateIn(
                 scope = scope,
@@ -155,19 +67,238 @@ class Get20BestTripListUseCaseFlow(
             )
     }
 
-    private fun List<Station>.takeNearestUntilPreferredCount(
-        fromCoordinates: Coordinates,
-        isPreferred: (Station) -> Boolean,
-    ): List<Station> =
-        buildList {
-            val sorted = this@takeNearestUntilPreferredCount.sortedBy { fromCoordinates.distanceTo(destination = it.coordinates).meters }
-            var preferredSeen = 0
-            for (station in sorted) {
-                add(station)
-                if (isPreferred(station) && ++preferredSeen >= PREFERRED_STATION_COUNT) break
+    private fun computeTrips(
+        originUser: TripStep.OriginUser,
+        destination: TripStep.Destination,
+        stationList: List<Station>,
+    ): List<Trip> {
+        val userCoordinates = originUser.coordinates
+        val destinationCoordinates = destination.coordinates
+
+        // Caches for expensive computation
+        val distanceCache = mutableMapOf<DistanceKey, Double>()
+        val durationCache = mutableMapOf<DurationKey, Duration>()
+
+        fun distanceCached(
+            from: Coordinates,
+            to: Coordinates,
+        ): Double {
+            val key = DistanceKey(from, to)
+            return distanceCache.getOrPut(key) {
+                from.distanceTo(destination = to).meters
             }
         }
+
+        fun durationCached(
+            from: Coordinates,
+            to: Coordinates,
+            by: VehicleType,
+        ): Duration {
+            val key = DurationKey(from, to, by)
+            return durationCache.getOrPut(key) {
+                from.durationTo(to = to, by = by)
+            }
+        }
+
+        // Base sorted lists for widening
+        val originsByProximityToUser = stationList.sortedBy { distanceCached(userCoordinates, it.coordinates) }
+        val destinationsByProximityToDestination = stationList.sortedBy { distanceCached(destinationCoordinates, it.coordinates) }
+
+        // Collector result holder
+        data class CollectedTrips(
+            val highAvailability: List<Trip>,
+            val skippedLowAvailability: List<Trip>,
+        )
+
+        // Generic collector: primary = origin/destination side, secondary = the other
+        fun collectBestPerPrimary(
+            primaryStations: List<Station>,
+            secondaryStations: List<Station>,
+            isPrimaryHigh: (Station) -> Boolean,
+            secondaryFilter: (primary: Station, secondary: Station) -> Boolean,
+            buildTrip: (primary: Station, secondary: Station) -> Trip?,
+            quota: Int,
+        ): CollectedTrips {
+            val bestPerPrimary = mutableMapOf<String, Trip>() // primaryId -> best trip so far
+            val highAvail = mutableListOf<Trip>()
+            val skippedLow = mutableListOf<Trip>()
+
+            var primaryWindow = INITIAL_WINDOW_SIZE.coerceAtMost(primaryStations.size)
+            var secondaryWindow = INITIAL_WINDOW_SIZE.coerceAtMost(secondaryStations.size)
+
+            fun recomputeBuckets() {
+                val primaries = primaryStations.take(primaryWindow)
+                val secondaries = secondaryStations.take(secondaryWindow)
+
+                // Update best per primary
+                primaries.forEach { primary ->
+                    val candidateBest =
+                        secondaries
+                            .asSequence()
+                            .filter { secondaryFilter(primary, it) }
+                            .mapNotNull { secondary -> buildTrip(primary, secondary) }
+                            .minByOrNull { it.totalDuration }
+
+                    if (candidateBest != null) {
+                        val existing = bestPerPrimary[primary.id]
+                        if (existing == null || candidateBest.totalDuration < existing.totalDuration) {
+                            bestPerPrimary[primary.id] = candidateBest
+                        }
+                    }
+                }
+
+                // Rebuild quotas in full primary order
+                highAvail.clear()
+                skippedLow.clear()
+                for (primary in primaryStations) {
+                    val trip = bestPerPrimary[primary.id] ?: continue
+                    if (isPrimaryHigh(primary)) {
+                        if (highAvail.size < quota) highAvail += trip
+                    } else {
+                        if (highAvail.size < quota) skippedLow += trip
+                    }
+                    if (highAvail.size >= quota) break
+                }
+            }
+
+            // Progressive widening
+            while (highAvail.size < quota &&
+                (primaryWindow < primaryStations.size || secondaryWindow < secondaryStations.size)
+            ) {
+                recomputeBuckets()
+                if (highAvail.size >= quota) break
+                if (primaryWindow < primaryStations.size) {
+                    primaryWindow = (primaryWindow * 2).coerceAtMost(primaryStations.size)
+                } else if (secondaryWindow < secondaryStations.size) {
+                    secondaryWindow = (secondaryWindow * 2).coerceAtMost(secondaryStations.size)
+                } else {
+                    break
+                }
+            }
+            recomputeBuckets() // final state
+            return CollectedTrips(highAvailability = highAvail.toList(), skippedLowAvailability = skippedLow.toList())
+        }
+
+        // Origin side: freeBikeCount availability HIGH
+        val originSide =
+            collectBestPerPrimary(
+                primaryStations = originsByProximityToUser,
+                secondaryStations = destinationsByProximityToDestination,
+                isPrimaryHigh = { it.availability.freeBikeCount.toAvailabilityLevel() == HIGH },
+                secondaryFilter = { origin, dest -> origin.id != dest.id },
+                buildTrip = { origin, dest ->
+                    buildTrip(
+                        originUser = originUser,
+                        originStation = origin,
+                        destinationStation = dest,
+                        destination = destination,
+                        userCoordinates = userCoordinates,
+                        destinationCoordinates = destinationCoordinates,
+                        durationCached = ::durationCached,
+                    )
+                },
+                quota = ORIGIN_HIGH_AVAILABILITY_QUOTA,
+            )
+
+        // Destination side: emptySlotCount availability HIGH
+        val destinationSide =
+            collectBestPerPrimary(
+                primaryStations = destinationsByProximityToDestination,
+                secondaryStations = originsByProximityToUser,
+                isPrimaryHigh = { it.availability.emptySlotCount.toAvailabilityLevel() == HIGH },
+                secondaryFilter = { dest, origin -> dest.id != origin.id },
+                buildTrip = { dest, origin ->
+                    buildTrip(
+                        originUser = originUser,
+                        originStation = origin,
+                        destinationStation = dest,
+                        destination = destination,
+                        userCoordinates = userCoordinates,
+                        destinationCoordinates = destinationCoordinates,
+                        durationCached = ::durationCached,
+                    )
+                },
+                quota = DESTINATION_HIGH_AVAILABILITY_QUOTA,
+            )
+
+        // Merge and sort (no dedupe)
+        return buildList {
+            addAll(originSide.highAvailability)
+            addAll(originSide.skippedLowAvailability)
+            addAll(destinationSide.highAvailability)
+            addAll(destinationSide.skippedLowAvailability)
+        }.sortedBy { it.totalDuration }
+    }
+
+    private fun buildTrip(
+        originUser: TripStep.OriginUser,
+        originStation: Station,
+        destinationStation: Station,
+        destination: TripStep.Destination,
+        userCoordinates: Coordinates,
+        destinationCoordinates: Coordinates,
+        durationCached: (Coordinates, Coordinates, VehicleType) -> Duration,
+    ): Trip? {
+        val walkToOrigin = durationCached(userCoordinates, originStation.coordinates, VehicleType.Legs)
+        val bikeBetween = durationCached(originStation.coordinates, destinationStation.coordinates, VehicleType.Bike)
+        val walkToDest = durationCached(destinationStation.coordinates, destinationCoordinates, VehicleType.Legs)
+
+        val totalDuration: Duration = walkToOrigin.plus(bikeBetween).plus(walkToDest)
+
+        val originStationStep =
+            TripStep.OriginStation(
+                coordinates = originStation.coordinates,
+                id = originStation.id,
+                name = originStation.name,
+                vehicleCount = originStation.availability.freeBikeCount,
+            )
+        val destinationStationStep =
+            TripStep.DestinationStation(
+                coordinates = destinationStation.coordinates,
+                id = destinationStation.id,
+                name = destinationStation.name,
+                slotCount = destinationStation.availability.emptySlotCount,
+            )
+
+        val firstLeg =
+            TripLeg.Defined(
+                depart = originUser,
+                arrival = originStationStep,
+                duration = walkToOrigin,
+            )
+        val secondLeg =
+            TripLeg.Defined(
+                depart = originStationStep,
+                arrival = destinationStationStep,
+                duration = bikeBetween,
+            )
+        val thirdLeg =
+            TripLeg.Defined(
+                depart = destinationStationStep,
+                arrival = destination,
+                duration = walkToDest,
+            )
+
+        return Trip(
+            firstLeg = firstLeg,
+            secondLeg = secondLeg,
+            thirdLeg = thirdLeg,
+            totalDuration = totalDuration,
+        )
+    }
+
+    private data class DistanceKey(
+        val from: Coordinates,
+        val to: Coordinates,
+    )
+
+    private data class DurationKey(
+        val from: Coordinates,
+        val to: Coordinates,
+        val mode: VehicleType,
+    )
 }
 
-private const val PREFERRED_STATION_COUNT = 20
-private const val TRIP_COUNT = 25
+private const val ORIGIN_HIGH_AVAILABILITY_QUOTA = 20
+private const val DESTINATION_HIGH_AVAILABILITY_QUOTA = 20
+private const val INITIAL_WINDOW_SIZE = 10

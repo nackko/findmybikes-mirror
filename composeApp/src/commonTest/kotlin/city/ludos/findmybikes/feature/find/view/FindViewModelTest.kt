@@ -26,20 +26,20 @@ import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginS
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkLocation
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetNearestMobilityNetworkIdUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetNearestMobilityNetworkDetailsUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.SetCurrentMobilityNetworkIdUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.SetCurrentMobilityNetworkDetailsUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
 import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
 import city.ludos.findmybikes.fake.core.location.data.FakeLocationUpdateStarter
@@ -75,8 +75,8 @@ class FindViewModelTest {
         LoadNearestMobilityNetworkStatusUseCase(
             getLocationUseCase = GetUserOriginFlowUseCase(locationRepository),
             getMobilityNetworkListUseCase = GetMobilityNetworkListUseCase(mobilityRepository),
-            getNearestMobilityNetworkIdUseCase = GetNearestMobilityNetworkIdUseCase(),
-            setCurrentMobilityNetworkIdUseCase = SetCurrentMobilityNetworkIdUseCase(mobilityRepository),
+            getNearestMobilityNetworkDetailsUseCase = GetNearestMobilityNetworkDetailsUseCase(),
+            setCurrentMobilityNetworkDetailsUseCase = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepository),
             refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepository),
         )
 
@@ -126,6 +126,7 @@ class FindViewModelTest {
         return FindViewModel(
             startUserLocationUpdateUseCase = startLocationUpdateUseCase,
             getUserLocationFlowUseCase = getUserOriginFlowUseCase,
+            getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo),
             loadNearestMobilityNetworkStatusUseCase = loadNearestMobilityNetworkStatusUseCase,
             setTabSelectionUseCase = setTabSelectionUseCase,
             getTabSelectionFlowUseCase = getTabSelectionFlowUseCase,
@@ -276,10 +277,7 @@ class FindViewModelTest {
                 TripStep.Destination(
                     coordinates = Coordinates(0.0, 0.0),
                     name = "Home",
-                    address =
-                        Address(
-                            houseNumber = "Addr",
-                        ),
+                    address = Address(houseNumber = "Addr"),
                 ),
             )
 
@@ -313,10 +311,7 @@ class FindViewModelTest {
                 TripStep.Destination(
                     coordinates = Coordinates(0.0, 0.0),
                     name = "Home",
-                    address =
-                        Address(
-                            houseNumber = "Addr2",
-                        ),
+                    address = Address(houseNumber = "Addr2"),
                 ),
             )
 
@@ -495,12 +490,13 @@ class FindViewModelTest {
             val stationStatus = dummyMobilityNetworkMultipleStations()
             val networkLocations =
                 listOf(
-                    MobilityNetworkLocation(
+                    MobilityNetworkDetails(
                         id = stationStatus.id,
                         name = stationStatus.id,
                         href = "href",
                         location = Coordinates(514.0, 514.0),
                         city = "mtl",
+                        country = "Canada",
                     ),
                 )
             val mobilityRepo = FakeSuccessMobilityRepository(status = stationStatus, networkList = networkLocations)
@@ -530,7 +526,6 @@ class FindViewModelTest {
             val loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo)
             val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
             val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
-            val getTripDestinationStationFlowUseCase = GetTripDestinationStationFlowUseCase(locationRepo)
             val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(locationRepo)
 
             // Pre-set existing origin
@@ -570,6 +565,7 @@ class FindViewModelTest {
                 FindViewModel(
                     startUserLocationUpdateUseCase = startLocationUpdateUseCase,
                     getUserLocationFlowUseCase = getUserOriginFlowUseCase,
+                    getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo),
                     loadNearestMobilityNetworkStatusUseCase = loadNearestMobilityNetworkStatusUseCase,
                     setTabSelectionUseCase = setTabSelectionUseCase,
                     getTabSelectionFlowUseCase = getTabSelectionFlowUseCase,

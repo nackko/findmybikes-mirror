@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.core.mobility.domain.repository
 
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkLocation
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
 import kotlinx.coroutines.flow.StateFlow
 
@@ -16,9 +16,9 @@ interface MobilityRepositoryInterface {
 
     suspend fun getStatus(mobilityNetworkId: String?)
 
-    suspend fun getNetworkLocationList(): Result<List<MobilityNetworkLocation>>
+    suspend fun getNetworkLocationList(): Result<List<MobilityNetworkDetails>>
 
-    val currentMobilityNetworkIdFlow: StateFlow<String?>
+    val currentMobilityNetworkDetailsFlow: StateFlow<MobilityNetworkDetails?>
 
-    fun setCurrentMobilityNetworkId(mobilityNetworkId: String)
+    fun setCurrentMobilityNetworkDetails(mobilityNetworkDetails: MobilityNetworkDetails)
 }

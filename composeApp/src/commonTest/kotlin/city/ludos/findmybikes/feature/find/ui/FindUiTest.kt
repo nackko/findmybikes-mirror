@@ -37,7 +37,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseC
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
@@ -97,10 +97,7 @@ class FindUiTest : KoinTest {
                     single { GetUserOriginFlowUseCase(repository = get()) }
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
                     single { GetMarkerStylingUseCase(stylingStrategy = get()) }
-                    single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
-                    single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
-                    single { GetTripOriginStationFlowUseCase(repository = get()) }
-                    single { GetCurrentMobilityNetworkIdFlowUseCase(repository = get()) }
+                    single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
                     single { GetSearchResultFlowUseCase(repository = get()) }
                     single { SubmitSearchQueryUseCase(repository = get()) }
                     single { SetTripOriginStationUseCase(repository = get()) }
@@ -109,6 +106,22 @@ class FindUiTest : KoinTest {
                     single { GetTripDestinationFlowUseCase(repository = get()) }
                     single { SetTripDestinationUseCase(repository = get()) }
                     single { SetTripDestinationStationUseCase(repository = get()) }
+                    single { GetTripOriginStationFlowUseCase(repository = get()) }
+                    single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
+                    single {
+                        GetTripOriginRecapStylingUseCase(
+                            stylingStrategy = get(),
+                        )
+                    }
+                    single {
+                        GetTripFlowUseCase(
+                            getUserOriginFlowUseCase = get(),
+                            getTripOriginStationFlowUseCase = get(),
+                            getTripDestinationStationFlowUseCase = get(),
+                            getTripDestinationFlowUseCase = get(),
+                            scope = get(),
+                        )
+                    }
                     single { GetTripDestinationStationFlowUseCase(repository = get()) }
                     single {
                         Get20BestTripListUseCaseFlow(
@@ -149,6 +162,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -187,6 +203,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -226,6 +245,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -265,6 +287,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -304,6 +329,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -343,6 +371,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -382,6 +413,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -421,6 +455,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -461,6 +498,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -501,6 +541,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = true,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -541,6 +584,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -580,6 +626,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -619,6 +668,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = true,
                         onClearButtonClick = {},
@@ -655,6 +707,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -693,6 +748,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = true,
                         onClearButtonClick = { clearClicked = true },
@@ -733,6 +791,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -770,6 +831,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -807,6 +871,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -844,6 +911,9 @@ class FindUiTest : KoinTest {
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
                     FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},

@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="app_name">#vélocalise</string>
   <!-- in the form of #[docks] -->
   <string name="dock_availability_count">#ancrages</string>
+  <!-- Used to build the mobility betwork related hashtag -->
+  <string name="hashtag_template">#vélocalise\%1$s</string>
   <!-- Displayed in the ui next to the open settings button -->
   <string name="location_permission_required">Permission de geolocation requise</string>
-  <!-- Displayed in the ui on the opening screen -->
-  <string name="main_topbar_title">#vélocalisebixi</string>
+  <!-- Used to build the subtitle in the top bar -->
+  <string name="location_template">à \%1$s, \%2$s</string>
   <!-- Displayed when the search query string does not yield any results -->
   <string name="no_search_result">Pas de résultats - cliquer ici pour sortir</string>
   <!-- Label on the open settings button for location permission -->

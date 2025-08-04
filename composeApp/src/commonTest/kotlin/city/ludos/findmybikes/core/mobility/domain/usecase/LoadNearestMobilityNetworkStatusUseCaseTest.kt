@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -28,25 +29,24 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
     private fun makeUseCase(
         locationRepo: GetUserOriginFlowUseCase,
         listRepo: GetMobilityNetworkListUseCase,
-        nearest: GetNearestMobilityNetworkIdUseCase = GetNearestMobilityNetworkIdUseCase(),
-        setId: SetCurrentMobilityNetworkIdUseCase,
+        nearest: GetNearestMobilityNetworkDetailsUseCase = GetNearestMobilityNetworkDetailsUseCase(),
+        setDetails: SetCurrentMobilityNetworkDetailsUseCase,
         refresh: RefreshMobilityNetworkStatusUseCase,
     ) = LoadNearestMobilityNetworkStatusUseCase(
         getLocationUseCase = locationRepo,
         getMobilityNetworkListUseCase = listRepo,
-        getNearestMobilityNetworkIdUseCase = nearest,
-        setCurrentMobilityNetworkIdUseCase = setId,
+        getNearestMobilityNetworkDetailsUseCase = nearest,
+        setCurrentMobilityNetworkDetailsUseCase = setDetails,
         refreshMobilityNetworkStatusUseCase = refresh,
     )
 
     @Test
-    fun `happy path sets current id and refreshes`() =
+    fun `happy path sets current details and refreshes`() =
         runTest {
             // arrange
             val dispatcher = StandardTestDispatcher(testScheduler)
 
             val coords = Coordinates(0.0, 0.0)
-            // <-- wrap coords in Result.success(...) here:
             val locationUseCase =
                 GetUserOriginFlowUseCase(
                     FakeSuccessLocationRepository(Result.success(coords)),
@@ -59,24 +59,28 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                     networkList = netList,
                 )
             val listUseCase = GetMobilityNetworkListUseCase(mobilityRepo)
-            val setIdUseCase = SetCurrentMobilityNetworkIdUseCase(mobilityRepo)
+            val setDetailsUseCase = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)
             val refreshUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo)
             val useCase =
                 makeUseCase(
                     locationUseCase,
                     listUseCase,
-                    setId = setIdUseCase,
+                    setDetails = setDetailsUseCase,
                     refresh = refreshUseCase,
                 )
 
             // act
+            // ensure any upstream flows have had a chance to emit if needed
             advanceUntilIdle()
             val result = useCase()
 
             // assert
             assertTrue(result.isSuccess)
-            // nearest is "near"
-            assertEquals("near", mobilityRepo.currentMobilityNetworkIdFlow.value!!)
+
+            val current = mobilityRepo.currentMobilityNetworkDetailsFlow.value
+            assertNotNull(current)
+            assertEquals("near", current.id) // nearest network is "near"
+
             // refresh wrote the status again (success)
             assertTrue(mobilityRepo.statusFlow.value.isSuccess)
         }
@@ -86,7 +90,6 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
         runTest {
             val locationUseCase =
                 GetUserOriginFlowUseCase(
-                    // <-- and here:
                     FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0))),
                 )
             val failure = RuntimeException("no list")
@@ -96,7 +99,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                 makeUseCase(
                     locationUseCase,
                     listUseCase,
-                    setId = SetCurrentMobilityNetworkIdUseCase(mobilityRepo),
+                    setDetails = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo),
                     refresh = RefreshMobilityNetworkStatusUseCase(mobilityRepo),
                 )
 
@@ -113,7 +116,6 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
         runTest {
             val locationUseCase =
                 GetUserOriginFlowUseCase(
-                    // <-- and here:
                     FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0))),
                 )
             // a repo that returns an empty list
@@ -127,7 +129,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                 makeUseCase(
                     locationUseCase,
                     listUseCase,
-                    setId = SetCurrentMobilityNetworkIdUseCase(mobilityRepo),
+                    setDetails = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo),
                     refresh = RefreshMobilityNetworkStatusUseCase(mobilityRepo),
                 )
 
@@ -135,7 +137,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
 
             assertTrue(result.isFailure)
             assertTrue(result.exceptionOrNull() is EmptyLocationList)
-            // id remains null
-            assertTrue(mobilityRepo.currentMobilityNetworkIdFlow.value == null)
+            // details remain null
+            assertTrue(mobilityRepo.currentMobilityNetworkDetailsFlow.value == null)
         }
 }

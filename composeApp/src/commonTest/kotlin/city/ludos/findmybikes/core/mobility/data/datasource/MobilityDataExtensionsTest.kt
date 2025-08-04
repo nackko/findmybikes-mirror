@@ -15,7 +15,6 @@ import city.ludos.findmybikes.core.mobility.data.datasource.dto.VehicleDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.VehicleExtraDto
 import city.ludos.findmybikes.core.mobility.domain.entity.PaymentMethod
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
-import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyLocationDto
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkDto
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkListResponseDto
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkStatusDto
@@ -32,14 +31,6 @@ import kotlin.time.Instant
 
 @Suppress("FunctionNaming")
 class MappingExtensionsTest {
-    @Test fun `LocationDto toDomain`() {
-        val dto = dummyLocationDto()
-        val domain = dto.toDomain()
-
-        assertEquals(Coordinates(514.0, 514.0), domain.coordinates)
-        assertEquals("Mtl", domain.city)
-    }
-
     @OptIn(ExperimentalTime::class)
     @Test
     fun `StationDto toDomain`() {

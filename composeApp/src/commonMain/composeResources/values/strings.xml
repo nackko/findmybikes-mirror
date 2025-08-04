@@ -1,18 +1,14 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!--
-  ~ SPDX-License-Identifier: GPL-3.0-or-later
-  ~ Copyright (c) 2025 ludos.city Inc.
-  ~
-  ~ Created on August 03, 2025 by nackko.
-  -->
-
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="app_name">#findmybikes</string>
   <!-- in the form of #[docks] -->
   <string name="dock_availability_count">#docks</string>
+  <!-- Used to build the mobility betwork related hashtag -->
+  <string name="hashtag_template">#findmy\%1$sbikes</string>
   <!-- Displayed in the ui next to the open settings button -->
   <string name="location_permission_required">Location permission required</string>
-  <!-- Displayed in the ui on the opening screen -->
-  <string name="main_topbar_title">#findmybixibikes</string>
+  <!-- Used to build the subtitle in the top bar -->
+  <string name="location_template">in \%1$s, \%2$s</string>
   <!-- Displayed when the search query string does not yield any results -->
   <string name="no_search_result">No results - tap here to dismiss</string>
   <!-- Label on the open settings button for location permission -->

@@ -23,7 +23,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseC
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 import kotlin.collections.emptyList
 
 internal class OriginListViewModel(
-    private val getCurrentMobilityNetworkIdFlowUseCase: GetCurrentMobilityNetworkIdFlowUseCase,
+    private val getCurrentMobilityNetworkDetailsFlowUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
     private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
     private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
@@ -103,7 +103,7 @@ internal class OriginListViewModel(
         viewModelScope.launch {
             try {
                 refreshMobilityNetworkStatusUseCase(
-                    mobilityNetworkId = getCurrentMobilityNetworkIdFlowUseCase().value,
+                    mobilityNetworkId = getCurrentMobilityNetworkDetailsFlowUseCase().value?.id,
                 )
             } catch (_: Throwable) {
                 // swallow / log if desired

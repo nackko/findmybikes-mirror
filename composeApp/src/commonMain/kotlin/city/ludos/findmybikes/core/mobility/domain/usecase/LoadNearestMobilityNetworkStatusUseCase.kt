@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.mapNotNull
 class LoadNearestMobilityNetworkStatusUseCase(
     private val getLocationUseCase: GetUserOriginFlowUseCase,
     private val getMobilityNetworkListUseCase: GetMobilityNetworkListUseCase,
-    private val getNearestMobilityNetworkIdUseCase: GetNearestMobilityNetworkIdUseCase,
-    private val setCurrentMobilityNetworkIdUseCase: SetCurrentMobilityNetworkIdUseCase,
+    private val getNearestMobilityNetworkDetailsUseCase: GetNearestMobilityNetworkDetailsUseCase,
+    private val setCurrentMobilityNetworkDetailsUseCase: SetCurrentMobilityNetworkDetailsUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
 ) {
     suspend operator fun invoke(): Result<Unit> =
@@ -39,15 +39,15 @@ class LoadNearestMobilityNetworkStatusUseCase(
 
                 networkListResult.fold(
                     onSuccess = { networkList ->
-                        val nearestId =
-                            getNearestMobilityNetworkIdUseCase(
+                        val nearestMobilityNetwork =
+                            getNearestMobilityNetworkDetailsUseCase(
                                 networkList = networkList,
                                 userCoordinates = originUser.coordinates,
                             )
-                        setCurrentMobilityNetworkIdUseCase(
-                            mobilityNetworkId = nearestId,
+                        setCurrentMobilityNetworkDetailsUseCase(
+                            mobilityNetworkDetails = nearestMobilityNetwork,
                         )
-                        refreshMobilityNetworkStatusUseCase(mobilityNetworkId = nearestId)
+                        refreshMobilityNetworkStatusUseCase(mobilityNetworkId = nearestMobilityNetwork.id)
                     },
                     onFailure = { exception ->
                         throw exception

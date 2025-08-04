@@ -76,6 +76,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 getTripDestinationUseCase = getKoin().get(),
                 setTripDestinationUseCase = getKoin().get(),
                 getSearchResultFlowUseCase = getKoin().get(),
+                getCurrentMobilityNetworkDetailsFlowUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()
@@ -105,6 +106,9 @@ internal fun FindView(modifier: Modifier = Modifier) {
 
     FindUi(
         permissionStatus = permissionState.status,
+        titleMobilityNetworkName = uiState.topBarTitleMobilityNetworkName,
+        subtitleCity = uiState.topBarSubtitleCity,
+        subtitleCountry = uiState.topBarSubtitleCountry,
         isProgressIndicatorVisible = uiState.isProgressIndicatorVisible,
         isErrorMessageVisible = uiState.isErrorMessageVisible,
         errorMessage = uiState.errorMessage,
@@ -136,6 +140,9 @@ internal fun FindView(modifier: Modifier = Modifier) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
 internal fun FindUi(
+    titleMobilityNetworkName: String?,
+    subtitleCity: String?,
+    subtitleCountry: String?,
     isProgressIndicatorVisible: Boolean,
     isClearFloatingActionButtonVisible: Boolean,
     onClearButtonClick: () -> Unit,
@@ -185,6 +192,9 @@ internal fun FindUi(
         scaffoldState = bottomSheetState,
         topBar = {
             FindTopAppBar(
+                titleMobilityNetworkName = titleMobilityNetworkName,
+                subtitleCity = subtitleCity,
+                subtitleCountry = subtitleCountry,
                 modifier =
                     Modifier
                         .testTag(tag = TOP_APP_BAR_TAG),

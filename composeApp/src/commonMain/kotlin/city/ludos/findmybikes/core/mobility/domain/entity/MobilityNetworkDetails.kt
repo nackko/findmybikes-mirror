@@ -11,7 +11,11 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 
 @KoverExclude
-data class Location(
-    val coordinates: Coordinates,
+data class MobilityNetworkDetails(
+    val id: String,
+    val name: String,
+    val href: String,
+    val location: Coordinates,
     val city: String,
+    val country: String,
 )

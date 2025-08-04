@@ -13,7 +13,7 @@ import city.ludos.findmybikes.core.mobility.data.datasource.MobilityDataSource
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkListResponseDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.core.mobility.data.datasource.toDomain
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkLocation
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,15 +26,15 @@ class MobilityRepository(
     ) -> MobilityNetworkStatus = { responseDto -> responseDto.toDomain() },
     private val mobilityNetworkListMapper: (
         MobilityNetworkListResponseDto,
-    ) -> List<MobilityNetworkLocation> = { responseDto -> responseDto.toDomain() },
+    ) -> List<MobilityNetworkDetails> = { responseDto -> responseDto.toDomain() },
 ) : MobilityRepositoryInterface {
-    private val _currentMobilityNetworkIdFlow =
-        MutableStateFlow<String?>(null)
+    private val _currentMobilityNetworkDetailsFlow =
+        MutableStateFlow<MobilityNetworkDetails?>(null)
 
-    override val currentMobilityNetworkIdFlow: StateFlow<String?> = _currentMobilityNetworkIdFlow
+    override val currentMobilityNetworkDetailsFlow: StateFlow<MobilityNetworkDetails?> = _currentMobilityNetworkDetailsFlow
 
-    override fun setCurrentMobilityNetworkId(mobilityNetworkId: String) {
-        _currentMobilityNetworkIdFlow.value = mobilityNetworkId
+    override fun setCurrentMobilityNetworkDetails(mobilityNetworkDetails: MobilityNetworkDetails) {
+        _currentMobilityNetworkDetailsFlow.value = mobilityNetworkDetails
     }
 
     private val _statusFlow =
@@ -59,7 +59,7 @@ class MobilityRepository(
         _statusFlow.value = domainResult
     }
 
-    override suspend fun getNetworkLocationList(): Result<List<MobilityNetworkLocation>> =
+    override suspend fun getNetworkLocationList(): Result<List<MobilityNetworkDetails>> =
         runCatching {
             val dto =
                 dataSource.getList().fold(

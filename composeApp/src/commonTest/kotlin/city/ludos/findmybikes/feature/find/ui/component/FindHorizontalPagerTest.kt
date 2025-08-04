@@ -27,7 +27,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationF
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
@@ -70,7 +70,7 @@ class FindHorizontalPagerTest {
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
                     single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
                     single { GetTripOriginStationFlowUseCase(repository = get()) }
-                    single { GetCurrentMobilityNetworkIdFlowUseCase(repository = get()) }
+                    single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
                     single { SetTripOriginStationUseCase(repository = get()) }
                     single { GetTripDestinationFlowUseCase(repository = get()) }
                     single { SetTripDestinationStationUseCase(repository = get()) }
@@ -93,7 +93,7 @@ class FindHorizontalPagerTest {
                             refreshMobilityNetworkStatusUseCase = get(),
                             getTripOriginStationFlowUseCase = get(),
                             setTripOriginStationUseCase = get(),
-                            getCurrentMobilityNetworkIdFlowUseCase = get(),
+                            getCurrentMobilityNetworkDetailsFlowUseCase = get(),
                             get20BestTripListUseCaseFlow = get(),
                             getTripDestinationUseCase = get(),
                         )

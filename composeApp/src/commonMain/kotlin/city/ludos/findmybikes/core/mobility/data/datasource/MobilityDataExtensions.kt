@@ -12,15 +12,13 @@ import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.CRITICAL
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.HIGH
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.LOW
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.LocationDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkListResponseDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.StationDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.VehicleDto
-import city.ludos.findmybikes.core.mobility.domain.entity.Location
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkLocation
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
 import city.ludos.findmybikes.core.mobility.domain.entity.PaymentMethod
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
@@ -32,15 +30,16 @@ import kotlin.time.Instant
 
 fun MobilityNetworkStatusResponseDto.toDomain(): MobilityNetworkStatus = network.toDomain()
 
-fun MobilityNetworkListResponseDto.toDomain(): List<MobilityNetworkLocation> = networkList.map { it.toDomain() }
+fun MobilityNetworkListResponseDto.toDomain(): List<MobilityNetworkDetails> = networkList.map { it.toDomain() }
 
-fun MobilityNetworkDto.toDomain(): MobilityNetworkLocation =
-    MobilityNetworkLocation(
+fun MobilityNetworkDto.toDomain(): MobilityNetworkDetails =
+    MobilityNetworkDetails(
         id = id,
         name = name,
         href = href,
         location = Coordinates(latitude = location.latitude, longitude = location.longitude),
         city = location.city,
+        country = location.country,
     )
 
 fun MobilityNetworkStatusDto.toDomain(): MobilityNetworkStatus =
@@ -51,12 +50,6 @@ fun MobilityNetworkStatusDto.toDomain(): MobilityNetworkStatus =
             vehicleList?.map { vehicleDto ->
                 vehicleDto.toDomain()
             } ?: emptyList(),
-    )
-
-fun LocationDto.toDomain(): Location =
-    Location(
-        coordinates = Coordinates(latitude = latitude, longitude = longitude),
-        city = city,
     )
 
 @OptIn(ExperimentalTime::class)

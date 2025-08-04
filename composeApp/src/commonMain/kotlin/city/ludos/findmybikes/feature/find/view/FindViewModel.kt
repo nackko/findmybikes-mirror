@@ -26,6 +26,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUs
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
@@ -48,6 +49,7 @@ import kotlinx.coroutines.launch
 internal class FindViewModel(
     private val startUserLocationUpdateUseCase: StartLocationUpdateUseCase,
     private val getUserLocationFlowUseCase: GetUserOriginFlowUseCase,
+    private val getCurrentMobilityNetworkDetailsFlowUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
     private val loadNearestMobilityNetworkStatusUseCase: LoadNearestMobilityNetworkStatusUseCase,
     private val setTabSelectionUseCase: SetTabSelectionUseCase,
     private val getTabSelectionFlowUseCase: GetTabSelectionFlowUseCase,
@@ -68,6 +70,7 @@ internal class FindViewModel(
         loadMobilityNetworkAndSelectTripOriginStation()
         observeTabSelection()
         observeTripDestination()
+        observeCurrentMobilityNetworkDetails()
     }
 
     fun onLocationPermissionNotGranted() {
@@ -200,6 +203,19 @@ internal class FindViewModel(
             }.launchIn(viewModelScope)
     }
 
+    private fun observeCurrentMobilityNetworkDetails() {
+        getCurrentMobilityNetworkDetailsFlowUseCase()
+            .onEach { mobilityNetworkDetails ->
+                _uiState.update { previousUiState ->
+                    previousUiState.copy(
+                        topBarTitleMobilityNetworkName = mobilityNetworkDetails?.name,
+                        topBarSubtitleCity = mobilityNetworkDetails?.city,
+                        topBarSubtitleCountry = mobilityNetworkDetails?.country,
+                    )
+                }
+            }.launchIn(viewModelScope)
+    }
+
     private fun loadMobilityNetworkAndSelectTripOriginStation() {
         viewModelScope.launch {
             loadNearestMobilityNetworkStatusUseCase()
@@ -251,6 +267,10 @@ internal class FindViewModel(
 @KoverExclude
 internal data class FindUiState(
     val isProgressIndicatorVisible: Boolean = false,
+    val topBarTitleMobilityNetworkName: String? = null,
+    val topBarSubtitleCity: String? = null,
+    val topBarSubtitleCountry: String? = null,
+    val topBarSubtitle: String? = null,
     val isErrorMessageVisible: Boolean = false,
     val isClearFloatingActionButtonVisible: Boolean = false,
     val isTripOriginRecapVisible: Boolean = true,

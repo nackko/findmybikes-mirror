@@ -7,28 +7,33 @@
 
 package city.ludos.findmybikes.feature.find.ui.component
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
-import findmybikes.composeapp.generated.resources.Res
-import findmybikes.composeapp.generated.resources.main_topbar_title
-import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FindTopAppBar(modifier: Modifier = Modifier) {
+internal fun FindTopAppBar(
+    titleMobilityNetworkName: String?,
+    subtitleCity: String?,
+    subtitleCountry: String?,
+    modifier: Modifier = Modifier,
+) {
     TopAppBar(
         title = {
-            Text(
-                text = stringResource(resource = Res.string.main_topbar_title),
-                color = Colors.onPrimaryLight,
-            )
+            Column {
+                FindTopAppBarTitle(mobilityNetworkName = titleMobilityNetworkName)
+                FindTopAppBarSubtitle(
+                    city = subtitleCity,
+                    country = subtitleCountry,
+                )
+            }
         },
         colors =
             TopAppBarDefaults.topAppBarColors(
@@ -42,6 +47,10 @@ internal fun FindTopAppBar(modifier: Modifier = Modifier) {
 @Composable
 private fun FindTopAppBarPreview() {
     FindMyBikesTheme {
-        FindTopAppBar()
+        FindTopAppBar(
+            titleMobilityNetworkName = "bixi",
+            subtitleCity = "mtl",
+            subtitleCountry = "QC",
+        )
     }
 }

@@ -10,20 +10,18 @@ package city.ludos.findmybikes.core.mobility.domain.usecase
 import city.ludos.findmybikes.core.domain.MobilityNetworkException.EmptyLocationList
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkLocation
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 
-typealias MobilityNetworkId = String
-
-class GetNearestMobilityNetworkIdUseCase {
+class GetNearestMobilityNetworkDetailsUseCase {
     operator fun invoke(
-        networkList: List<MobilityNetworkLocation>,
+        networkList: List<MobilityNetworkDetails>,
         userCoordinates: Coordinates,
-    ): MobilityNetworkId =
+    ): MobilityNetworkDetails =
         if (networkList.isNotEmpty()) {
             networkList
                 .minBy { networkLocation ->
                     networkLocation.location.distanceTo(destination = userCoordinates).meters
-                }.id
+                }
         } else {
             throw EmptyLocationList
         }

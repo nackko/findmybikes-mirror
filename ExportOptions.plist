@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>method</key>
+  <string>app-store</string>                       <!-- app-store for TestFlight/App Store -->
+  <key>signingStyle</key>
+  <string>manual</string>                          <!-- we’re doing manual signing -->
+  <key>teamID</key>
+  <string>7JJDY4HY79</string>                    <!-- your Apple Developer Team ID -->
+  <key>provisioningProfiles</key>
+  <dict>
+    <key>city.ludos.findmybikes</key>               <!-- your bundle identifier -->
+    <string>#findmybikes App Store Profile</string>       <!-- the exact name of your provisioning profile -->
+  </dict>
+  <key>uploadSymbols</key>
+  <true/>                                         <!-- include dSYMs for crash reporting -->
+</dict>
+</plist>

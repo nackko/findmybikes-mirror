@@ -6,5 +6,11 @@
 	<true/>
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Location permission is required to find your bikes</string>
+
+    <key>CFBundleShortVersionString</key>
+    <string>$(MARKETING_VERSION)</string>
+
+    <key>CFBundleVersion</key>
+    <string>$(CURRENT_PROJECT_VERSION)</string>
 </dict>
 </plist>

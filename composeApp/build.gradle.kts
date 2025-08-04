@@ -80,6 +80,10 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "ComposeApp"
             isStatic = true
+
+            freeCompilerArgs += listOf(
+                "-Xbinary=bundleId=city.ludos.findmybikes"
+            )
         }
     }
 
@@ -263,6 +267,10 @@ fun loadEnvironment() {
             "ANDROID_KEYSTORE_AND_KEY_PASSWORD",
             "PLAY_STORE_SERVICE_ACCOUNT_DECRYPTION_SECRET_KEY",
             "PLAY_STORE_SERVICE_ACCOUNT_DECRYPTION_INITIAL_VECTOR",
+            "APP_STORE_DISTRIBUTION_CERTIFICATE_DECRYPTION_SECRET_KEY",
+            "APP_STORE_DISTRIBUTION_CERTIFICATE_DECRYPTION_INITIAL_VECTOR",
+            "APP_STORE_PROVISIONING_PROFILE_DECRYPTION_SECRET_KEY",
+            "APP_STORE_PROVISIONING_PROFILE_DECRYPTION_INITIAL_VECTOR",
         )
 
     if (!isCI) {
@@ -290,6 +298,10 @@ val androidKeyPassword = getEnvVar("ANDROID_KEYSTORE_AND_KEY_PASSWORD")
 val androidKeystorePassword = getEnvVar("ANDROID_KEYSTORE_AND_KEY_PASSWORD")
 val serviceAccountDecryptKey = getEnvVar("PLAY_STORE_SERVICE_ACCOUNT_DECRYPTION_SECRET_KEY")
 val serviceAccountDecryptIv = getEnvVar("PLAY_STORE_SERVICE_ACCOUNT_DECRYPTION_INITIAL_VECTOR")
+val distributionCertificateDecryptKey = getEnvVar("APP_STORE_DISTRIBUTION_CERTIFICATE_DECRYPTION_SECRET_KEY")
+val distributionCertificateDecryptIv = getEnvVar("APP_STORE_DISTRIBUTION_CERTIFICATE_DECRYPTION_INITIAL_VECTOR")
+val provisioningProfileDecryptKey = getEnvVar("APP_STORE_PROVISIONING_PROFILE_DECRYPTION_SECRET_KEY")
+val provisioningProfileDecryptIv = getEnvVar("APP_STORE_PROVISIONING_PROFILE_DECRYPTION_INITIAL_VECTOR")
 
 println("💡 Encryption setup...")
 println("ℹ️ Key Alias")
@@ -519,6 +531,43 @@ tasks.register<Copy>("copyFinalBundle") {
     doLast {
         println("✅ 🎉🎉🎉 Success! 🎉🎉🎉")
         println("   ↳ℹ️ final aab placed in outputs/bundle-final/release")
+    }
+}
+
+tasks.register("decryptIosSigningAssets") {
+    group = "build"
+    description = "Decrypts iOS configuration files for packaging"
+
+    doLast {
+        println("🔐 Decrypting distribution certificate...")
+        val distributionCertificateFile =
+            decryptFile(
+                encryptedFilePath = "app-store-distribution-certificate.p12.enc",
+                decryptedFilePath = "app-store-distribution-certificate.p12",
+                decryptKey = distributionCertificateDecryptKey,
+                decryptInitialVector = distributionCertificateDecryptIv,
+            )
+
+        if (distributionCertificateFile != null) {
+            println("   ↳✅ success! 🎉")
+        } else {
+            println("   ↳❌ Failure")
+        }
+
+        println("🔐 Decrypting provisioning profile...")
+        val provisioningProfileFile =
+            decryptFile(
+                encryptedFilePath = "app-store-provisioning-profile.mobileprovision.enc",
+                decryptedFilePath = "app-store-provisioning-profile.mobileprovision",
+                decryptKey = provisioningProfileDecryptKey,
+                decryptInitialVector = provisioningProfileDecryptIv,
+            )
+
+        if (provisioningProfileFile != null) {
+            println("   ↳✅ success! 🎉")
+        } else {
+            println("   ↳❌ Failure")
+        }
     }
 }
 

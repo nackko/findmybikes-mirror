@@ -105,3 +105,59 @@ subprojects {
         }
     }
 }
+
+tasks.register<Exec>("archiveIos") {
+    group = "build"
+    description = "Clean & archive the iOS app to .xcarchive"
+
+    dependsOn(
+        ":maplibreInterop:downloadMapLibre",
+        ":maplibreInterop:extractMapLibre",
+        ":maplibreInterop:cinteropMapLibreIosArm64",
+        ":composeApp:linkReleaseFrameworkIosArm64"
+    )
+
+    // Create output folder
+    doFirst {
+        file("$projectDir/composeApp/build/outputs/archive-final/release").apply {
+            mkdirs()
+            resolve("iosApp.xcarchive").deleteRecursively()
+        }
+    }
+
+    commandLine(
+        "xcodebuild",
+        "-project", "iosApp/iosApp.xcodeproj",
+        "-scheme",    "iosApp",
+        "-configuration", "Release",
+        "clean", "archive",
+        "-archivePath", "$projectDir/composeApp/build/outputs/archive-final/release/iosApp.xcarchive",
+        "MARKETING_VERSION=${System.getenv("VERSION_NAME") ?: "local_build"}",
+        "CURRENT_PROJECT_VERSION=${System.getenv("VERSION_CODE") ?: "1"}"
+    )
+}
+
+tasks.register<Exec>("exportIos") {
+    group = "build"
+    description = "Export the .xcarchive to an .ipa"
+
+    dependsOn("archiveIos")
+
+    doFirst {
+        file("$projectDir/composeApp/build/outputs/ipa-final").mkdirs()
+    }
+
+    commandLine(
+        "xcodebuild",
+        "-exportArchive",
+        "-archivePath", "$projectDir/composeApp/build/outputs/archive-final/release/iosApp.xcarchive",
+        "-exportOptionsPlist", "ExportOptions.plist",
+        "-exportPath", "$projectDir/composeApp/build/outputs/ipa-final"
+    )
+}
+
+tasks.register("assembleIosRelease") {
+    group = "build"
+    description = "Archive then export iOS release .ipa"
+    dependsOn("exportIos")
+}

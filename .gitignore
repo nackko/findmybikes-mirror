@@ -19,3 +19,5 @@ captures
 /.env
 /**/*.keystore
 /composeApp/play-store-service-account-key.json
+/composeApp/app-store-distribution-certificate.p12
+/composeApp/app-store-provisioning-profile.mobileprovision

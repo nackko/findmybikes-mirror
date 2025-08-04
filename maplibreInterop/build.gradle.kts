@@ -41,23 +41,17 @@ kotlin {
             isStatic = true
         }
 
-        target.compilations.getByName("main") {
-            cinterops {
-                creating {
-                    definitionFile.set(file("src/nativeInterop/cinterop/MapLibre.def"))
-
-                    val frameworkPath =
-                        when (target.name) {
-                            "iosArm64" -> "build/cinterop/MapLibre.xcframework/ios-arm64"
-                            "iosX64" -> "build/cinterop/MapLibre.xcframework/ios-arm64_x86_64-simulator"
-                            "iosSimulatorArm64" -> "build/cinterop/MapLibre.xcframework/ios-arm64_x86_64-simulator"
-                            else -> throw IllegalArgumentException("Unsupported target: ${target.name}")
-                        }
-
-                    compilerOpts("-F$frameworkPath")
-                    includeDirs("$frameworkPath/MapLibre.framework/Headers")
+        target.compilations.getByName("main").cinterops.create("MapLibre") {
+            definitionFile.set(file("src/nativeInterop/cinterop/MapLibre.def"))
+            val frameworkPath =
+                when (target.name) {
+                    "iosArm64" -> "build/cinterop/MapLibre.xcframework/ios-arm64"
+                    "iosX64" -> "build/cinterop/MapLibre.xcframework/ios-arm64_x86_64-simulator"
+                    "iosSimulatorArm64" -> "build/cinterop/MapLibre.xcframework/ios-arm64_x86_64-simulator"
+                    else -> error("Unsupported target: ${target.name}")
                 }
-            }
+            compilerOpts("-F$frameworkPath")
+            includeDirs("$frameworkPath/MapLibre.framework/Headers")
         }
 
         target.binaries.all {

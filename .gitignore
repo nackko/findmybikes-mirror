@@ -21,3 +21,10 @@ captures
 /composeApp/play-store-service-account-key.json
 /composeApp/app-store-distribution-certificate.p12
 /composeApp/app-store-provisioning-profile.mobileprovision
+/iosApp/builds/
+/builds/dDoxCnU6M/0/nackko/findmybikes/
+/cache/nackko/findmybikes/main-protected/cache.zip
+/builds/dDoxCnU6M/0/nackko/findmybikes.tmp/git-template/config
+/builds/dDoxCnU6M/0/nackko/findmybikes.tmp/gitlab_runner_env
+/builds/dDoxCnU6M/0/nackko/findmybikes.tmp/CI_SERVER_TLS_CA_FILE
+/iosApp/cache/nackko/findmybikes/main-protected/cache.zip

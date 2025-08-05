@@ -81,9 +81,10 @@ kotlin {
             baseName = "ComposeApp"
             isStatic = true
 
-            freeCompilerArgs += listOf(
-                "-Xbinary=bundleId=city.ludos.findmybikes"
-            )
+            freeCompilerArgs +=
+                listOf(
+                    "-Xbinary=bundleId=city.ludos.findmybikes",
+                )
         }
     }
 

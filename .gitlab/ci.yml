@@ -11,11 +11,12 @@ workflow:
 
 # Define stages
 stages:
-  #- lint
-  #- test
-  #- analyze
+  - lint
+  - test
+  - analyze
+  - pre-release
   - release
-  #- publish
+  - publish
 
 # Cache configuration
 cache:
@@ -47,189 +48,218 @@ variables:
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8"
 
 # Jobs
-#ktlint:
-#  stage: lint
-#  image: runmymind/docker-android-sdk:alpine-standalone
-#  tags:
-#    - linux
-#  interruptible: true
-#  script:
-#    - chmod +x ./gradlew
-#    - ./gradlew --build-cache ktlintCheck
-#  artifacts:
-#    when: always
-#    paths:
-#      - $KTLINT_REPORTS_PATH
-#    expire_in: 17 minutes
-#  allow_failure: true # we want sonarqube to have the reports
-#
-#android-lint:
-#  image: runmymind/docker-android-sdk:ubuntu-standalone
-#  stage: lint
-#  tags:
-#    - linux
-#  interruptible: true
-#  script:
-#    - chmod +x ./gradlew
-#    - ./gradlew --build-cache lint
-#  artifacts:
-#    when: always
-#    paths:
-#      - $ANDROID_LINT_REPORTS_PATH
-#    expire_in: 17 minutes
-#  allow_failure: true # we want sonarqube to have the reports
-#
-#kover:
-#  image: runmymind/docker-android-sdk:ubuntu-standalone
-#  stage: test
-#  tags:
-#    - linux
-#  interruptible: true
-#  script:
-#    - chmod +x ./gradlew
-#    - ./gradlew --build-cache koverXmlReport
-#  artifacts:
-#    when: always
-#    paths:
-#      - $KOVER_REPORTS_PATH
-#    expire_in: 17 minutes
-#
-#sonarqube:
-#  image: runmymind/docker-android-sdk:alpine-standalone
-#  stage: analyze
-#  tags:
-#    - linux
-#  interruptible: true
-#  script:
-#    - chmod +x ./gradlew
-#    - ./gradlew --build-cache sonar
-#  needs:
-#    - job: ktlint
-#      artifacts: true
-#    - job: android-lint
-#      artifacts: true
-#    - job: kover
-#      artifacts: true
-#  rules:
-#    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
-#    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-#
-#semantic-release:
-#  stage: release
-#  image: node:20-alpine
-#
-#  script:
-#    # 1) setup ssh
-#    - apk update && apk add openssh-client openssl
-#    - openssl aes-256-cbc -d -in semantic_release_ssh_key.enc -out /tmp/git_deploy_key -K "${REPOSITORY_CI_SSH_KEY_DECRYPTION_SECRET_KEY}" -iv "${REPOSITORY_CI_SSH_KEY_DECRYPTION_INITIAL_VECTOR}"
-#    - chmod 600 /tmp/git_deploy_key
-#    - |
-#      cat > /tmp/askpass << 'EOF'
-#      #!/bin/sh
-#      echo "$SSH_PASSPHRASE"
-#      EOF
-#    - chmod +x /tmp/askpass
-#    - eval "$(ssh-agent -s)"
-#    - DISPLAY=":0.0" SSH_ASKPASS="/tmp/askpass" setsid ssh-add /tmp/git_deploy_key </dev/null
-#    - - mkdir -p ~/.ssh
-#    - ssh-keyscan -p 2201 gitlab.ludos.city >> ~/.ssh/known_hosts
-#    - |
-#      cat >> ~/.ssh/config << 'EOF'
-#      Host gitlab.ludos.city
-#      Port 2201
-#      StrictHostKeyChecking yes
-#      EOF
-#    - chmod 600 ~/.ssh/config
-#    # 2) Prepare environment file to pass down version code and version name
-#    - touch version.env
-#    # 3) Install Git so semantic‑release can run Git commands
-#    - apk add --no-cache git
-#
-#    # 4) Install semantic-release core + all referenced plugins + remark CLI + strip-markdown
-#    - |
-#      npm install -g semantic-release \
-#        @semantic-release/gitlab \
-#        @semantic-release/commit-analyzer \
-#        @semantic-release/release-notes-generator \
-#        @semantic-release/changelog \
-#        @semantic-release/exec \
-#        @semantic-release/git \
-#        remark-cli \
-#        strip-markdown  \
-#        conventional-changelog-conventionalcommits
-#
-#    # 5) Run semantic-release
-#    - npx semantic-release --config ./release.config.js
-#
-#  artifacts:
-#    paths:
-#      - composeApp/src/main/play/release-notes/fr-CA/internal.txt
-#      - composeApp/src/main/play/release-notes/en-CA/internal.txt
-#    reports:
-#      dotenv: version.env
-#    expire_in: 1 hour
-#
-#  rules:
-#    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-#      when: manual
-#      allow_failure: true # make it optional
-#    - when: never  # Skip this job for all other cases
-#
-#build-release-aab:
-#  image: runmymind/docker-android-sdk:ubuntu-standalone
-#  stage: release
-#  interruptible: true
-#  rules:
-#    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-#      allow_failure: true
-#    - when: never
-#  needs:
-#    - job: semantic-release
-#  script:
-#    - echo "🛠️ Building version $VERSION_NAME with code $VERSION_CODE"
-#    - chmod +x ./gradlew
-#    - ./gradlew bundleRelease
-#  after_script:
-#    - |
-#      if [ -f composeApp/release.keystore ]; then
-#        echo "🔔 Cleaning decrypted keystore..."
-#        rm composeApp/release.keystore
-#        echo "✅ Cleaned up decrypted keystore 🧹"
-#      else
-#        echo "ℹ️ No keystore to clean up"
-#      fi
-#  artifacts:
-#    paths:
-#      - composeApp/build/outputs/bundle-final/release
-#
-#publish-release-aab:
-#  image: runmymind/docker-android-sdk:alpine-standalone
-#  stage: publish
-#  interruptible: true
-#  rules:
-#    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-#      when: manual
-#      allow_failure: true # make it optional
-#    - when: never  # Skip this job for all other cases
-#  needs:
-#    - job: semantic-release
-#      artifacts: true
-#    - job: build-release-aab
-#      artifacts: true
-#  script:
-#    - chmod +x ./gradlew
-#    - ./gradlew --build-cache publishReleaseApps
-#  after_script:
-#    - |
-#      if [ -f composeApp/play-store-service-account-key.json ]; then
-#       echo "🔔 Cleaning decrypted service account key..."
-#       rm composeApp/play-store-service-account-key.json
-#       echo "✅ Cleaned up decrypted service account key 🧹"
-#      else
-#       echo "ℹ️ No service account key to clean up"
-#      fi
+ktlint:
+  stage: lint
+  image: runmymind/docker-android-sdk:alpine-standalone
+  tags:
+    - linux
+  interruptible: true
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew --build-cache ktlintCheck
+  artifacts:
+    when: always
+    paths:
+      - $KTLINT_REPORTS_PATH
+    expire_in: 17 minutes
+  allow_failure: true # we want sonarqube to have the reports
 
-archive-ios-app:
+android-lint:
+  image: runmymind/docker-android-sdk:ubuntu-standalone
+  stage: lint
+  tags:
+    - linux
+  interruptible: true
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew --build-cache lint
+  artifacts:
+    when: always
+    paths:
+      - $ANDROID_LINT_REPORTS_PATH
+    expire_in: 17 minutes
+  allow_failure: true # we want sonarqube to have the reports
+
+kover:
+  image: runmymind/docker-android-sdk:ubuntu-standalone
+  stage: test
+  tags:
+    - linux
+  interruptible: true
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew --build-cache koverXmlReport
+  artifacts:
+    when: always
+    paths:
+      - $KOVER_REPORTS_PATH
+    expire_in: 17 minutes
+
+sonarqube:
+  image: runmymind/docker-android-sdk:alpine-standalone
+  stage: analyze
+  tags:
+    - linux
+  interruptible: true
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew --build-cache sonar
+  needs:
+    - job: ktlint
+      artifacts: true
+    - job: android-lint
+      artifacts: true
+    - job: kover
+      artifacts: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+capture-mac-shell-user:
+  stage: pre-release
+  tags:
+    - macos
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: true # make it optional
+    - when: never  # Skip this job for all other cases
+  script:
+    - |
+      echo "🔔 Capturing shell executor user..."
+      echo "MAC_UID=$(id -u)" > mac_user.env
+      echo "MAC_GID=$(id -g)" >> mac_user.env
+      cat mac_user.env
+  artifacts:
+    reports:
+      dotenv: mac_user.env
+    expire_in: 1 hour
+
+semantic-release:
+  stage: release
+  image: node:20-alpine
+  needs:
+    - job: capture-mac-shell-user
+      artifacts: true
+
+  script:
+    # 1) setup ssh
+    - apk update && apk add openssh-client openssl
+    - openssl aes-256-cbc -d -in semantic_release_ssh_key.enc -out /tmp/git_deploy_key -K "${REPOSITORY_CI_SSH_KEY_DECRYPTION_SECRET_KEY}" -iv "${REPOSITORY_CI_SSH_KEY_DECRYPTION_INITIAL_VECTOR}"
+    - chmod 600 /tmp/git_deploy_key
+    - |
+      cat > /tmp/askpass << 'EOF'
+      #!/bin/sh
+      echo "$SSH_PASSPHRASE"
+      EOF
+    - chmod +x /tmp/askpass
+    - eval "$(ssh-agent -s)"
+    - DISPLAY=":0.0" SSH_ASKPASS="/tmp/askpass" setsid ssh-add /tmp/git_deploy_key </dev/null
+    - - mkdir -p ~/.ssh
+    - ssh-keyscan -p 2201 gitlab.ludos.city >> ~/.ssh/known_hosts
+    - |
+      cat >> ~/.ssh/config << 'EOF'
+      Host gitlab.ludos.city
+      Port 2201
+      StrictHostKeyChecking yes
+      EOF
+    - chmod 600 ~/.ssh/config
+    # 2) Prepare environment file to pass down version code and version name
+    - touch version.env
+    # 3) Install Git so semantic‑release can run Git commands
+    - apk add --no-cache git
+
+    # 4) Install semantic-release core + all referenced plugins + remark CLI + strip-markdown
+    - |
+      npm install -g semantic-release \
+        @semantic-release/gitlab \
+        @semantic-release/commit-analyzer \
+        @semantic-release/release-notes-generator \
+        @semantic-release/changelog \
+        @semantic-release/exec \
+        @semantic-release/git \
+        remark-cli \
+        strip-markdown  \
+        conventional-changelog-conventionalcommits
+
+    # 5) Run semantic-release
+    - npx semantic-release --config ./release.config.js
+
+  after_script:
+    - |
+      echo "🔔 Chown artifacts for shell user..."
+      chown -R $MAC_UID:$MAC_GID composeApp/src/main/play/release-notes/fr-CA/internal.txt
+      chown -R $MAC_UID:$MAC_GID composeApp/src/main/play/release-notes/en-CA/internal.txt
+  artifacts:
+    paths:
+      - composeApp/src/main/play/release-notes/fr-CA/internal.txt
+      - composeApp/src/main/play/release-notes/en-CA/internal.txt
+    reports:
+      dotenv: version.env
+    expire_in: 1 hour
+
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      allow_failure: true # make it optional
+    - when: never  # Skip this job for all other cases
+
+build-android-aab:
+  image: runmymind/docker-android-sdk:ubuntu-standalone
+  stage: release
+  interruptible: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      allow_failure: true
+    - when: never
+  needs:
+    - job: semantic-release
+      artifacts: true
+  script:
+    - echo "🛠️ Building version $VERSION_NAME with code $VERSION_CODE"
+    - chmod +x ./gradlew
+    - ./gradlew bundleRelease
+  after_script:
+    - |
+      if [ -f composeApp/release.keystore ]; then
+        echo "🔔 Cleaning decrypted keystore..."
+        rm composeApp/release.keystore
+        echo "✅ Cleaned up decrypted keystore 🧹"
+      else
+        echo "ℹ️ No keystore to clean up"
+      fi
+  artifacts:
+    paths:
+      - composeApp/build/outputs/bundle-final/release
+
+publish-play-store-internal:
+  image: runmymind/docker-android-sdk:alpine-standalone
+  stage: publish
+  interruptible: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: true # make it optional
+    - when: never  # Skip this job for all other cases
+  needs:
+    - job: semantic-release
+      artifacts: true
+    - job: build-android-aab
+      artifacts: true
+
+  script:
+    - chmod +x ./gradlew
+    - ./gradlew --build-cache publishReleaseApps
+  after_script:
+    - |
+      if [ -f composeApp/play-store-service-account-key.json ]; then
+       echo "🔔 Cleaning decrypted service account key..."
+       rm composeApp/play-store-service-account-key.json
+       echo "✅ Cleaned up decrypted service account key 🧹"
+      else
+       echo "ℹ️ No service account key to clean up"
+      fi
+
+build-ios-ipa:
   tags:
     - macos
   stage: release
@@ -238,11 +268,12 @@ archive-ios-app:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       allow_failure: true
     - when: never
-  #needs:
-  #  - job: semantic-release
+  needs:
+    - job: semantic-release
+      artifacts: true
   variables:
     # Keychain name for isolation
-    KEYCHAIN_NAME: build-ios.keychain
+    KEYCHAIN_NAME: archive-ios.keychain
     GRADLE_OPTS: "-Xmx16g -XX:MaxMetaspaceSize=4g -Dfile.encoding=UTF-8 -Dkotlin.daemon.jvm.options=-Xmx16g"
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
   script:
@@ -252,6 +283,7 @@ archive-ios-app:
       chmod +x ./gradlew
       ./gradlew decryptIosSigningAssets --no-configuration-cache
 
+      security delete-keychain "$KEYCHAIN_NAME" 2>/dev/null || true
       security create-keychain -p "" "$KEYCHAIN_NAME"
       security set-keychain-settings "$KEYCHAIN_NAME"
       security unlock-keychain -p "" "$KEYCHAIN_NAME"
@@ -297,3 +329,26 @@ archive-ios-app:
   artifacts:
     paths:
       - composeApp/build/outputs/ipa-final
+
+publish-testflight:
+  stage: publish
+  tags:
+    - macos
+  interruptible: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: true # make it optional
+    - when: never  # Skip this job for all other cases
+  needs:
+    - job: semantic-release
+      artifacts: true
+    - job: build-ios-ipa
+      artifacts: true
+
+  before_script:
+    - export RELEASE_NOTES_PATH_EN_CA="$(pwd)/composeApp/src/main/play/release-notes/en-CA/internal.txt"
+
+  script:
+    - cd iosApp/
+    - fastlane beta

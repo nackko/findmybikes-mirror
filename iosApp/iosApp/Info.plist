@@ -7,6 +7,15 @@
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Location permission is required to find your bikes</string>
 
+    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+    <string>Location permission is required to find your bikes</string>
+
+    <key>NSContactsUsageDescription</key>
+    <string>This app does not access contacts. This permission is required by a permissions management library.</string>
+
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>This app does not use Bluetooth. This permission is required by a permissions management library.</string>
+
     <key>CFBundleShortVersionString</key>
     <string>$(MARKETING_VERSION)</string>
 

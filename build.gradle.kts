@@ -161,3 +161,68 @@ tasks.register("assembleIosRelease") {
     description = "Archive then export iOS release .ipa"
     dependsOn("exportIos")
 }
+
+// Post-archive: embed MapLibre.framework into .app and sign it
+tasks.register("embedMapLibreInArchive") {
+    group = "build"
+    description = "Copy MapLibre.framework into the archived .app and sign it"
+    dependsOn("archiveIos")
+
+    doLast {
+        val archiveDir = file("$projectDir/composeApp/build/outputs/archive-final/release/iosApp.xcarchive")
+        require(archiveDir.exists()) { "Archive not found at: $archiveDir" }
+
+        val appBundle = archiveDir
+            .resolve("Products/Applications")
+            .listFiles { f -> f.isDirectory && f.extension == "app" }
+            ?.firstOrNull() ?: error("No .app found in archive")
+
+        val frameworksDir = appBundle.resolve("Frameworks").apply { mkdirs() }
+
+        val srcFramework = file("$projectDir/maplibreInterop/build/cinterop/MapLibre.xcframework/ios-arm64/MapLibre.framework")
+        require(srcFramework.exists()) {
+            "Device slice not found at $srcFramework. Run :maplibreInterop:extractMapLibre and :composeApp:linkReleaseFrameworkIosArm64 first."
+        }
+
+        copy {
+            from(srcFramework.parentFile) { include("${srcFramework.name}/**") }
+            into(frameworksDir)
+        }
+        println("Embedded MapLibre.framework into ${frameworksDir.relativeTo(project.rootDir)}")
+
+        val identity = providers.environmentVariable("CODE_SIGN_IDENTITY")
+            .orElse(providers.gradleProperty("codesignIdentity"))
+            .orNull
+
+        if (!identity.isNullOrBlank()) {
+            exec {
+                commandLine("bash","-lc",
+                    "xattr -dr com.apple.quarantine '${appBundle.absolutePath}/Frameworks/MapLibre.framework' || true"
+                )
+            }
+            exec {
+                commandLine("bash","-lc",
+                    "codesign --force --sign '${identity}' --timestamp=none '${appBundle.absolutePath}/Frameworks/MapLibre.framework'"
+                )
+            }
+            exec {
+                commandLine("bash","-lc",
+                    "codesign --force --deep --sign '${identity}' --timestamp=none '${appBundle.absolutePath}'"
+                )
+            }
+            exec {
+                commandLine("bash","-lc",
+                    "codesign --verify --deep --strict '${appBundle.absolutePath}' || true"
+                )
+            }
+            println("Signed MapLibre.framework and re-signed ${appBundle.name} with identity: $identity")
+        } else {
+            println("No CODE_SIGN_IDENTITY or -PcodesignIdentity provided. Skipping codesign.")
+        }
+    }
+}
+
+// Make export include the embed/sign step so assembleIosRelease works end-to-end
+tasks.named("exportIos").configure {
+    dependsOn("embedMapLibreInArchive")
+}

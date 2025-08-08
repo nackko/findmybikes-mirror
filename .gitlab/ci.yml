@@ -305,7 +305,8 @@ build-ios-ipa:
 
       security find-identity -v -p codesigning
 
-      ./gradlew assembleIosRelease --no-configuration-cache
+      ./gradlew -PcodesignIdentity="$APP_STORE_CODE_SIGNATURE_IDENTITY_HASH" assembleIosRelease
+
   after_script:
     - |
       echo "🔔 Cleaning keychain..."

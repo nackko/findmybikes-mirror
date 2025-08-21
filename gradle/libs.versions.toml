@@ -30,6 +30,7 @@ maplibre-android-annotation-plugin = "3.0.2"
 navigation = "2.9.0-beta03"
 play-publisher-plugin = "3.12.1"
 sonar-plugin = "6.2.0.5505"
+sqldelight = "2.1.0"
 turbine = "1.2.1"
 viewmodel = "2.9.1"
 
@@ -71,6 +72,10 @@ ktor-server-test-host = { module = "io.ktor:ktor-server-test-host-jvm", version.
 maplibre-compose = { module = "dev.sargunv.maplibre-compose:maplibre-compose", version.ref = "maplibre-compose" }
 maplibre-android-annotation-plugin = { module = "org.maplibre.gl:android-plugin-annotation-v9", version.ref = "maplibre-android-annotation-plugin" }
 navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "navigation" }
+sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sqldelight" }
+sqldelight-coroutines-extensions = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
+sqldelight-android-driver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
+sqldelight-native-driver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqldelight" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "viewmodel" }
 
@@ -90,3 +95,4 @@ kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref 
 playPublisher = { id = "com.github.triplet.play", version.ref = "play-publisher-plugin" }
 serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlinx-serializattion" }
 sonar = { id = "org.sonarqube", version.ref = "sonar-plugin" }
+sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }

@@ -35,7 +35,11 @@ val extractMapLibre =
 
 kotlin {
 
-    listOf(iosX64(), iosArm64(), iosSimulatorArm64()).forEach { target: KotlinNativeTarget ->
+    listOf(
+        iosX64(),
+        iosArm64(),
+        iosSimulatorArm64(),
+    ).forEach { target: KotlinNativeTarget ->
         target.binaries.framework {
             baseName = "maplibreInterop"
             isStatic = true

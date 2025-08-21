@@ -23,6 +23,7 @@ plugins {
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.playPublisher) apply false
     alias(libs.plugins.serialization) apply false
+    alias(libs.plugins.sqldelight) apply false
     alias(libs.plugins.kover)
     alias(libs.plugins.sonar)
 }
@@ -33,25 +34,30 @@ sonar {
         property("sonar.projectName", "findmybikes")
         property("sonar.qualitygate.wait", true)
 
-        property("sonar.coverage.exclusions", "**/di/**," +
-                "**/city/ludos/findmybikes/core/map/AndroidMapLibreController.kt," +
-                "**/city/ludos/findmybikes/core/map/IosMapLibreController.kt," +
+        property("sonar.coverage.exclusions",
+                "**/di/**" + "," +
+                "**/city/ludos/findmybikes/core/map/AndroidMapLibreController.kt" + "," +
+                "**/city/ludos/findmybikes/core/map/IosMapLibreController.kt" + "," +
 
-                "**/city/ludos/findmybikes/core/map/ui/MapView.android.kt," +
-                "**/city/ludos/findmybikes/core/location/domain/usecase/ThrottledSearchUseCase.kt," +
-                "**/city/ludos/findmybikes/FindMyBikesApp.kt," +
-                "**/city/ludos/findmybikes/navigation/NavGraph.kt," +
-                "**/city/ludos/findmybikes/core/map/ui/MapView.android.kt," +
-                "**/city/ludos/findmybikes/core/map/ui/MapView.ios.kt," +
-                "**/city/ludos/findmybikes/Platform.android.kt," +
-                "**/city/ludos/findmybikes/Platform.jvm.kt," +
-                "**/city/ludos/findmybikes/core/design/theme/Theme.kt," +
-                "**/navigation/**," +
-                "**/city/ludos/findmybikes/feature/find/view/FindNavigation.kt," +
-                "**/city/ludos/findmybikes/MainActivity.kt," +
-                "**/city/ludos/findmybikes/MainViewController.kt," +
-                "**/city/ludos/findmybikes/App.kt," +
-                "**/city/ludos/findmybikes/main.kt,")
+                "**/city/ludos/findmybikes/core/map/ui/MapView.android.kt" + "," +
+                "**/city/ludos/findmybikes/core/location/domain/usecase/ThrottledSearchUseCase.kt" + "," +
+                "**/city/ludos/findmybikes/core/location/domain/usecase/ThrottledSearchUseCase.kt" + "," +
+                "**/FindmybikesDatabase.kt" + "," +
+                "**/city/ludos/findmybikes/core/data/database/Note.kt" + "," +
+                "**/city/ludos/findmybikes/core/data/database/NoteQueries.kt" + "," +
+                "**/city/ludos/findmybikes/FindMyBikesApp.kt" + "," +
+                "**/city/ludos/findmybikes/navigation/NavGraph.kt" + "," +
+                "**/city/ludos/findmybikes/core/map/ui/MapView.android.kt" + "," +
+                "**/city/ludos/findmybikes/core/map/ui/MapView.ios.kt" + "," +
+                "**/city/ludos/findmybikes/Platform.android.kt" + "," +
+                "**/city/ludos/findmybikes/Platform.jvm.kt" + "," +
+                "**/city/ludos/findmybikes/core/design/theme/Theme.kt" + "," +
+                "**/navigation/**" + "," +
+                "**/city/ludos/findmybikes/feature/find/view/FindNavigation.kt" + "," +
+                "**/city/ludos/findmybikes/MainActivity.kt" + "," +
+                "**/city/ludos/findmybikes/MainViewController.kt" + "," +
+                "**/city/ludos/findmybikes/App.kt" + "," +
+                "**/city/ludos/findmybikes/main.kt")
 
         // no wildcard support, let's generate the report names dynamically
         property("sonar.androidLint.reportPaths", subprojects.flatMap { subproject ->

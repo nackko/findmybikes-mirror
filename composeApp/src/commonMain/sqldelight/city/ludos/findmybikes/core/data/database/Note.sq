@@ -1,0 +1,32 @@
+-- Note.sq
+CREATE TABLE Note (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+-- Queries
+selectAll:
+SELECT * FROM Note ORDER BY updated_at DESC;
+
+selectById:
+SELECT * FROM Note WHERE id = ?;
+
+insert:
+INSERT INTO Note(title, content, created_at, updated_at)
+VALUES (?, ?, ?, ?);
+
+update:
+UPDATE Note SET
+    title = ?,
+    content = ?,
+    updated_at = ?
+WHERE id = ?;
+
+deleteById:
+DELETE FROM Note WHERE id = ?;
+
+deleteAll:
+DELETE FROM Note;

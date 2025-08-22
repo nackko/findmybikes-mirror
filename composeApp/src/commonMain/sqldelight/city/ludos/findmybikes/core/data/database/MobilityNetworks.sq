@@ -1,0 +1,32 @@
+CREATE TABLE mobility_network (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    city TEXT NOT NULL,
+    country TEXT NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    is_current INTEGER NOT NULL DEFAULT 1
+);
+
+markAllAsNotCurrent:
+UPDATE mobility_network SET is_current = 0;
+
+upsert:
+INSERT INTO mobility_network(id, name, city, country, latitude, longitude)
+VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET
+    name = excluded.name,
+    city = excluded.city,
+    country = excluded.country,
+    latitude = excluded.latitude,
+    longitude = excluded.longitude,
+    is_current = 1;
+
+deleteUntouched:
+DELETE FROM mobility_network WHERE is_current = 0;
+
+selectAll:
+SELECT * FROM mobility_network ORDER BY name;
+
+selectById:
+SELECT * FROM mobility_network WHERE id = ?;

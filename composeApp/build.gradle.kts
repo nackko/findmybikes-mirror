@@ -185,6 +185,7 @@ sqldelight {
     databases {
         create("FindmybikesDatabase") {
             packageName.set("city.ludos.findmybikes.core.data.database")
+            dialect(libs.sqldelight.dialect)
             srcDirs("src/commonMain/sqldelight")
         }
     }

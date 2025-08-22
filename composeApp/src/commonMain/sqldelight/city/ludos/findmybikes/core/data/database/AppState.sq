@@ -1,0 +1,22 @@
+CREATE TABLE app_state (
+    id INTEGER PRIMARY KEY DEFAULT 1,
+    mobility_networks_last_updated INTEGER,
+    stations_last_updated INTEGER,
+    CHECK (id=1)
+);
+
+upsertMobilityNetworksLastUpdated:
+INSERT INTO app_state (id, mobility_networks_last_updated)
+VALUES (1, ?)
+ON CONFLICT(id) DO UPDATE SET mobility_networks_last_updated = excluded.mobility_networks_last_updated;
+
+upsertStationsLastUpdated:
+INSERT INTO app_state (id, stations_last_updated)
+VALUES (1, ?)
+ON CONFLICT(id) DO UPDATE SET stations_last_updated = excluded.stations_last_updated;
+
+selectMobilityNetworksLastUpdated:
+SELECT mobility_networks_last_updated FROM app_state WHERE id = 1;
+
+selectStationsLastUpdated:
+SELECT stations_last_updated FROM app_state WHERE id = 1;

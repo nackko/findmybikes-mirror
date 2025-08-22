@@ -1,0 +1,49 @@
+-- Station metadata + current availability (combined table)
+CREATE TABLE station (
+    network_id TEXT NOT NULL,
+    station_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    -- Current availability (volatile data)
+    free_bike_count INTEGER NOT NULL DEFAULT 0,
+    empty_slot_count INTEGER NOT NULL DEFAULT 0,
+    total_slot_count INTEGER NOT NULL DEFAULT 0,
+    available_ebike_count INTEGER NOT NULL DEFAULT 0,
+    last_updated_remote INTEGER NOT NULL,
+    is_current INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY(network_id, station_id),
+    FOREIGN KEY(network_id) REFERENCES mobility_network(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_station_network ON station(network_id);
+
+markAllAsNotCurrentForNetwork:
+UPDATE station SET is_current = 0 WHERE network_id = ?;
+
+upsertStation:
+INSERT INTO station(
+    network_id, station_id, name, latitude, longitude,
+    free_bike_count, empty_slot_count, total_slot_count, available_ebike_count,
+    last_updated_remote
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(network_id, station_id) DO UPDATE SET
+    name = excluded.name,
+    latitude = excluded.latitude,
+    longitude = excluded.longitude,
+    free_bike_count = excluded.free_bike_count,
+    empty_slot_count = excluded.empty_slot_count,
+    total_slot_count = excluded.total_slot_count,
+    available_ebike_count = excluded.available_ebike_count,
+    last_updated_remote = excluded.last_updated_remote,
+    is_current = 1;
+
+deleteUntouchedForNetwork:
+DELETE FROM station WHERE network_id = ? AND is_current = 0;
+
+selectStationById:
+SELECT * FROM station WHERE network_id = ? AND station_id = ?;
+
+selectStationsByNetwork:
+SELECT * FROM station WHERE network_id = ? ORDER BY name;

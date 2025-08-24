@@ -7,13 +7,14 @@
 
 package city.ludos.findmybikes.core.mobility.data.datasource
 
+import city.ludos.findmybikes.core.data.database.Mobility_network
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.StationDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.StationExtraDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.VehicleDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.VehicleExtraDto
-import city.ludos.findmybikes.core.mobility.domain.entity.PaymentMethod
+import city.ludos.findmybikes.core.mobility.data.toDomain
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkDto
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkListResponseDto
@@ -28,6 +29,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import city.ludos.findmybikes.core.data.database.Station as DatabaseStation
 
 @Suppress("FunctionNaming")
 class MappingExtensionsTest {
@@ -42,11 +44,10 @@ class MappingExtensionsTest {
         assertEquals(Coordinates(3.0, 4.0), st.coordinates)
         assertEquals(5, st.availability.freeBikeCount)
         assertEquals(15, st.availability.totalSlotCount)
-        assertTrue(st.availability.hasEbike)
+        // hasEbike removed in new domain
         assertEquals(2, st.availability.availableEbikeCount)
-        assertEquals(Instant.fromEpochMilliseconds(0), st.lastUpdated)
-        assertTrue(st.paymentMethodList.contains(PaymentMethod.Key))
-        assertFalse(st.hasPaymentTerminal)
+        // dummy extra.lastUpdated == 0 -> epoch
+        assertEquals(Instant.fromEpochMilliseconds(0), st.lastUpdatedRemote)
     }
 
     @OptIn(ExperimentalTime::class)
@@ -62,7 +63,8 @@ class MappingExtensionsTest {
         assertEquals(Instant.parse("1970-01-01T00:00:00Z"), vh.lastUpdated)
     }
 
-    @Test fun `MobilityNetworkStatusDto toDomain`() {
+    @Test
+    fun `MobilityNetworkStatusDto toDomain`() {
         val dto = dummyMobilityNetworkStatusDto()
         val net = dto.toDomain()
 
@@ -71,7 +73,8 @@ class MappingExtensionsTest {
         assertEquals(1, net.freeFloatingVehicleList.size)
     }
 
-    @Test fun `MobilityNetworkDto toDomain`() {
+    @Test
+    fun `MobilityNetworkDto toDomain`() {
         val dto = dummyMobilityNetworkDto()
         val net = dto.toDomain()
 
@@ -80,23 +83,26 @@ class MappingExtensionsTest {
         assertEquals(514.0, net.location.latitude)
         assertEquals(514.0, net.location.longitude)
         assertEquals("Mtl", net.city)
-        assertEquals("href", net.href)
+        // href removed in new domain
     }
 
-    @Test fun `StatusResponseDto toDomain`() {
+    @Test
+    fun `StatusResponseDto toDomain`() {
         val dto = dummyMobilityNetworkStatusResponseDto()
         val net = dto.toDomain()
         assertEquals(dto.network.id, net.id)
     }
 
-    @Test fun `ListResponseDto toDomain`() {
+    @Test
+    fun `ListResponseDto toDomain`() {
         val dto = dummyMobilityNetworkListResponseDto()
         val net = dto.toDomain()
         assertEquals(dto.networkList.map { it.toDomain() }, net)
     }
 
+    @OptIn(ExperimentalTime::class)
     @Test
-    fun `MobilityNetworkDto with null vehicleList maps to empty freeFloatingVehicleList`() {
+    fun `MobilityNetworkStatusDto maps null vehicleList to empty freeFloatingVehicleList`() {
         val dto =
             MobilityNetworkStatusDto(
                 id = "net-x",
@@ -111,7 +117,7 @@ class MappingExtensionsTest {
 
     @OptIn(ExperimentalTime::class)
     @Test
-    fun `StationDto with null extras fields uses defaults`() {
+    fun `StationDto with null extras fields uses defaults and timestamp fallback for lastUpdatedRemote`() {
         val extra =
             StationExtraDto(
                 uid = null,
@@ -140,22 +146,10 @@ class MappingExtensionsTest {
         val st = dto.toDomain()
         // defaults
         assertEquals(0, st.availability.totalSlotCount)
-        assertFalse(st.availability.hasEbike)
         assertEquals(0, st.availability.availableEbikeCount)
-        assertTrue(st.paymentMethodList.isEmpty())
-        assertFalse(st.hasPaymentTerminal)
 
-        // timestamp: trailing Z after offset should be stripped
-        // original: "2025-07-10T15:00:00+00:00Z" → "2025-07-10T15:00:00+00:00"
-        assertEquals(
-            Instant.parse("2025-07-10T15:00:00Z"),
-            st.timestamp,
-        )
-        // lastUpdated fromEpochMillis(0)
-        assertEquals(
-            Instant.fromEpochMilliseconds(0),
-            st.lastUpdated,
-        )
+        // lastUpdatedRemote uses timestamp when extra.lastUpdated is null
+        assertEquals(Instant.parse("2025-07-10T15:00:00Z"), st.lastUpdatedRemote)
     }
 
     @OptIn(ExperimentalTime::class)
@@ -178,9 +172,60 @@ class MappingExtensionsTest {
         assertEquals(VehicleType.Scooter, vh.type)
         assertFalse(vh.isOnline)
 
-        // timestamp: drop the trailing "Z" after offset
-        // "2025-07-10T12:34:56+02:00Z" → "2025-07-10T12:34:56+02:00"
-        val expectedInstant = Instant.parse("2025-07-10T10:34:56Z") // UTC
+        val expectedInstant = Instant.parse("2025-07-10T10:34:56Z")
         assertEquals(expectedInstant, vh.lastUpdated)
+    }
+
+    @Test
+    fun `Mobility_network toDomain maps all fields`() {
+        val db =
+            Mobility_network(
+                id = "id-db1",
+                name = "Name DB",
+                city = "City",
+                country = "Country",
+                latitude = 1.23,
+                longitude = 4.56,
+                is_current = 1L,
+            )
+
+        val domain = db.toDomain()
+
+        assertEquals("id-db1", domain.id)
+        assertEquals("Name DB", domain.name)
+        assertEquals("City", domain.city)
+        assertEquals("Country", domain.country)
+        assertEquals(Coordinates(1.23, 4.56), domain.location)
+    }
+
+    @OptIn(ExperimentalTime::class)
+    @Test
+    fun `Database Station toDomain maps coordinates counts and timestamp`() {
+        val lastUpdated = 1720612345678L
+        val db =
+            DatabaseStation(
+                network_id = "n1",
+                station_id = "s1",
+                name = "S One",
+                latitude = 10.5,
+                longitude = -73.6,
+                free_bike_count = 7L,
+                empty_slot_count = 2L,
+                total_slot_count = 16L,
+                available_ebike_count = 3L,
+                last_updated_remote = lastUpdated,
+                is_current = 1L,
+            )
+
+        val st = db.toDomain()
+
+        assertEquals("s1", st.id)
+        assertEquals("S One", st.name)
+        assertEquals(Coordinates(10.5, -73.6), st.coordinates)
+        assertEquals(7, st.availability.freeBikeCount)
+        assertEquals(2, st.availability.emptySlotCount)
+        assertEquals(16, st.availability.totalSlotCount)
+        assertEquals(3, st.availability.availableEbikeCount)
+        assertEquals(Instant.fromEpochMilliseconds(lastUpdated), st.lastUpdatedRemote)
     }
 }

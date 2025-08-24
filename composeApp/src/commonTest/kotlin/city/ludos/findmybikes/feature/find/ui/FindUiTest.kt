@@ -38,7 +38,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCas
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
@@ -74,8 +74,14 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTestApi::class, ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
+@OptIn(
+    ExperimentalTestApi::class,
+    ExperimentalPermissionsApi::class,
+    ExperimentalMaterial3Api::class,
+    ExperimentalTime::class,
+)
 class FindUiTest : KoinTest {
     private val testViewModelStoreOwner =
         object : ViewModelStoreOwner {
@@ -87,13 +93,17 @@ class FindUiTest : KoinTest {
             modules(
                 module {
                     single<CoroutineScope> { TestScope() }
-                    single<MobilityRepositoryInterface> { FakeSuccessMobilityRepository(status = dummyMobilityNetworkSingleStation()) }
+                    single<MobilityRepositoryInterface> {
+                        FakeSuccessMobilityRepository(
+                            stationList = dummyMobilityNetworkSingleStation().stationList,
+                        )
+                    }
                     single<LocationRepositoryInterface> { FakeSuccessLocationRepository() }
                     single<AppStateRepositoryInterface> { FakeEmptyAppStateRepository() }
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
                     single<MarkerStylingStrategy> { DefaultMarkerStylingStrategy() }
                     single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
-                    single { GetMobilityNetworkStatusFlowUseCase(repository = get()) }
+                    single { GetCurrentMobilityNetworkStationListFlowUseCase(repository = get()) }
                     single { GetUserOriginFlowUseCase(repository = get()) }
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
                     single { GetMarkerStylingUseCase(stylingStrategy = get()) }
@@ -126,7 +136,7 @@ class FindUiTest : KoinTest {
                     single {
                         Get20BestTripListUseCaseFlow(
                             getUserOriginFlowUseCase = get(),
-                            getMobilityNetworkStatusFlowUseCase = get(),
+                            getCurrentMobilityNetworkStationListFlowUseCase = get(),
                             getTripDestinationUseCase = get(),
                             scope = get(),
                         )

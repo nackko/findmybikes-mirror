@@ -10,7 +10,7 @@ package city.ludos.findmybikes.core.location.domain.usecase
 import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
@@ -50,8 +50,11 @@ class SetOptimalTripUseCaseTest {
             val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(tripDestinationRepo)
 
             // mobility network with the default multiple stations (so some trips exist)
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
-            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
 
             // repository where the optimal trip will write origin/destination stations
             val tripRepo = FakeEmptyLocationRepository()
@@ -62,9 +65,9 @@ class SetOptimalTripUseCaseTest {
                     get20BestTripListUseCaseFlow =
                         Get20BestTripListUseCaseFlow(
                             getUserOriginFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = getMobilityNetworkStatusFlowUseCase,
+                            getCurrentMobilityNetworkStationListFlowUseCase = getCurrentMobilityNetworkStationListFlowUseCase,
                             getTripDestinationUseCase = getTripDestinationFlowUseCase,
-                            scope = this.backgroundScope, // <- use backgroundScope to avoid hanging/leaked jobs
+                            scope = this.backgroundScope, // avoid hanging/leaked jobs
                         ),
                 )
 
@@ -78,7 +81,7 @@ class SetOptimalTripUseCaseTest {
 
     /**
      * Scenario: best trip (via bike) is faster than walking directly. We craft origin at (0,0),
-     * destination at (1000,0), and stations exactly at those points so that
+     * destination at (100,0), and stations exactly at those points so that
      * trip via stations is shorter (bike leg is faster than walking).
      * Expect both origin and destination stations to be set.
      */
@@ -103,7 +106,6 @@ class SetOptimalTripUseCaseTest {
             // Build a custom mobility network status where:
             // - origin station is at user location (0,0) so walk to it is zero
             // - destination station is at the final destination (100,0) so walk from it is zero
-            // This makes the composed trip duration = bike time from 0 to 100, which should be less than walking 100.
             val baseStatus = dummyMobilityNetworkMultipleStations()
             val originStation =
                 baseStatus.stationList.first().copy(
@@ -125,12 +127,10 @@ class SetOptimalTripUseCaseTest {
                             emptySlotCount = 5, // non-CRITICAL
                         ),
                 )
-            val customStatus =
-                baseStatus.copy(
-                    stationList = listOf(originStation, destinationStation),
-                )
-            val mobilityRepo = FakeSuccessMobilityRepository(status = customStatus)
-            val getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo)
+            val customStations = listOf(originStation, destinationStation)
+
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = customStations)
+            val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
             val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
             val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(locationRepo)
 
@@ -138,7 +138,7 @@ class SetOptimalTripUseCaseTest {
             val bestTripListUseCaseFlow =
                 Get20BestTripListUseCaseFlow(
                     getUserOriginFlowUseCase = getUserOriginFlowUseCase,
-                    getMobilityNetworkStatusFlowUseCase = getMobilityNetworkStatusFlowUseCase,
+                    getCurrentMobilityNetworkStationListFlowUseCase = getCurrentMobilityNetworkStationListFlowUseCase,
                     getTripDestinationUseCase = getTripDestinationFlowUseCase,
                     scope = this.backgroundScope,
                 )

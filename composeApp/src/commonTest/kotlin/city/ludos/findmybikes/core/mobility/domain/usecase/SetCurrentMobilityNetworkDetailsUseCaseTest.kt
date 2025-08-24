@@ -27,7 +27,6 @@ class SetCurrentMobilityNetworkDetailsUseCaseTest {
             MobilityNetworkDetails(
                 id = "net-42",
                 name = "Test Network",
-                href = "https://example.com",
                 location = Coordinates(latitude = 45.0, longitude = -73.0),
                 city = "TestCity",
                 country = "TestCountry",

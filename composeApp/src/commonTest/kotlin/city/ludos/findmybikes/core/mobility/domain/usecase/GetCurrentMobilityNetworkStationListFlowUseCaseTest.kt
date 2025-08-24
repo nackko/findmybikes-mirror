@@ -17,27 +17,27 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-class GetMobilityNetworkStatusFlowUseCaseTest {
+class GetCurrentMobilityNetworkStationListFlowUseCaseTest {
     @Test
-    fun `invoke returns success when repository statusFlow emits success`() =
+    fun `invoke returns success when repository flow emits success`() =
         runTest {
-            val expected = dummyMobilityNetworkSingleStation()
-            val repo = FakeSuccessMobilityRepository(status = expected)
+            val expectedStations = dummyMobilityNetworkSingleStation().stationList
+            val repo = FakeSuccessMobilityRepository(stationList = expectedStations)
 
-            val useCase = GetMobilityNetworkStatusFlowUseCase(repo)
+            val useCase = GetCurrentMobilityNetworkStationListFlowUseCase(repo)
             val result = useCase().first()
 
             assertTrue(result.isSuccess)
-            assertEquals(expected, result.getOrNull())
+            assertEquals(expectedStations, result.getOrNull())
         }
 
     @Test
-    fun `invoke returns failure when repository statusFlow emits failure`() =
+    fun `invoke returns failure when repository flow emits failure`() =
         runTest {
             val error = RuntimeException("fetch error")
             val repo = FakeFailureMobilityRepository(exception = error)
 
-            val useCase = GetMobilityNetworkStatusFlowUseCase(repo)
+            val useCase = GetCurrentMobilityNetworkStationListFlowUseCase(repo)
             val result = useCase().first()
 
             assertTrue(result.isFailure)

@@ -12,7 +12,7 @@ import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
-import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
+import city.ludos.findmybikes.core.mobility.data.toAvailabilityLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

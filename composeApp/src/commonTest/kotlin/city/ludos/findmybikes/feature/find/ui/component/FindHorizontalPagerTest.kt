@@ -28,7 +28,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationSta
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
@@ -62,10 +62,14 @@ class FindHorizontalPagerTest {
             modules(
                 module {
                     single<CoroutineScope> { TestScope() }
-                    single<MobilityRepositoryInterface> { FakeSuccessMobilityRepository(status = dummyMobilityNetworkSingleStation()) }
+                    single<MobilityRepositoryInterface> {
+                        FakeSuccessMobilityRepository(
+                            stationList = dummyMobilityNetworkSingleStation().stationList,
+                        )
+                    }
                     single<LocationRepositoryInterface> { FakeSuccessLocationRepository() }
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
-                    single { GetMobilityNetworkStatusFlowUseCase(repository = get()) }
+                    single { GetCurrentMobilityNetworkStationListFlowUseCase(repository = get()) }
                     single { GetUserOriginFlowUseCase(repository = get()) }
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
                     single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
@@ -78,7 +82,7 @@ class FindHorizontalPagerTest {
                     single {
                         Get20BestTripListUseCaseFlow(
                             getUserOriginFlowUseCase = get(),
-                            getMobilityNetworkStatusFlowUseCase = get(),
+                            getCurrentMobilityNetworkStationListFlowUseCase = get(),
                             getTripDestinationUseCase = get(),
                             scope = get(),
                         )
@@ -87,7 +91,7 @@ class FindHorizontalPagerTest {
                     single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
                     single {
                         OriginListViewModel(
-                            getMobilityNetworkStatusFlowUseCase = get(),
+                            getCurrentMobilityNetworkStationListFlowUseCase = get(),
                             getUserOriginFlowUseCase = get(),
                             getRowStylingUseCase = get(),
                             refreshMobilityNetworkStatusUseCase = get(),

@@ -18,6 +18,7 @@ import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Permission
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
+import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
@@ -33,8 +34,8 @@ import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUse
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetNearestMobilityNetworkDetailsUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
@@ -63,18 +64,24 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class FindViewModelTest {
     private fun createLoadNearestUseCase(
         locationRepository: LocationRepositoryInterface =
             FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6))),
         mobilityRepository: FakeSuccessMobilityRepository =
-            FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations()),
+            FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList),
+        appStateRepository: AppStateRepositoryInterface = FakeEmptyAppStateRepository(),
     ): LoadNearestMobilityNetworkStatusUseCase =
         LoadNearestMobilityNetworkStatusUseCase(
             getLocationUseCase = GetUserOriginFlowUseCase(locationRepository),
-            getMobilityNetworkListUseCase = GetMobilityNetworkListUseCase(mobilityRepository),
+            getMobilityNetworkListUseCase =
+                GetMobilityNetworkListUseCase(
+                    mobilityRepository = mobilityRepository,
+                    appStateRepository = appStateRepository,
+                ),
             getNearestMobilityNetworkDetailsUseCase = GetNearestMobilityNetworkDetailsUseCase(),
             setCurrentMobilityNetworkDetailsUseCase = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepository),
             refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepository),
@@ -88,7 +95,7 @@ class FindViewModelTest {
     ): FindViewModel {
         val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
         val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-        val loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo)
+        val loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo, appStateRepo)
         val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
         val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
         val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(locationRepo)
@@ -97,7 +104,7 @@ class FindViewModelTest {
         val autoSelectTripOriginStationUseCase =
             AutoSelectTripOriginStationUseCase(
                 getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
+                getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo),
                 getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo),
                 setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
             )
@@ -109,7 +116,7 @@ class FindViewModelTest {
                 get20BestTripListUseCaseFlow =
                     Get20BestTripListUseCaseFlow(
                         getUserOriginFlowUseCase = getUserOriginFlowUseCase,
-                        getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
+                        getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo),
                         getTripDestinationUseCase = getTripDestinationFlowUseCase,
                         scope = scope,
                     ),
@@ -149,27 +156,21 @@ class FindViewModelTest {
     fun `onLocationPermissionNotGranted emits LaunchLocationPermissionRequest event and sets naughty button visible`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
 
-            // Wait for initial load
             advanceUntilIdle()
-
-            // Verify initial state
             assertFalse(vm.uiState.value.isNaughtyButtonVisible)
 
-            // Act & Assert: test UI event emission and state update
             vm.uiEventChannel.test {
                 vm.onLocationPermissionNotGranted()
-
-                // Assert: event should be emitted
                 assertEquals(FindUiEvent.LaunchLocationPermissionRequest, awaitItem())
-
-                // Assert: naughty button should be visible
                 assertTrue(vm.uiState.value.isNaughtyButtonVisible)
-
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -178,21 +179,18 @@ class FindViewModelTest {
     fun `onLocationPermissionDenied sets naughty button visible`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
 
-            // Wait for initial load
             advanceUntilIdle()
-
-            // Verify initial state
             assertFalse(vm.uiState.value.isNaughtyButtonVisible)
 
-            // Act: call onLocationPermissionDenied
             vm.onLocationPermissionDenied()
-
-            // Assert: naughty button should be visible
             assertTrue(vm.uiState.value.isNaughtyButtonVisible)
         }
 
@@ -200,21 +198,19 @@ class FindViewModelTest {
     fun `onNaughtyButtonClick emits OpenAppSettings event`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
 
-            // Wait for initial load
             advanceUntilIdle()
 
-            // Act & Assert: test UI event emission
             vm.uiEventChannel.test {
                 vm.onNaughtyButtonClick()
-
-                // Assert: event should be emitted
                 assertEquals(FindUiEvent.OpenAppSettings, awaitItem())
-
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -223,12 +219,14 @@ class FindViewModelTest {
     fun `onPageSelected with ORIGIN emits HideBottomSheet event`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
 
-            // Wait for initial load
             advanceUntilIdle()
 
             vm.uiEventChannel.test {
@@ -242,12 +240,13 @@ class FindViewModelTest {
     fun `onPageSelected with DESTINATION emits ExpandBottomSheet event when no trip destination set`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            // No trip destination pre-set, so should emit
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
-
             advanceUntilIdle()
 
             vm.uiEventChannel.test {
@@ -261,10 +260,12 @@ class FindViewModelTest {
     fun `onPageSelected with DESTINATION and existing trip destination emits no event`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(10.0, 20.0)))
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            // pre-set a destination station and trip destination so getTripDestinationUseCase().value != null
             val destStation =
                 TripStep.DestinationStation(
                     id = "dest-1",
@@ -295,10 +296,12 @@ class FindViewModelTest {
     fun `onPageSelected with DESTINATION and pre-set destination station and trip destination emits no event`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            // pre-set a destination station and trip destination
             val dest =
                 TripStep.DestinationStation(
                     id = "dest-1",
@@ -330,11 +333,13 @@ class FindViewModelTest {
         runTest {
             val coordinates = Coordinates(latitude = 45.5, longitude = -73.6)
             val locationRepo = FakeSuccessLocationRepository(Result.success(coordinates))
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
-
             advanceUntilIdle()
 
             vm.onLocationPermissionDenied()
@@ -351,11 +356,13 @@ class FindViewModelTest {
     fun `onLocationPermissionGranted with PermissionDenied exception emits LaunchLocationPermissionRequest event`() =
         runTest {
             val locationRepo = FakeFailureLocationRepository(PermissionDenied)
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
-
             advanceUntilIdle()
 
             vm.uiEventChannel.test {
@@ -370,11 +377,13 @@ class FindViewModelTest {
     fun `onLocationPermissionGranted with PermissionDeniedForever exception emits OpenAppSettings event`() =
         runTest {
             val locationRepo = FakeFailureLocationRepository(PermissionDeniedForever)
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
-
             advanceUntilIdle()
 
             vm.uiEventChannel.test {
@@ -389,11 +398,13 @@ class FindViewModelTest {
     fun `onLocationPermissionGranted with NoTracking exception shows appropriate error message`() =
         runTest {
             val locationRepo = FakeFailureLocationRepository(NoTracking)
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
-
             advanceUntilIdle()
 
             vm.onLocationPermissionGranted()
@@ -407,11 +418,13 @@ class FindViewModelTest {
     fun `onLocationPermissionGranted with Waiting exception shows appropriate error message`() =
         runTest {
             val locationRepo = FakeFailureLocationRepository(Waiting)
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
-
             advanceUntilIdle()
 
             vm.onLocationPermissionGranted()
@@ -426,11 +439,13 @@ class FindViewModelTest {
         runTest {
             val errorMessage = "Custom location error"
             val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.Error(errorMessage))
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
-
             advanceUntilIdle()
 
             vm.onLocationPermissionGranted()
@@ -446,11 +461,13 @@ class FindViewModelTest {
         runTest {
             val unknownException = RuntimeException("Unknown location error")
             val locationRepo = FakeFailureLocationRepository(unknownException)
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
-
             advanceUntilIdle()
 
             vm.onLocationPermissionGranted()
@@ -465,11 +482,13 @@ class FindViewModelTest {
     fun `onLocationPermissionGranted with empty flow does not emit events`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
-
             advanceUntilIdle()
 
             vm.uiEventChannel.test {
@@ -493,13 +512,16 @@ class FindViewModelTest {
                     MobilityNetworkDetails(
                         id = stationStatus.id,
                         name = stationStatus.id,
-                        href = "href",
                         location = Coordinates(514.0, 514.0),
                         city = "mtl",
                         country = "Canada",
                     ),
                 )
-            val mobilityRepo = FakeSuccessMobilityRepository(status = stationStatus, networkList = networkLocations)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = stationStatus.stationList,
+                    networkList = networkLocations,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
@@ -518,12 +540,15 @@ class FindViewModelTest {
 
             val userCoords = Coordinates(10.0, 20.0)
             val locationRepo = FakeSuccessLocationRepository(Result.success(userCoords))
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
             val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo)
+            val loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo, appStateRepo)
             val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
             val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
             val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(locationRepo)
@@ -535,7 +560,7 @@ class FindViewModelTest {
             val autoSelectTripOriginStationUseCase =
                 AutoSelectTripOriginStationUseCase(
                     getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
+                    getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo),
                     getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo),
                     setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
                 )
@@ -547,7 +572,7 @@ class FindViewModelTest {
                     get20BestTripListUseCaseFlow =
                         Get20BestTripListUseCaseFlow(
                             getUserOriginFlowUseCase = getUserOriginFlowUseCase,
-                            getMobilityNetworkStatusFlowUseCase = GetMobilityNetworkStatusFlowUseCase(mobilityRepo),
+                            getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo),
                             getTripDestinationUseCase = getTripDestinationFlowUseCase,
                             scope = this,
                         ),
@@ -587,7 +612,10 @@ class FindViewModelTest {
     fun `onSearchResultClick makes clear FAB visible`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
@@ -605,7 +633,10 @@ class FindViewModelTest {
     fun `onClearButtonClick resets trip, emits ExpandBottomSheet, hides clear FAB`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val mobilityRepo = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = ORIGIN)
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
@@ -622,7 +653,6 @@ class FindViewModelTest {
             }
 
             advanceUntilIdle()
-
             assertFalse(vm.uiState.value.isClearFloatingActionButtonVisible)
         }
 }

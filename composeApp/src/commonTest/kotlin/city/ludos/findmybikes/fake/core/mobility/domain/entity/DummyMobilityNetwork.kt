@@ -9,7 +9,6 @@ package city.ludos.findmybikes.fake.core.mobility.domain.entity
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
-import city.ludos.findmybikes.core.mobility.domain.entity.PaymentMethod
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.entity.StationAvailability
 import city.ludos.findmybikes.core.mobility.domain.entity.Vehicle
@@ -32,13 +31,9 @@ internal fun dummyMobilityNetworkSingleStation() =
                             freeBikeCount = 5,
                             emptySlotCount = 10,
                             totalSlotCount = 15,
-                            hasEbike = true,
                             availableEbikeCount = 2,
                         ),
-                    timestamp = Instant.fromEpochMilliseconds(0),
-                    lastUpdated = Instant.fromEpochMilliseconds(0),
-                    paymentMethodList = listOf(PaymentMethod.Key, PaymentMethod.Unknown("giftcard")),
-                    hasPaymentTerminal = false,
+                    lastUpdatedRemote = Instant.fromEpochMilliseconds(0),
                 ),
             ),
         freeFloatingVehicleList =
@@ -68,13 +63,9 @@ internal fun dummyMobilityNetworkMultipleStations() =
                             freeBikeCount = 5,
                             emptySlotCount = 10,
                             totalSlotCount = 15,
-                            hasEbike = true,
                             availableEbikeCount = 2,
                         ),
-                    timestamp = Instant.fromEpochMilliseconds(0),
-                    lastUpdated = Instant.fromEpochMilliseconds(0),
-                    paymentMethodList = emptyList(),
-                    hasPaymentTerminal = false,
+                    lastUpdatedRemote = Instant.fromEpochMilliseconds(0),
                 ),
                 Station(
                     id = "st-2",
@@ -85,13 +76,9 @@ internal fun dummyMobilityNetworkMultipleStations() =
                             freeBikeCount = 3,
                             emptySlotCount = 2,
                             totalSlotCount = 10,
-                            hasEbike = false,
                             availableEbikeCount = 0,
                         ),
-                    timestamp = Instant.fromEpochMilliseconds(0),
-                    lastUpdated = Instant.fromEpochMilliseconds(0),
-                    paymentMethodList = emptyList(),
-                    hasPaymentTerminal = true,
+                    lastUpdatedRemote = Instant.fromEpochMilliseconds(0),
                 ),
                 Station(
                     id = "st-3",
@@ -102,13 +89,9 @@ internal fun dummyMobilityNetworkMultipleStations() =
                             freeBikeCount = 0,
                             emptySlotCount = 1,
                             totalSlotCount = 12,
-                            hasEbike = true,
                             availableEbikeCount = 0,
                         ),
-                    timestamp = Instant.fromEpochMilliseconds(0),
-                    lastUpdated = Instant.fromEpochMilliseconds(0),
-                    paymentMethodList = emptyList(),
-                    hasPaymentTerminal = false,
+                    lastUpdatedRemote = Instant.fromEpochMilliseconds(0),
                 ),
             ),
         freeFloatingVehicleList = emptyList(),

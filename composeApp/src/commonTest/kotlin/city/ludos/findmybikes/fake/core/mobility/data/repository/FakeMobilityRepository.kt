@@ -8,7 +8,7 @@
 package city.ludos.findmybikes.fake.core.mobility.data.repository
 
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
+import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,8 +17,10 @@ import kotlinx.coroutines.flow.asStateFlow
 internal class FakeFailureMobilityRepository(
     private val exception: Throwable,
 ) : MobilityRepositoryInterface {
-    private val _statusFlow = MutableStateFlow<Result<MobilityNetworkStatus>>(Result.failure(exception))
-    override val statusFlow: StateFlow<Result<MobilityNetworkStatus>> = _statusFlow.asStateFlow()
+    private val _currentMobilityNetworkStationListFlow =
+        MutableStateFlow<Result<List<Station>>>(Result.failure(exception))
+    override val currentMobilityNetworkStationListFlow: StateFlow<Result<List<Station>>> =
+        _currentMobilityNetworkStationListFlow.asStateFlow()
 
     private val _currentMobilityNetworkDetailsFlow = MutableStateFlow<MobilityNetworkDetails?>(null)
     override val currentMobilityNetworkDetailsFlow: StateFlow<MobilityNetworkDetails?> =
@@ -28,21 +30,26 @@ internal class FakeFailureMobilityRepository(
         _currentMobilityNetworkDetailsFlow.value = mobilityNetworkDetails
     }
 
-    override suspend fun getStatus(mobilityNetworkId: String?) {
+    override suspend fun refreshMobilityNetworkStationList(
+        allowLocalData: Boolean,
+        mobilityNetworkId: String?,
+    ) {
         // always emit failure
-        _statusFlow.value = Result.failure(exception)
+        _currentMobilityNetworkStationListFlow.value = Result.failure(exception)
     }
 
-    override suspend fun getNetworkLocationList(): Result<List<MobilityNetworkDetails>> = Result.failure(exception)
+    override suspend fun getMobilityNetworkList(allowLocalData: Boolean): Result<List<MobilityNetworkDetails>> = Result.failure(exception)
 }
 
 internal class FakeSuccessMobilityRepository(
-    private val status: MobilityNetworkStatus,
+    private val stationList: List<Station>,
     private val networkList: List<MobilityNetworkDetails> = emptyList(),
     initialMobilityNetworkDetails: MobilityNetworkDetails? = null,
 ) : MobilityRepositoryInterface {
-    private val _statusFlow = MutableStateFlow(Result.success(status))
-    override val statusFlow: StateFlow<Result<MobilityNetworkStatus>> = _statusFlow.asStateFlow()
+    private val _currentMobilityNetworkStationListFlow =
+        MutableStateFlow(Result.success(stationList))
+    override val currentMobilityNetworkStationListFlow: StateFlow<Result<List<Station>>> =
+        _currentMobilityNetworkStationListFlow.asStateFlow()
 
     private val _currentMobilityNetworkDetailsFlow = MutableStateFlow(initialMobilityNetworkDetails)
     override val currentMobilityNetworkDetailsFlow: StateFlow<MobilityNetworkDetails?> =
@@ -52,10 +59,13 @@ internal class FakeSuccessMobilityRepository(
         _currentMobilityNetworkDetailsFlow.value = mobilityNetworkDetails
     }
 
-    override suspend fun getStatus(mobilityNetworkId: String?) {
-        // always emit success
-        _statusFlow.value = Result.success(status)
+    override suspend fun refreshMobilityNetworkStationList(
+        allowLocalData: Boolean,
+        mobilityNetworkId: String?,
+    ) {
+        // always emit success with the provided station list
+        _currentMobilityNetworkStationListFlow.value = Result.success(stationList)
     }
 
-    override suspend fun getNetworkLocationList(): Result<List<MobilityNetworkDetails>> = Result.success(networkList)
+    override suspend fun getMobilityNetworkList(allowLocalData: Boolean): Result<List<MobilityNetworkDetails>> = Result.success(networkList)
 }

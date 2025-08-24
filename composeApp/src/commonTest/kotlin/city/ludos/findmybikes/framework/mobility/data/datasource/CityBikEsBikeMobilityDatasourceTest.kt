@@ -9,6 +9,7 @@ package city.ludos.findmybikes.framework.mobility.data.datasource
 
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkListResponseDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
+import city.ludos.findmybikes.core.mobility.data.toDomain
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkListResponseDto
 import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.framework.mobility.data.api.CityBikEsApi
@@ -23,7 +24,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,7 +33,7 @@ class CityBikEsBikeMobilityDatasourceTest {
     private val json = Json { encodeDefaults = true }
 
     @Test
-    fun `getStatus delegates to API and returns its result`() =
+    fun `getStationListByMobilityNetwork delegates to API and returns mapped station list`() =
         runTest {
             // Given: a dummy DTO and an HttpClient whose MockEngine returns it as JSON
             val expectedDto = dummyMobilityNetworkStatusResponseDto()
@@ -41,11 +41,8 @@ class CityBikEsBikeMobilityDatasourceTest {
 
             val client =
                 HttpClient(MockEngine) {
-                    install(Resources) // so executeToResult can resolve the resource
-                    install(ContentNegotiation) {
-                        // so executeToResult can deserialize JSON
-                        json()
-                    }
+                    install(Resources) // so API can resolve its resources
+                    install(ContentNegotiation) { json() } // JSON de/serialization
                     engine {
                         addHandler { _ ->
                             respond(
@@ -61,15 +58,16 @@ class CityBikEsBikeMobilityDatasourceTest {
             val datasource = CityBikEsBikeMobilityDatasource(api)
 
             // When
-            val result = datasource.getStatus("id")
+            val result = datasource.getStationListByMobilityNetwork("id")
 
             // Then
+            val expectedStationList = expectedDto.toDomain().stationList
             assertTrue(result.isSuccess, "Expected a successful Result")
-            assertEquals(expectedDto, result.getOrNull(), "Datasource should return exactly what API returned")
+            assertEquals(expectedStationList, result.getOrNull(), "Datasource should return the mapped station list")
         }
 
     @Test
-    fun `getList delegates to API and returns its result`() =
+    fun `getMobilityNetworkList delegates to API and returns mapped list`() =
         runTest {
             // Given: a dummy DTO and an HttpClient whose MockEngine returns it as JSON
             val expectedDto = dummyMobilityNetworkListResponseDto()
@@ -77,11 +75,8 @@ class CityBikEsBikeMobilityDatasourceTest {
 
             val client =
                 HttpClient(MockEngine) {
-                    install(Resources) // so executeToResult can resolve the resource
-                    install(ContentNegotiation) {
-                        // so executeToResult can deserialize JSON
-                        json()
-                    }
+                    install(Resources)
+                    install(ContentNegotiation) { json() }
                     engine {
                         addHandler { _ ->
                             respond(
@@ -97,10 +92,11 @@ class CityBikEsBikeMobilityDatasourceTest {
             val datasource = CityBikEsBikeMobilityDatasource(api)
 
             // When
-            val result = datasource.getList()
+            val result = datasource.getMobilityNetworkList()
 
             // Then
+            val expectedList = expectedDto.toDomain()
             assertTrue(result.isSuccess, "Expected a successful Result")
-            assertEquals(expectedDto, result.getOrNull(), "Datasource should return exactly what API returned")
+            assertEquals(expectedList, result.getOrNull(), "Datasource should return the mapped mobility network list")
         }
 }

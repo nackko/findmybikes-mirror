@@ -15,7 +15,6 @@ internal fun dummyNetworkList() =
         MobilityNetworkDetails(
             id = "far",
             name = "Far",
-            href = "h://far",
             location = Coordinates(5.0, 0.0),
             city = "C1",
             country = "Country1",
@@ -23,7 +22,6 @@ internal fun dummyNetworkList() =
         MobilityNetworkDetails(
             id = "near",
             name = "Near",
-            href = "h://near",
             location = Coordinates(1.0, 0.0),
             city = "C2",
             country = "Country2",

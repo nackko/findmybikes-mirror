@@ -25,7 +25,6 @@ class GetNearestMobilityNetworkDetailsUseCaseTest {
             MobilityNetworkDetails(
                 id = "far",
                 name = "Far Network",
-                href = "https://example.com/far",
                 location = Coordinates(latitude = 45.832655, longitude = 6.159266), // Sabine
                 city = "Saint Jorioz",
                 country = "France",
@@ -34,7 +33,6 @@ class GetNearestMobilityNetworkDetailsUseCaseTest {
             MobilityNetworkDetails(
                 id = "close",
                 name = "Close Network",
-                href = "https://example.com/close",
                 location = Coordinates(latitude = 45.5020, longitude = -73.5670), // near Montreal
                 city = "Montreal",
                 country = "Canada",
@@ -48,7 +46,6 @@ class GetNearestMobilityNetworkDetailsUseCaseTest {
         assertEquals("close", result.id)
         assertEquals("Close Network", result.name)
         assertEquals("Montreal", result.city)
-        assertEquals("https://example.com/close", result.href)
     }
 
     @Test

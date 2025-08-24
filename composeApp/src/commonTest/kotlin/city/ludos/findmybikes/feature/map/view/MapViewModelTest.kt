@@ -21,7 +21,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationF
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
@@ -37,7 +37,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -49,8 +48,9 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class MapViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
@@ -69,8 +69,8 @@ class MapViewModelTest {
         runTest {
             // arrange
             val network = dummyMobilityNetworkMultipleStations()
-            val repoMobility = FakeSuccessMobilityRepository(network)
-            val getStatus = GetMobilityNetworkStatusFlowUseCase(repoMobility)
+            val repoMobility = FakeSuccessMobilityRepository(stationList = network.stationList)
+            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
 
             val fakeLocationRepo = FakeEmptyLocationRepository()
             val getTripOrigin = GetTripOriginStationFlowUseCase(fakeLocationRepo)
@@ -99,9 +99,8 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getMobilityNetworkStatusFlowUseCase = getStatus,
+                    getCurrentMobilityNetworkStationListFlowUseCase = getStatus,
                     getTripOriginStationFlowUseCase = getTripOrigin,
-                    getTripDestinationStationFlowUseCase = getTripDestStation,
                     getTripDestinationFlowUseCase = getDestination,
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = getMarkerStyling,
@@ -129,8 +128,8 @@ class MapViewModelTest {
         runTest {
             // arrange
             val network = dummyMobilityNetworkMultipleStations()
-            val repoMobility = FakeSuccessMobilityRepository(network)
-            val getStatus = GetMobilityNetworkStatusFlowUseCase(repoMobility)
+            val repoMobility = FakeSuccessMobilityRepository(stationList = network.stationList)
+            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
 
             val fakeLocationRepo = FakeEmptyLocationRepository()
             val getTripOrigin = GetTripOriginStationFlowUseCase(fakeLocationRepo)
@@ -159,9 +158,8 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getMobilityNetworkStatusFlowUseCase = getStatus,
+                    getCurrentMobilityNetworkStationListFlowUseCase = getStatus,
                     getTripOriginStationFlowUseCase = getTripOrigin,
-                    getTripDestinationStationFlowUseCase = getTripDestStation,
                     getTripDestinationFlowUseCase = getDestination,
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = getMarkerStyling,
@@ -189,8 +187,8 @@ class MapViewModelTest {
         runTest {
             // arrange
             val network = dummyMobilityNetworkMultipleStations()
-            val repoMobility = FakeSuccessMobilityRepository(network)
-            val getStatus = GetMobilityNetworkStatusFlowUseCase(repoMobility)
+            val repoMobility = FakeSuccessMobilityRepository(stationList = network.stationList)
+            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
 
             val fakeLocationRepo = FakeEmptyLocationRepository()
             val getTripOrigin = GetTripOriginStationFlowUseCase(fakeLocationRepo)
@@ -219,9 +217,8 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getMobilityNetworkStatusFlowUseCase = getStatus,
+                    getCurrentMobilityNetworkStationListFlowUseCase = getStatus,
                     getTripOriginStationFlowUseCase = getTripOrigin,
-                    getTripDestinationStationFlowUseCase = getTripDestStation,
                     getTripDestinationFlowUseCase = getDestination,
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = getMarkerStyling,
@@ -249,8 +246,8 @@ class MapViewModelTest {
         runTest {
             // arrange
             val network = dummyMobilityNetworkMultipleStations()
-            val repoMobility = FakeSuccessMobilityRepository(network)
-            val getStatus = GetMobilityNetworkStatusFlowUseCase(repoMobility)
+            val repoMobility = FakeSuccessMobilityRepository(stationList = network.stationList)
+            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
 
             val fakeLocationRepo = FakeEmptyLocationRepository()
             val getTripOrigin = GetTripOriginStationFlowUseCase(fakeLocationRepo)
@@ -279,9 +276,8 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getMobilityNetworkStatusFlowUseCase = getStatus,
+                    getCurrentMobilityNetworkStationListFlowUseCase = getStatus,
                     getTripOriginStationFlowUseCase = getTripOrigin,
-                    getTripDestinationStationFlowUseCase = getTripDestStation,
                     getTripDestinationFlowUseCase = getDestination,
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = getMarkerStyling,
@@ -324,8 +320,8 @@ class MapViewModelTest {
             SetTripOriginStationUseCase(tripRepo)(originStation)
 
             // other dependencies
-            val repoMobility = FakeSuccessMobilityRepository(status = dummyMobilityNetworkMultipleStations())
-            val getStatus = GetMobilityNetworkStatusFlowUseCase(repoMobility)
+            val repoMobility = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
             val getTripOrigin = GetTripOriginStationFlowUseCase(tripRepo)
             val getTripDestStat = GetTripDestinationStationFlowUseCase(tripRepo)
             val getDest = GetTripDestinationFlowUseCase(tripRepo)
@@ -344,9 +340,8 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getMobilityNetworkStatusFlowUseCase = getStatus,
+                    getCurrentMobilityNetworkStationListFlowUseCase = getStatus,
                     getTripOriginStationFlowUseCase = getTripOrigin,
-                    getTripDestinationStationFlowUseCase = getTripDestStat,
                     getTripDestinationFlowUseCase = getDest,
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = getStyling,
@@ -399,12 +394,11 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getMobilityNetworkStatusFlowUseCase =
-                        GetMobilityNetworkStatusFlowUseCase(
-                            FakeSuccessMobilityRepository(dummyMobilityNetworkMultipleStations()),
+                    getCurrentMobilityNetworkStationListFlowUseCase =
+                        GetCurrentMobilityNetworkStationListFlowUseCase(
+                            FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList),
                         ),
                     getTripOriginStationFlowUseCase = getOriginFlow,
-                    getTripDestinationStationFlowUseCase = getDestStatFlow,
                     getTripDestinationFlowUseCase = getDestFlow,
                     getTripFlowUseCase = tripFlow,
                     getMarkerStylingUseCase =
@@ -455,12 +449,11 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getMobilityNetworkStatusFlowUseCase =
-                        GetMobilityNetworkStatusFlowUseCase(
-                            FakeSuccessMobilityRepository(dummyMobilityNetworkMultipleStations()),
+                    getCurrentMobilityNetworkStationListFlowUseCase =
+                        GetCurrentMobilityNetworkStationListFlowUseCase(
+                            FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList),
                         ),
                     getTripOriginStationFlowUseCase = getOriginFlow,
-                    getTripDestinationStationFlowUseCase = getDestStatFlow,
                     getTripDestinationFlowUseCase = getDestFlow,
                     getTripFlowUseCase = tripFlow,
                     getMarkerStylingUseCase =
@@ -514,12 +507,11 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getMobilityNetworkStatusFlowUseCase =
-                        GetMobilityNetworkStatusFlowUseCase(
-                            FakeSuccessMobilityRepository(dummyMobilityNetworkMultipleStations()),
+                    getCurrentMobilityNetworkStationListFlowUseCase =
+                        GetCurrentMobilityNetworkStationListFlowUseCase(
+                            FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList),
                         ),
                     getTripOriginStationFlowUseCase = getOriginFlow,
-                    getTripDestinationStationFlowUseCase = getDestStatFlow,
                     getTripDestinationFlowUseCase = getDestFlow,
                     getTripFlowUseCase = tripFlow,
                     getMarkerStylingUseCase =
@@ -573,12 +565,11 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getMobilityNetworkStatusFlowUseCase =
-                        GetMobilityNetworkStatusFlowUseCase(
-                            FakeSuccessMobilityRepository(dummyMobilityNetworkMultipleStations()),
+                    getCurrentMobilityNetworkStationListFlowUseCase =
+                        GetCurrentMobilityNetworkStationListFlowUseCase(
+                            FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList),
                         ),
                     getTripOriginStationFlowUseCase = getOriginFlow,
-                    getTripDestinationStationFlowUseCase = getDestStatFlow,
                     getTripDestinationFlowUseCase = getDestFlow,
                     getTripFlowUseCase = tripFlow,
                     getMarkerStylingUseCase =
@@ -639,12 +630,11 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getMobilityNetworkStatusFlowUseCase =
-                        GetMobilityNetworkStatusFlowUseCase(
-                            FakeSuccessMobilityRepository(dummyMobilityNetworkMultipleStations()),
+                    getCurrentMobilityNetworkStationListFlowUseCase =
+                        GetCurrentMobilityNetworkStationListFlowUseCase(
+                            FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList),
                         ),
                     getTripOriginStationFlowUseCase = getOriginFlow,
-                    getTripDestinationStationFlowUseCase = getDestStatFlow,
                     getTripDestinationFlowUseCase = getDestFlow,
                     getTripFlowUseCase = tripFlow,
                     getMarkerStylingUseCase = GetMarkerStylingUseCase { _, _ -> MarkerStyling("X", "Y") },
@@ -707,12 +697,11 @@ class MapViewModelTest {
 
             val vm =
                 MapViewModel(
-                    getMobilityNetworkStatusFlowUseCase =
-                        GetMobilityNetworkStatusFlowUseCase(
-                            FakeSuccessMobilityRepository(dummyMobilityNetworkMultipleStations()),
+                    getCurrentMobilityNetworkStationListFlowUseCase =
+                        GetCurrentMobilityNetworkStationListFlowUseCase(
+                            FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList),
                         ),
                     getTripOriginStationFlowUseCase = getOriginFlow,
-                    getTripDestinationStationFlowUseCase = getDestStatFlow,
                     getTripDestinationFlowUseCase = getDestFlow,
                     getTripFlowUseCase = tripFlow,
                     getMarkerStylingUseCase =

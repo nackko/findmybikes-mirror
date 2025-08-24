@@ -18,7 +18,7 @@ import org.koin.dsl.module
 @KoverExclude
 fun appStateModule() =
     module {
-        single<AppStateRepositoryInterface> { AppStateRepository() }
+        single<AppStateRepositoryInterface> { AppStateRepository(appStateDataSource = get()) }
         single { GetTabSelectionFlowUseCase(repository = get()) }
         single { SetTabSelectionUseCase(repository = get()) }
         single {

@@ -24,7 +24,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlo
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.feature.triprecap.ui.toOriginStationUiModel
@@ -46,7 +46,7 @@ import kotlin.collections.emptyList
 
 internal class OriginListViewModel(
     private val getCurrentMobilityNetworkDetailsFlowUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
-    private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
+    private val getCurrentMobilityNetworkStationListFlowUseCase: GetCurrentMobilityNetworkStationListFlowUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
     private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
     private val get20BestTripListUseCaseFlow: Get20BestTripListUseCaseFlow,
@@ -81,10 +81,9 @@ internal class OriginListViewModel(
     )
 
     internal fun onRowClick(stationId: String) =
-        getMobilityNetworkStatusFlowUseCase()
+        getCurrentMobilityNetworkStationListFlowUseCase()
             .value
             .getOrNull()
-            ?.stationList
             ?.find { station ->
                 station.id == stationId
             }?.let { station ->
@@ -103,6 +102,7 @@ internal class OriginListViewModel(
         viewModelScope.launch {
             try {
                 refreshMobilityNetworkStatusUseCase(
+                    allowLocalData = false,
                     mobilityNetworkId = getCurrentMobilityNetworkDetailsFlowUseCase().value?.id,
                 )
             } catch (_: Throwable) {
@@ -158,9 +158,9 @@ internal class OriginListViewModel(
                 .mapNotNull { it.getOrNull() }
                 .filterOn(destinationIsNull)
 
-        getMobilityNetworkStatusFlowUseCase()
+        getCurrentMobilityNetworkStationListFlowUseCase()
             .filterOn(destinationIsNull)
-            .mapNotNull { it.getOrNull()?.stationList }
+            .mapNotNull { it.getOrNull() }
             .combine(locationFlow) { stationList, userOrigin ->
                 stationList
                     .sortedBy { it.coordinates.distanceTo(destination = userOrigin.coordinates).meters }

@@ -7,12 +7,12 @@
 
 package city.ludos.findmybikes.core.mobility.domain.usecase
 
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
+import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import kotlinx.coroutines.flow.StateFlow
 
-class GetMobilityNetworkStatusFlowUseCase(
+class GetCurrentMobilityNetworkStationListFlowUseCase(
     private val repository: MobilityRepositoryInterface,
 ) {
-    operator fun invoke(): StateFlow<Result<MobilityNetworkStatus>> = repository.statusFlow
+    operator fun invoke(): StateFlow<Result<List<Station>>> = repository.currentMobilityNetworkStationListFlow
 }

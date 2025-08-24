@@ -14,6 +14,5 @@ data class StationAvailability(
     val freeBikeCount: Int,
     val emptySlotCount: Int,
     val totalSlotCount: Int,
-    val hasEbike: Boolean,
     val availableEbikeCount: Int,
 )

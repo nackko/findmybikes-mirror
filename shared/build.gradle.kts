@@ -81,12 +81,17 @@ kotlin {
         commonMain.dependencies {
             // put your Multiplatform dependencies here
             implementation(libs.compass.geolocation)
+            implementation(libs.sqldelight.runtime)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        androidMain.dependencies {
+            implementation(libs.sqldelight.driver.android)
+        }
         iosMain.dependencies {
             implementation(libs.compass.geolocation.mobile)
+            implementation(libs.sqldelight.driver.native)
         }
         wasmJsMain.dependencies {
             implementation(libs.compass.geolocation.browser)

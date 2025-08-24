@@ -14,7 +14,6 @@ import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 data class MobilityNetworkDetails(
     val id: String,
     val name: String,
-    val href: String,
     val location: Coordinates,
     val city: String,
     val country: String,

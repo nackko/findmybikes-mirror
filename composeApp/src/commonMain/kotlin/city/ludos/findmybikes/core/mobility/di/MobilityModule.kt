@@ -11,8 +11,8 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.mobility.data.repository.MobilityRepository
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetNearestMobilityNetworkDetailsUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
@@ -22,11 +22,21 @@ import org.koin.dsl.module
 @KoverExclude
 fun mobilityModule() =
     module {
-        single<MobilityRepositoryInterface> { MobilityRepository(dataSource = get()) }
+        single<MobilityRepositoryInterface> {
+            MobilityRepository(
+                remoteDataSource = get(),
+                localDataSource = get(),
+            )
+        }
 
-        single { GetMobilityNetworkStatusFlowUseCase(repository = get()) }
+        single { GetCurrentMobilityNetworkStationListFlowUseCase(repository = get()) }
         single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
-        single { GetMobilityNetworkListUseCase(repository = get()) }
+        single {
+            GetMobilityNetworkListUseCase(
+                mobilityRepository = get(),
+                appStateRepository = get(),
+            )
+        }
         single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
         single { SetCurrentMobilityNetworkDetailsUseCase(repository = get()) }
         single { GetNearestMobilityNetworkDetailsUseCase() }

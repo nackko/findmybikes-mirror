@@ -23,5 +23,5 @@ fun coreModules(platformContext: Any? = null) =
         appStateModule(),
         mapModule(platformContext = platformContext),
         listModule(),
-        databaseModule(),
+        databaseModule(platformContext = platformContext),
     )

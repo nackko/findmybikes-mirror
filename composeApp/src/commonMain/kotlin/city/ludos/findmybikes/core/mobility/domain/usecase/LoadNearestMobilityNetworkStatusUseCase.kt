@@ -47,7 +47,10 @@ class LoadNearestMobilityNetworkStatusUseCase(
                         setCurrentMobilityNetworkDetailsUseCase(
                             mobilityNetworkDetails = nearestMobilityNetwork,
                         )
-                        refreshMobilityNetworkStatusUseCase(mobilityNetworkId = nearestMobilityNetwork.id)
+                        refreshMobilityNetworkStatusUseCase(
+                            allowLocalData = true,
+                            mobilityNetworkId = nearestMobilityNetwork.id,
+                        )
                     },
                     onFailure = { exception ->
                         throw exception

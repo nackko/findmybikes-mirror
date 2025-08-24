@@ -42,7 +42,7 @@ internal fun DestinationListView(modifier: Modifier = Modifier) {
     val viewModel: DestinationListViewModel =
         viewModel {
             DestinationListViewModel(
-                getMobilityNetworkStatusFlowUseCase = getKoin().get(),
+                getCurrentMobilityNetworkStationListFlowUseCase = getKoin().get(),
                 getRowStylingUseCase = getKoin().get(),
                 refreshMobilityNetworkStatusUseCase = getKoin().get(),
                 setTripDestinationStationUseCase = getKoin().get(),

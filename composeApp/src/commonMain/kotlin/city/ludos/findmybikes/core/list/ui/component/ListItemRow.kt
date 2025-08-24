@@ -27,7 +27,7 @@ import city.ludos.findmybikes.core.domain.list.usecase.OnSurface
 import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.Surface
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
-import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
+import city.ludos.findmybikes.core.mobility.data.toAvailabilityLevel
 
 internal typealias StationId = String
 

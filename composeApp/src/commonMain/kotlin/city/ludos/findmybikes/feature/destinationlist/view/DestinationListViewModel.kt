@@ -22,7 +22,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlo
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.feature.originlist.view.filterOn
 import city.ludos.findmybikes.feature.triprecap.ui.toDestinationStationUiModel
@@ -41,7 +41,7 @@ import kotlin.collections.map
 
 internal class DestinationListViewModel(
     private val getCurrentMobilityNetworkDetailsFlowUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
-    private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
+    private val getCurrentMobilityNetworkStationListFlowUseCase: GetCurrentMobilityNetworkStationListFlowUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
     private val setTripDestinationStationUseCase: SetTripDestinationStationUseCase,
     private val get20BestTripListUseCaseFlow: Get20BestTripListUseCaseFlow,
@@ -74,10 +74,9 @@ internal class DestinationListViewModel(
     )
 
     internal fun onRowClick(stationId: String) =
-        getMobilityNetworkStatusFlowUseCase()
+        getCurrentMobilityNetworkStationListFlowUseCase()
             .value
             .getOrNull()
-            ?.stationList
             ?.find { station ->
                 station.id == stationId
             }?.let { station ->
@@ -99,6 +98,7 @@ internal class DestinationListViewModel(
         }
         viewModelScope.launch {
             refreshMobilityNetworkStatusUseCase(
+                allowLocalData = false,
                 mobilityNetworkId = getCurrentMobilityNetworkDetailsFlowUseCase().value?.id,
             )
             _uiState.update { prev ->

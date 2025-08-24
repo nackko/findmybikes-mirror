@@ -25,11 +25,10 @@ import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
-import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.data.toAvailabilityLevel
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.feature.map.domain.entity.CameraPadding
 import city.ludos.findmybikes.feature.map.domain.entity.CircleMarkerInfo
 import city.ludos.findmybikes.feature.map.domain.entity.TripStepMarkerInfo
@@ -51,9 +50,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 
 internal class MapViewModel(
-    private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
+    private val getCurrentMobilityNetworkStationListFlowUseCase: GetCurrentMobilityNetworkStationListFlowUseCase,
     private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
-    private val getTripDestinationStationFlowUseCase: GetTripDestinationStationFlowUseCase,
     private val getTripDestinationFlowUseCase: GetTripDestinationFlowUseCase,
     private val getTripFlowUseCase: GetTripFlowUseCase,
     private val getMarkerStylingUseCase: GetMarkerStylingUseCase,
@@ -76,8 +74,8 @@ internal class MapViewModel(
 
     fun onMapReady(isDarkTheme: Boolean) {
         isInDarkTheme = isDarkTheme
-        getMobilityNetworkStatusFlowUseCase()
-            .mapNotNull { result -> result.getOrNull()?.stationList }
+        getCurrentMobilityNetworkStationListFlowUseCase()
+            .mapNotNull { result -> result.getOrNull() }
             .map { stationList ->
                 stationList.map { station ->
                     CircleMarkerInfo(
@@ -201,7 +199,7 @@ internal class MapViewModel(
             .onEach { tabSelection ->
                 sendCameraFramingEvent()
 
-                getMobilityNetworkStatusFlowUseCase().value.getOrNull()?.stationList?.let { stationList ->
+                getCurrentMobilityNetworkStationListFlowUseCase().value.getOrNull()?.let { stationList ->
                     _uiState.update { prev ->
                         prev.copy(
                             circleMarkerInfoList =

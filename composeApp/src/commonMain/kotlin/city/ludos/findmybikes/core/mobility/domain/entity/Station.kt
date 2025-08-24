@@ -19,8 +19,5 @@ data class Station(
     val name: String,
     val coordinates: Coordinates,
     val availability: StationAvailability,
-    val timestamp: Instant,
-    val lastUpdated: Instant,
-    val paymentMethodList: List<PaymentMethod>,
-    val hasPaymentTerminal: Boolean,
+    val lastUpdatedRemote: Instant, // when was the data updated on the remote
 )

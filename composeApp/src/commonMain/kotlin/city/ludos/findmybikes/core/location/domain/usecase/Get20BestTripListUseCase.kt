@@ -14,10 +14,10 @@ import city.ludos.findmybikes.core.domain.navigation.extension.durationTo
 import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
-import city.ludos.findmybikes.core.mobility.data.datasource.toAvailabilityLevel
+import city.ludos.findmybikes.core.mobility.data.toAvailabilityLevel
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkStatusFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,7 +34,7 @@ import kotlin.time.Duration
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class Get20BestTripListUseCaseFlow(
     private val getUserOriginFlowUseCase: GetUserOriginFlowUseCase,
-    private val getMobilityNetworkStatusFlowUseCase: GetMobilityNetworkStatusFlowUseCase,
+    private val getCurrentMobilityNetworkStationListFlowUseCase: GetCurrentMobilityNetworkStationListFlowUseCase,
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val scope: CoroutineScope,
 ) {
@@ -45,17 +45,17 @@ class Get20BestTripListUseCaseFlow(
             getTripDestinationUseCase(),
             getUserOriginFlowUseCase()
                 .mapNotNull { it.getOrNull() },
-            getMobilityNetworkStatusFlowUseCase(),
-        ) { destination, originUserResult, mobilityStatusResponse ->
-            Triple(destination, originUserResult, mobilityStatusResponse.getOrNull())
-        }.mapLatest { (destination, originUser, mobilityStatus) ->
-            if (destination == null || mobilityStatus == null) {
+            getCurrentMobilityNetworkStationListFlowUseCase(),
+        ) { destination, originUserResult, stationListResponse ->
+            Triple(destination, originUserResult, stationListResponse.getOrNull())
+        }.mapLatest { (destination, originUser, stationList) ->
+            if (destination == null || stationList == null) {
                 emptyList()
             } else {
                 computeTrips(
                     originUser = originUser,
                     destination = destination,
-                    stationList = mobilityStatus.stationList,
+                    stationList = stationList,
                 )
             }
         }.distinctUntilChanged()

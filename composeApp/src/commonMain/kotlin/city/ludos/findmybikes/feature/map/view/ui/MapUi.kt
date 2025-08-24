@@ -36,12 +36,11 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
     val viewModel: MapViewModel =
         viewModel {
             MapViewModel(
-                getMobilityNetworkStatusFlowUseCase = getKoin().get(),
+                getCurrentMobilityNetworkStationListFlowUseCase = getKoin().get(),
                 getMarkerStylingUseCase = getKoin().get(),
                 getTripFlowUseCase = getKoin().get(),
                 getTripOriginStationFlowUseCase = getKoin().get(),
                 getTabSelectionFlowUseCase = getKoin().get(),
-                getTripDestinationStationFlowUseCase = getKoin().get(),
                 getTripDestinationFlowUseCase = getKoin().get(),
             )
         }

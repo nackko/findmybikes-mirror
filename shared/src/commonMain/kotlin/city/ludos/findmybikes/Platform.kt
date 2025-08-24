@@ -7,6 +7,9 @@
 
 package city.ludos.findmybikes
 
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlSchema
 import dev.jordond.compass.geolocation.Geolocator
 
 interface Platform {
@@ -18,6 +21,12 @@ expect fun getPlatform(): Platform
 expect fun createCompassGeolocator(): Geolocator
 
 expect fun initializeMapSdk(platformContext: Any?)
+
+expect fun buildDatabaseDriver(
+    platformContext: Any?,
+    databaseName: String,
+    databaseSchema: SqlSchema<QueryResult.Value<Unit>>,
+): SqlDriver
 
 expect object CameraPaddingConstants {
     val TOP: Int

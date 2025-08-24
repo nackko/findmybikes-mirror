@@ -9,24 +9,18 @@ package city.ludos.findmybikes.core.mobility.data.repository
 
 import city.ludos.findmybikes.core.domain.MobilityNetworkException
 import city.ludos.findmybikes.core.domain.MobilityNetworkException.NullId
-import city.ludos.findmybikes.core.mobility.data.datasource.MobilityDataSource
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkListResponseDto
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
-import city.ludos.findmybikes.core.mobility.data.datasource.toDomain
+import city.ludos.findmybikes.core.mobility.data.datasource.LocalMobilityDataSource
+import city.ludos.findmybikes.core.mobility.data.datasource.RemoteMobilityDataSource
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
+import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 class MobilityRepository(
-    private val dataSource: MobilityDataSource,
-    private val mobilityNetworkStatusMapper: (
-        MobilityNetworkStatusResponseDto,
-    ) -> MobilityNetworkStatus = { responseDto -> responseDto.toDomain() },
-    private val mobilityNetworkListMapper: (
-        MobilityNetworkListResponseDto,
-    ) -> List<MobilityNetworkDetails> = { responseDto -> responseDto.toDomain() },
+    private val remoteDataSource: RemoteMobilityDataSource,
+    private val localDataSource: LocalMobilityDataSource,
 ) : MobilityRepositoryInterface {
     private val _currentMobilityNetworkDetailsFlow =
         MutableStateFlow<MobilityNetworkDetails?>(null)
@@ -37,35 +31,74 @@ class MobilityRepository(
         _currentMobilityNetworkDetailsFlow.value = mobilityNetworkDetails
     }
 
-    private val _statusFlow =
-        MutableStateFlow<Result<MobilityNetworkStatus>>(
+    private val _currentMobilityNetworkStationListFlow =
+        MutableStateFlow<Result<List<Station>>>(
             Result.failure(MobilityNetworkException.NotLoaded),
         )
 
-    override val statusFlow: StateFlow<Result<MobilityNetworkStatus>> = _statusFlow
+    override val currentMobilityNetworkStationListFlow: StateFlow<Result<List<Station>>> = _currentMobilityNetworkStationListFlow
 
-    override suspend fun getStatus(mobilityNetworkId: String?) {
-        val domainResult: Result<MobilityNetworkStatus> =
+    override suspend fun refreshMobilityNetworkStationList(
+        allowLocalData: Boolean,
+        mobilityNetworkId: String?,
+    ) {
+        _currentMobilityNetworkStationListFlow.value =
             runCatching {
                 mobilityNetworkId?.let { networkId ->
-                    val dto =
-                        dataSource.getStatus(networkId = mobilityNetworkId).fold(
-                            onSuccess = { result -> result },
-                            onFailure = { exception -> throw exception },
-                        )
-                    mobilityNetworkStatusMapper(dto)
+                    if (allowLocalData) {
+                        localDataSource
+                            .getStationListByMobilityNetwork(networkId = networkId)
+                            .ifEmpty {
+                                Logger.d("empty station list local data source -- fetching remote data")
+                                fetchAndCacheStationListForMobilityNetwork(mobilityNetworkId = networkId)
+                            }
+                    } else {
+                        Logger.d("Station list local data disallowed -- fetching remote data")
+                        fetchAndCacheStationListForMobilityNetwork(mobilityNetworkId = networkId)
+                    }
                 } ?: throw NullId
             }
-        _statusFlow.value = domainResult
     }
 
-    override suspend fun getNetworkLocationList(): Result<List<MobilityNetworkDetails>> =
+    override suspend fun getMobilityNetworkList(allowLocalData: Boolean): Result<List<MobilityNetworkDetails>> =
         runCatching {
-            val dto =
-                dataSource.getList().fold(
-                    onSuccess = { result -> result },
-                    onFailure = { exception -> throw exception },
-                )
-            mobilityNetworkListMapper(dto)
+            if (allowLocalData) {
+                localDataSource.getMobilityNetworkList().ifEmpty {
+                    Logger.d("empty local data source -- fetching remote data")
+                    fetchAndCacheMobilityNetworkList()
+                }
+            } else {
+                Logger.d("local data disallowed -- fetching remote data")
+                fetchAndCacheMobilityNetworkList()
+            }
         }
+
+    private suspend fun fetchAndCacheMobilityNetworkList(): List<MobilityNetworkDetails> =
+        remoteDataSource.getMobilityNetworkList().fold(
+            onSuccess = { networkList ->
+                Logger.d("fetchAndCacheMobilityNetworkList")
+                localDataSource.markAllMobilityNetworkAsNotCurrent()
+                localDataSource.upsertMobilityNetworkList(networkList = networkList)
+                Logger.d("Data saved in db")
+                localDataSource.deleteUntouchedMobilityNetworks()
+                networkList
+            },
+            onFailure = { exception -> throw exception },
+        )
+
+    private suspend fun fetchAndCacheStationListForMobilityNetwork(mobilityNetworkId: String): List<Station> =
+        remoteDataSource.getStationListByMobilityNetwork(networkId = mobilityNetworkId).fold(
+            onSuccess = { stationList ->
+                Logger.d("fetchAndCacheStationListForNetwork")
+                localDataSource.markAllStationsAsNotCurrentForNetwork(networkId = mobilityNetworkId)
+                localDataSource.upsertStationListForMobilityNetwork(
+                    networkId = mobilityNetworkId,
+                    stationList = stationList,
+                )
+                Logger.d("Data saved in db")
+                localDataSource.deleteUntouchedStationsForNetwork(networkId = mobilityNetworkId)
+                stationList
+            },
+            onFailure = { exception -> throw exception },
+        )
 }

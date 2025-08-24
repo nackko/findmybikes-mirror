@@ -48,7 +48,7 @@ fun locationModule() =
         single {
             AutoSelectTripOriginStationUseCase(
                 getUserLocationFlowUseCase = get(),
-                getMobilityNetworkStatusFlowUseCase = get(),
+                getCurrentMobilityNetworkStationListFlowUseCase = get(),
                 getTripOriginStationFlowUseCase = get(),
                 setTripOriginStationUseCase = get(),
             )
@@ -73,7 +73,7 @@ fun locationModule() =
         single {
             Get20BestTripListUseCaseFlow(
                 getUserOriginFlowUseCase = get(),
-                getMobilityNetworkStatusFlowUseCase = get(),
+                getCurrentMobilityNetworkStationListFlowUseCase = get(),
                 getTripDestinationUseCase = get(),
                 scope = get(),
             )

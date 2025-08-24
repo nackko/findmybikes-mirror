@@ -5,8 +5,9 @@
  * Created on July 09, 2025 by nackko.
  */
 
-package city.ludos.findmybikes.core.mobility.data.datasource
+package city.ludos.findmybikes.core.mobility.data
 
+import city.ludos.findmybikes.core.data.database.Mobility_network
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.CRITICAL
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.HIGH
@@ -20,13 +21,13 @@ import city.ludos.findmybikes.core.mobility.data.datasource.dto.StationDto
 import city.ludos.findmybikes.core.mobility.data.datasource.dto.VehicleDto
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
-import city.ludos.findmybikes.core.mobility.domain.entity.PaymentMethod
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.entity.StationAvailability
 import city.ludos.findmybikes.core.mobility.domain.entity.Vehicle
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import city.ludos.findmybikes.core.data.database.Station as DatabaseStation
 
 fun MobilityNetworkStatusResponseDto.toDomain(): MobilityNetworkStatus = network.toDomain()
 
@@ -36,7 +37,6 @@ fun MobilityNetworkDto.toDomain(): MobilityNetworkDetails =
     MobilityNetworkDetails(
         id = id,
         name = name,
-        href = href,
         location = Coordinates(latitude = location.latitude, longitude = location.longitude),
         city = location.city,
         country = location.country,
@@ -63,23 +63,53 @@ fun StationDto.toDomain(): Station =
                 freeBikeCount = freeBikeCount,
                 emptySlotCount = emptySlotCount,
                 totalSlotCount = extra.totalSlotCount ?: 0,
-                hasEbike = extra.hasEbikes ?: false,
                 availableEbikeCount = extra.ebikeCount ?: 0,
             ),
-        timestamp =
-            Instant.parse(
-                input =
-                    timestamp.replace(
-                        regex = Regex(pattern = DOUBLE_ZULU_REMOVE_REGEX),
-                        replacement = "$1",
-                    ),
+        lastUpdatedRemote =
+            Instant.fromEpochMilliseconds(
+                epochMilliseconds =
+                    extra.lastUpdated ?: Instant
+                        .parse(
+                            input =
+                                timestamp.replace(
+                                    regex = Regex(pattern = DOUBLE_ZULU_REMOVE_REGEX),
+                                    replacement = "$1",
+                                ),
+                        ).toEpochMilliseconds(),
             ),
-        lastUpdated = Instant.fromEpochMilliseconds(epochMilliseconds = extra.lastUpdated ?: 0),
-        paymentMethodList =
-            extra.paymentMethodList?.map { paymentMethodDto ->
-                PaymentMethod.fromString(value = paymentMethodDto)
-            } ?: emptyList(),
-        hasPaymentTerminal = extra.hasPaymentTerminal ?: false,
+    )
+
+fun Mobility_network.toDomain(): MobilityNetworkDetails =
+    MobilityNetworkDetails(
+        id = id,
+        name = name,
+        location =
+            Coordinates(
+                latitude = latitude,
+                longitude = longitude,
+            ),
+        city = city,
+        country = country,
+    )
+
+@OptIn(ExperimentalTime::class)
+fun DatabaseStation.toDomain(): Station =
+    Station(
+        id = station_id,
+        name = name,
+        coordinates =
+            Coordinates(
+                latitude = latitude,
+                longitude = longitude,
+            ),
+        availability =
+            StationAvailability(
+                freeBikeCount = free_bike_count.toInt(),
+                emptySlotCount = empty_slot_count.toInt(),
+                totalSlotCount = total_slot_count.toInt(),
+                availableEbikeCount = available_ebike_count.toInt(),
+            ),
+        lastUpdatedRemote = Instant.fromEpochMilliseconds(epochMilliseconds = last_updated_remote),
     )
 
 fun Int.toAvailabilityLevel(): AvailabilityLevel =

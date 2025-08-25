@@ -46,6 +46,11 @@ internal fun FindContent(
                 modifier
                     .fillMaxSize(),
         ) {
+            FindStatusBar(
+                modifier =
+                    Modifier
+                        .fillMaxWidth(),
+            )
             FindHorizontalPager(
                 onPageSelected = onPageSelected,
                 isTripOriginRecapVisible = isTripOriginRecapVisible,

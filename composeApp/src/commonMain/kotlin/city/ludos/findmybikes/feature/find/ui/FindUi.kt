@@ -228,7 +228,7 @@ internal fun FindUi(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .fillMaxHeight(SHEET_HEIGHT_SCREEN_PERCENTS), // constant
+                        .fillMaxHeight(SHEET_HEIGHT_SCREEN_PERCENTS),
             )
         },
     ) { paddingValues ->

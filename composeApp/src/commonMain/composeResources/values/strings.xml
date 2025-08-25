@@ -5,6 +5,8 @@
   <string name="dock_availability_count">#docks</string>
   <!-- Used to build the mobility betwork related hashtag -->
   <string name="hashtag_template">#findmy\%1$sbikes</string>
+  <!-- Prefix for time in status bar. -->
+  <string name="il_y_a">⁠⁠</string>
   <!-- Displayed in the ui next to the open settings button -->
   <string name="location_permission_required">Location permission required</string>
   <!-- Used to build the subtitle in the top bar -->
@@ -15,8 +17,12 @@
   <string name="open_settings">Open settings</string>
   <!-- attribution for nominatim -->
   <string name="openstreetmap_power">powered by OpenStreetMap</string>
+  <!-- for status bar -->
+  <string name="pull_to_refresh">Pull to refresh</string>
   <!-- Displayed in the search field as a hint -->
   <string name="search_field_label">Search a place or address</string>
+  <!-- Template to build the status bar content -->
+  <string name="status_string">\%1$s ago from citybik.es - \%2$s</string>
   <!-- Corresponds to tab B in the tabbed view. For screen readers -->
   <string name="tab_destination_icon_content_description">Destination</string>
   <!-- Corresponds to tab A in the tabbed view. For screen readers -->
@@ -37,6 +43,8 @@
   <string name="unknown_error">Unknown error</string>
   <!-- in the form of #[vehilce] -->
   <string name="vehicle_availability_count">#bikes</string>
+  <!-- for status bar -->
+  <string name="wait_location_fix">#waiting on location…</string>
   <!-- Used in lists when a walk icon is displayed as header -->
   <string name="walk_duration_header_content_description">walking time</string>
   <!-- That is the question isn't it? -->

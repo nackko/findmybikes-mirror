@@ -49,7 +49,7 @@ private fun buildTitle(mobilityNetworkName: String?): AnnotatedString =
         val parts = template.split("%1\$s")
 
         // Add the first part (before placeholder)
-        append(parts[0].replace(oldValue = "\\", newValue = ""))
+        append(parts[0])
 
         // Add the network name with underline
         withStyle(style = SpanStyle(textDecoration = TextDecoration.Underline)) {

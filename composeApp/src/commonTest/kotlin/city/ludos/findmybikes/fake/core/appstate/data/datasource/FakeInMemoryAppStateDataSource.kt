@@ -12,11 +12,18 @@ import city.ludos.findmybikes.core.appstate.data.datasource.AppStateDataSource
 internal class FakeInMemoryAppStateDataSource(
     initialValue: Long? = null,
 ) : AppStateDataSource {
-    private var stored: Long? = initialValue
+    private var networksStored: Long? = initialValue
+    private var stationsStored: Long? = null
 
-    override suspend fun getMobilityNetworkListLastUpdated(): Long? = stored
+    override suspend fun getMobilityNetworkListLastUpdated(): Long? = networksStored
 
     override suspend fun setMobilityNetworkListLastUpdated(mobilityNetworkListLastUpdated: Long) {
-        stored = mobilityNetworkListLastUpdated
+        networksStored = mobilityNetworkListLastUpdated
+    }
+
+    override suspend fun getMobilityNetworkStationListLastUpdated(): Long? = stationsStored
+
+    override suspend fun setMobilityNetworkStationListLastUpdated(mobilityNetworkStationListLastUpdated: Long) {
+        stationsStored = mobilityNetworkStationListLastUpdated
     }
 }

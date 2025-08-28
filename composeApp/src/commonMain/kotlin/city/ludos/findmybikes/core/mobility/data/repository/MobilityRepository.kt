@@ -13,6 +13,7 @@ import city.ludos.findmybikes.core.mobility.data.datasource.LocalMobilityDataSou
 import city.ludos.findmybikes.core.mobility.data.datasource.RemoteMobilityDataSource
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
+import city.ludos.findmybikes.core.mobility.domain.repository.DataSource
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,24 +42,23 @@ class MobilityRepository(
     override suspend fun refreshMobilityNetworkStationList(
         allowLocalData: Boolean,
         mobilityNetworkId: String?,
-    ) {
-        _currentMobilityNetworkStationListFlow.value =
-            runCatching {
-                mobilityNetworkId?.let { networkId ->
-                    if (allowLocalData) {
-                        localDataSource
-                            .getStationListByMobilityNetwork(networkId = networkId)
-                            .ifEmpty {
-                                Logger.d("empty station list local data source -- fetching remote data")
-                                fetchAndCacheStationListForMobilityNetwork(mobilityNetworkId = networkId)
-                            }
-                    } else {
-                        Logger.d("Station list local data disallowed -- fetching remote data")
-                        fetchAndCacheStationListForMobilityNetwork(mobilityNetworkId = networkId)
-                    }
-                } ?: throw NullId
+    ): Result<DataSource> =
+        runCatching {
+            val networkId = mobilityNetworkId ?: throw NullId
+
+            if (allowLocalData) {
+                val local = localDataSource.getStationListByMobilityNetwork(networkId)
+                if (local.isNotEmpty()) {
+                    _currentMobilityNetworkStationListFlow.value = Result.success(local)
+                    return@runCatching DataSource.LOCAL
+                }
             }
-    }
+
+            val remote: List<Station> = fetchAndCacheStationListForMobilityNetwork(networkId)
+
+            _currentMobilityNetworkStationListFlow.value = Result.success(remote)
+            DataSource.REMOTE
+        }
 
     override suspend fun getMobilityNetworkList(allowLocalData: Boolean): Result<List<MobilityNetworkDetails>> =
         runCatching {

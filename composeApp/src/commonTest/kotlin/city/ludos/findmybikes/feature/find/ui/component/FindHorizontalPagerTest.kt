@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
@@ -31,6 +32,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
@@ -49,8 +51,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalTime::class)
 class FindHorizontalPagerTest {
     private val testViewModelStoreOwner =
         object : ViewModelStoreOwner {
@@ -68,11 +71,12 @@ class FindHorizontalPagerTest {
                         )
                     }
                     single<LocationRepositoryInterface> { FakeSuccessLocationRepository() }
+                    single<AppStateRepositoryInterface> { FakeEmptyAppStateRepository() }
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
                     single { GetCurrentMobilityNetworkStationListFlowUseCase(repository = get()) }
                     single { GetUserOriginFlowUseCase(repository = get()) }
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
-                    single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
+                    single { RefreshMobilityNetworkStatusUseCase(mobilityRepository = get(), appStateRepository = get()) }
                     single { GetTripOriginStationFlowUseCase(repository = get()) }
                     single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
                     single { SetTripOriginStationUseCase(repository = get()) }
@@ -132,9 +136,7 @@ class FindHorizontalPagerTest {
                 }
             }
 
-            // initial page is DESTINATION, so callback should have been invoked.
             assertEquals(TabSelection.DESTINATION, selected)
-
             onNodeWithTag(ROOT_COLUMN_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(HORIZONTAL_PAGER_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(DESTINATION_TAB_TAG, useUnmergedTree = true).assertIsDisplayed()
@@ -156,12 +158,9 @@ class FindHorizontalPagerTest {
                 }
             }
 
-            // still should select DESTINATION initially
             assertEquals(TabSelection.DESTINATION, selected)
-
             onNodeWithTag(ROOT_COLUMN_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(HORIZONTAL_PAGER_TAG, useUnmergedTree = true).assertIsDisplayed()
-            // When recap is not visible, the recap-specific tag is absent.
             onNodeWithTag(DESTINATION_TAB_TAG, useUnmergedTree = true).assertDoesNotExist()
         }
 }

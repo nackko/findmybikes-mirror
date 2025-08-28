@@ -11,15 +11,23 @@ import city.ludos.findmybikes.core.appstate.data.datasource.AppStateDataSource
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
+import city.ludos.findmybikes.framework.network.ActiveNetworkRequestCounter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
+@OptIn(ExperimentalTime::class)
 class AppStateRepository(
     private val appStateDataSource: AppStateDataSource,
+    private val cityBikEsRequestCounter: ActiveNetworkRequestCounter,
+    scope: CoroutineScope,
 ) : AppStateRepositoryInterface {
+    override val isCityBikEsRequestInFlight: Flow<Boolean> = cityBikEsRequestCounter.isNetworkBusy
     private val _tabSelection: MutableStateFlow<TabSelection> = MutableStateFlow(DESTINATION)
 
     override val tabSelection: StateFlow<TabSelection> = _tabSelection
@@ -28,15 +36,33 @@ class AppStateRepository(
         _tabSelection.value = tabSelection
     }
 
-    @OptIn(ExperimentalTime::class)
+    private val _mobilityNetworkStationListLastUpdated: MutableStateFlow<Instant?> = MutableStateFlow(null)
+
+    override val mobilityNetworkStationListLastUpdated: StateFlow<Instant?> = _mobilityNetworkStationListLastUpdated
+
+    override suspend fun setMobilityNetworkStationListLastUpdatedAsNow() {
+        val now = Clock.System.now()
+        appStateDataSource.setMobilityNetworkStationListLastUpdated(
+            mobilityNetworkStationListLastUpdated = now.toEpochMilliseconds(),
+        )
+        _mobilityNetworkStationListLastUpdated.value = now
+    }
+
     override suspend fun getMobilityNetworkListLastUpdated(): Instant? =
         appStateDataSource.getMobilityNetworkListLastUpdated()?.let { lastUpdatedEpochMillis ->
             Instant.fromEpochMilliseconds(epochMilliseconds = lastUpdatedEpochMillis)
         }
 
-    @OptIn(ExperimentalTime::class)
     override suspend fun setMobilityNetworkListLastUpdatedAsNow() =
         appStateDataSource.setMobilityNetworkListLastUpdated(
             mobilityNetworkListLastUpdated = Clock.System.now().toEpochMilliseconds(),
         )
+
+    init {
+        scope.launch {
+            appStateDataSource.getMobilityNetworkStationListLastUpdated()?.let { lastUpdatedEpochMillis ->
+                _mobilityNetworkStationListLastUpdated.value = Instant.fromEpochMilliseconds(epochMilliseconds = lastUpdatedEpochMillis)
+            }
+        }
+    }
 }

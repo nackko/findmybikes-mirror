@@ -8,16 +8,22 @@
 package city.ludos.findmybikes.core.domain.appstate.repository
 
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
+@OptIn(ExperimentalTime::class)
 interface AppStateRepositoryInterface {
+    val isCityBikEsRequestInFlight: Flow<Boolean>
     val tabSelection: StateFlow<TabSelection>
 
     fun setTabSelection(tabSelection: TabSelection)
 
-    @OptIn(ExperimentalTime::class)
+    val mobilityNetworkStationListLastUpdated: StateFlow<Instant?>
+
+    suspend fun setMobilityNetworkStationListLastUpdatedAsNow()
+
     suspend fun getMobilityNetworkListLastUpdated(): Instant?
 
     suspend fun setMobilityNetworkListLastUpdatedAsNow()

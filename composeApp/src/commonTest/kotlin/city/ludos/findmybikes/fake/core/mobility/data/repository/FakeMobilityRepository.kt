@@ -9,6 +9,7 @@ package city.ludos.findmybikes.fake.core.mobility.data.repository
 
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
+import city.ludos.findmybikes.core.mobility.domain.repository.DataSource
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,9 +34,9 @@ internal class FakeFailureMobilityRepository(
     override suspend fun refreshMobilityNetworkStationList(
         allowLocalData: Boolean,
         mobilityNetworkId: String?,
-    ) {
-        // always emit failure
+    ): Result<DataSource> {
         _currentMobilityNetworkStationListFlow.value = Result.failure(exception)
+        return Result.failure(exception)
     }
 
     override suspend fun getMobilityNetworkList(allowLocalData: Boolean): Result<List<MobilityNetworkDetails>> = Result.failure(exception)
@@ -45,6 +46,7 @@ internal class FakeSuccessMobilityRepository(
     private val stationList: List<Station>,
     private val networkList: List<MobilityNetworkDetails> = emptyList(),
     initialMobilityNetworkDetails: MobilityNetworkDetails? = null,
+    private val refreshOrigin: DataSource = DataSource.REMOTE,
 ) : MobilityRepositoryInterface {
     private val _currentMobilityNetworkStationListFlow =
         MutableStateFlow(Result.success(stationList))
@@ -62,9 +64,9 @@ internal class FakeSuccessMobilityRepository(
     override suspend fun refreshMobilityNetworkStationList(
         allowLocalData: Boolean,
         mobilityNetworkId: String?,
-    ) {
-        // always emit success with the provided station list
+    ): Result<DataSource> {
         _currentMobilityNetworkStationListFlow.value = Result.success(stationList)
+        return Result.success(refreshOrigin)
     }
 
     override suspend fun getMobilityNetworkList(allowLocalData: Boolean): Result<List<MobilityNetworkDetails>> = Result.success(networkList)

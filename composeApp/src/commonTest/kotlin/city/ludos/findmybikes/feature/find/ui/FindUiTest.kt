@@ -10,6 +10,7 @@ package city.ludos.findmybikes.feature.find.ui
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
@@ -55,6 +56,7 @@ import city.ludos.findmybikes.feature.map.domain.usecase.MarkerStylingStrategy
 import city.ludos.findmybikes.feature.originlist.ui.ERROR_TAG
 import city.ludos.findmybikes.feature.originlist.ui.ORIGIN_LIST_CONTENT_TAG
 import city.ludos.findmybikes.feature.originlist.ui.PROGRESS_TAG
+import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel
 import city.ludos.findmybikes.feature.originrecap.data.DefaultTripOriginRecapStylingStrategy
 import city.ludos.findmybikes.feature.originrecap.domain.usecase.GetTripOriginRecapStylingUseCase
 import city.ludos.findmybikes.feature.originrecap.domain.usecase.TripOriginRecapStylingStrategy
@@ -117,7 +119,12 @@ class FindUiTest : KoinTest {
                     single { SetTripDestinationUseCase(repository = get()) }
                     single { SetTripDestinationStationUseCase(repository = get()) }
                     single { GetTripOriginStationFlowUseCase(repository = get()) }
-                    single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
+                    single {
+                        RefreshMobilityNetworkStatusUseCase(
+                            mobilityRepository = get(),
+                            appStateRepository = get(),
+                        )
+                    }
                     single {
                         GetTripOriginRecapStylingUseCase(
                             stylingStrategy = get(),
@@ -150,6 +157,20 @@ class FindUiTest : KoinTest {
                             scope = get(),
                         )
                     }
+                    // Provide an OriginListViewModel for any composables that may resolve it
+                    single {
+                        OriginListViewModel(
+                            getCurrentMobilityNetworkStationListFlowUseCase = get(),
+                            getUserOriginFlowUseCase = get(),
+                            getRowStylingUseCase = get(),
+                            refreshMobilityNetworkStatusUseCase = get(),
+                            getTripOriginStationFlowUseCase = get(),
+                            setTripOriginStationUseCase = get(),
+                            getCurrentMobilityNetworkDetailsFlowUseCase = get(),
+                            get20BestTripListUseCaseFlow = get(),
+                            getTripDestinationUseCase = get(),
+                        )
+                    }
                 },
             )
         }
@@ -175,6 +196,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -216,6 +239,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -258,6 +283,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -300,6 +327,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -342,6 +371,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -384,6 +415,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -426,6 +459,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -468,6 +503,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -511,6 +548,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -554,6 +593,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = true,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -597,6 +638,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -639,6 +682,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -681,6 +726,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = true,
                         onClearButtonClick = {},
@@ -720,6 +767,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -761,6 +810,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = true,
                         onClearButtonClick = { clearClicked = true },
@@ -804,6 +855,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -844,6 +897,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -884,6 +939,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
@@ -924,6 +981,8 @@ class FindUiTest : KoinTest {
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
                         subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
                         onClearButtonClick = {},

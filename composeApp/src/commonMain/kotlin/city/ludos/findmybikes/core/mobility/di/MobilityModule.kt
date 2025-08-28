@@ -30,7 +30,12 @@ fun mobilityModule() =
         }
 
         single { GetCurrentMobilityNetworkStationListFlowUseCase(repository = get()) }
-        single { RefreshMobilityNetworkStatusUseCase(repository = get()) }
+        single {
+            RefreshMobilityNetworkStatusUseCase(
+                mobilityRepository = get(),
+                appStateRepository = get(),
+            )
+        }
         single {
             GetMobilityNetworkListUseCase(
                 mobilityRepository = get(),

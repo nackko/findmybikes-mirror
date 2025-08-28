@@ -85,8 +85,11 @@ fun HttpClientConfig<*>.configureBase() {
     }
 }
 
-fun HttpClientConfig<*>.configureCitybikEs() {
+fun HttpClientConfig<*>.configureCitybikEs(activeNetworkRequestCounter: ActiveNetworkRequestCounter) {
     configureBase()
+    install(ActiveNetworkRequestCounterPlugin) {
+        counter = activeNetworkRequestCounter
+    }
     install(plugin = DefaultRequest) {
         header(HttpHeaders.ContentType, Json)
         header(HttpHeaders.Accept, Json)

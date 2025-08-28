@@ -17,7 +17,7 @@ interface MobilityRepositoryInterface {
     suspend fun refreshMobilityNetworkStationList(
         allowLocalData: Boolean,
         mobilityNetworkId: String?,
-    )
+    ): Result<DataSource>
 
     suspend fun getMobilityNetworkList(allowLocalData: Boolean): Result<List<MobilityNetworkDetails>>
 
@@ -25,3 +25,5 @@ interface MobilityRepositoryInterface {
 
     fun setCurrentMobilityNetworkDetails(mobilityNetworkDetails: MobilityNetworkDetails)
 }
+
+enum class DataSource { LOCAL, REMOTE }

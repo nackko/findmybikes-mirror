@@ -17,7 +17,6 @@ import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetw
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyNetworkList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -46,9 +45,6 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
     @Test
     fun `happy path sets current details, refreshes, and updates lastUpdated`() =
         runTest {
-            // arrange
-            val dispatcher = StandardTestDispatcher(testScheduler) // keep same style even if unused
-
             val coords = Coordinates(0.0, 0.0)
             val locationUseCase =
                 GetUserOriginFlowUseCase(
@@ -63,7 +59,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                 )
             val appStateRepo =
                 FakeEmptyAppStateRepository(
-                    nowProvider = { Instant.fromEpochMilliseconds(0) }, // deterministic
+                    nowProvider = { Instant.fromEpochMilliseconds(0) },
                 )
             val listUseCase =
                 GetMobilityNetworkListUseCase(
@@ -71,7 +67,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                     appStateRepository = appStateRepo,
                 )
             val setDetailsUseCase = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)
-            val refreshUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo)
+            val refreshUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo)
             val useCase =
                 makeUseCase(
                     locationUseCase,
@@ -80,21 +76,17 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                     refresh = refreshUseCase,
                 )
 
-            // act
             advanceUntilIdle()
             val result = useCase()
 
-            // assert
             assertTrue(result.isSuccess)
 
             val current = mobilityRepo.currentMobilityNetworkDetailsFlow.value
             assertNotNull(current)
-            assertEquals("near", current.id) // nearest network is "near"
+            assertEquals("near", current.id)
 
-            // refresh wrote the station list result (success)
             assertTrue(mobilityRepo.currentMobilityNetworkStationListFlow.value.isSuccess)
 
-            // new behavior: lastUpdated is set by GetMobilityNetworkListUseCase on success
             val lastUpdated = appStateRepo.getMobilityNetworkListLastUpdated()
             assertEquals(Instant.fromEpochMilliseconds(0), lastUpdated)
         }
@@ -122,7 +114,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                     locationUseCase,
                     listUseCase,
                     setDetails = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo),
-                    refresh = RefreshMobilityNetworkStatusUseCase(mobilityRepo),
+                    refresh = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo),
                 )
 
             val result = useCase()
@@ -132,7 +124,6 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
             assertTrue(ex is RuntimeException)
             assertEquals(failure.message, ex.message)
 
-            // lastUpdated should remain null on failure
             val lastUpdated = appStateRepo.getMobilityNetworkListLastUpdated()
             assertEquals(null, lastUpdated)
         }
@@ -147,7 +138,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
             val mobilityRepo =
                 FakeSuccessMobilityRepository(
                     stationList = dummyMobilityNetworkMultipleStations().stationList,
-                    networkList = emptyList(), // repo succeeds with empty list
+                    networkList = emptyList(),
                 )
             val appStateRepo =
                 FakeEmptyAppStateRepository(
@@ -163,18 +154,15 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                     locationUseCase,
                     listUseCase,
                     setDetails = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo),
-                    refresh = RefreshMobilityNetworkStatusUseCase(mobilityRepo),
+                    refresh = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo),
                 )
 
             val result = useCase()
 
             assertTrue(result.isFailure)
             assertTrue(result.exceptionOrNull() is EmptyLocationList)
-            // details remain null
             assertTrue(mobilityRepo.currentMobilityNetworkDetailsFlow.value == null)
 
-            // The list use case calls setMobilityNetworkListLastUpdatedAsNow() on any success,
-            // even when the list is empty.
             val lastUpdated = appStateRepo.getMobilityNetworkListLastUpdated()
             assertEquals(Instant.fromEpochMilliseconds(0), lastUpdated)
         }

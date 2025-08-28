@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -44,6 +45,7 @@ import city.ludos.findmybikes.feature.find.ui.component.FindContent
 import city.ludos.findmybikes.feature.find.ui.component.FindErrorText
 import city.ludos.findmybikes.feature.find.ui.component.FindNaughtyButton
 import city.ludos.findmybikes.feature.find.ui.component.FindTopAppBar
+import city.ludos.findmybikes.feature.find.ui.component.StatusText
 import city.ludos.findmybikes.feature.find.view.FindUiEvent
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.HideBottomSheet
@@ -70,7 +72,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
         viewModel {
             FindViewModel(
                 startUserLocationUpdateUseCase = getKoin().get(),
-                getUserLocationFlowUseCase = getKoin().get(),
+                getUserOriginFlowUseCase = getKoin().get(),
                 loadNearestMobilityNetworkStatusUseCase = getKoin().get(),
                 setTabSelectionUseCase = getKoin().get(),
                 autoSelectTripOriginStationUseCase = getKoin().get(),
@@ -81,6 +83,10 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 setTripDestinationUseCase = getKoin().get(),
                 getSearchResultFlowUseCase = getKoin().get(),
                 getCurrentMobilityNetworkDetailsFlowUseCase = getKoin().get(),
+                calculateMobilityNetworkStationListAgeDurationUseCase = getKoin().get(),
+                isMobilityNetworkStatusOutdatedUseCase = getKoin().get(),
+                getMobilityNetworkStationListLastUpdatedInstantUseCase = getKoin().get(),
+                isCityBikEsRequestInFlightUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()
@@ -125,6 +131,8 @@ internal fun FindView(modifier: Modifier = Modifier) {
         titleMobilityNetworkName = uiState.topBarTitleMobilityNetworkName,
         subtitleCity = uiState.topBarSubtitleCity,
         subtitleCountry = uiState.topBarSubtitleCountry,
+        statusBarText = uiState.statusBarText,
+        statusBarBackgroundColor = uiState.statusBarBackgroundColor,
         isProgressIndicatorVisible = uiState.isProgressIndicatorVisible,
         isErrorMessageVisible = uiState.isErrorMessageVisible,
         errorMessage = uiState.errorMessage,
@@ -159,6 +167,8 @@ internal fun FindUi(
     titleMobilityNetworkName: String?,
     subtitleCity: String?,
     subtitleCountry: String?,
+    statusBarText: StatusText?,
+    statusBarBackgroundColor: Color,
     isProgressIndicatorVisible: Boolean,
     isClearFloatingActionButtonVisible: Boolean,
     onClearButtonClick: () -> Unit,
@@ -268,6 +278,8 @@ internal fun FindUi(
                         isClearFloatingActionButtonVisible = isClearFloatingActionButtonVisible,
                         isTripRecapVisible = isTripRecapVisible,
                         isTripOriginRecapVisible = isTripOriginRecapVisible,
+                        statusBarText = statusBarText,
+                        statusBarBackgroundColor = statusBarBackgroundColor,
                         modifier =
                             Modifier
                                 .fillMaxSize(),

@@ -23,4 +23,17 @@ class SqlDelightAppStateDataSource(
         database.appStateQueries
             .upsertMobilityNetworksLastUpdated(mobility_networks_last_updated = mobilityNetworkListLastUpdated)
     }
+
+    override suspend fun getMobilityNetworkStationListLastUpdated(): Long? =
+        database.appStateQueries
+            .selectStationsLastUpdated()
+            .executeAsOneOrNull()
+            ?.stations_last_updated
+
+    override suspend fun setMobilityNetworkStationListLastUpdated(mobilityNetworkStationListLastUpdated: Long) {
+        database.appStateQueries
+            .upsertStationsLastUpdated(
+                stations_last_updated = mobilityNetworkStationListLastUpdated,
+            )
+    }
 }

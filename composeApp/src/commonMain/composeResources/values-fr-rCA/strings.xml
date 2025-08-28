@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+<resources>
   <string name="app_name">#vélocalise</string>
   <!-- in the form of #[docks] -->
   <string name="dock_availability_count">#ancrages</string>
+  <!-- in status bar -->
+  <string name="downloading">#téléchargement des données…</string>
   <!-- Used to build the mobility betwork related hashtag -->
-  <string name="hashtag_template">#vélocalise\%1$s</string>
+  <string name="hashtag_template">#vélocalise%1$s</string>
   <!-- Prefix for time in status bar. -->
   <string name="il_y_a">Il y a </string>
   <!-- Displayed in the ui next to the open settings button -->
   <string name="location_permission_required">Permission de geolocation requise</string>
   <!-- Used to build the subtitle in the top bar -->
-  <string name="location_template">à \%1$s, \%2$s</string>
+  <string name="location_template">à %1$s, %2$s</string>
+  <!-- Used to build the status string -->
+  <string name="moments">À l'instant</string>
   <!-- Displayed when the search query string does not yield any results -->
   <string name="no_search_result">Pas de résultats - cliquer ici pour sortir</string>
   <!-- Label on the open settings button for location permission -->
@@ -18,24 +22,24 @@
   <!-- attribution for nominatim -->
   <string name="openstreetmap_power">propulsé par OpenStreetMap</string>
   <!-- for status bar -->
-  <string name="pull_to_refresh">Tirer pour actualiser</string>
+  <string name="pull_to_refresh">- Tirer pour actualiser</string>
   <!-- Displayed in the search field as a hint -->
   <string name="search_field_label">Chercher un lieu ou une addresse</string>
   <!-- Template to build the status bar content -->
-  <string name="status_string">\%1$s de citybik.es - \%2$s</string>
+  <string name="status_string_template">%1$s%2$s de citybik.es %3$s</string>
   <!-- Corresponds to tab B in the tabbed view. For screen readers -->
   <string name="tab_destination_icon_content_description">Destination</string>
   <!-- Corresponds to tab A in the tabbed view. For screen readers -->
   <string name="tab_origin_icon_content_description">Origine</string>
   <!-- So that visually impaired people can understand what info is displayed -->
-  <string name="trip_origin_recap_icon_content_description">résumé de l\'origine du trajet</string>
+  <string name="trip_origin_recap_icon_content_description">résumé de l'origine du trajet</string>
   <string name="trip_recap_first_leg_directions">Première étape - Itinéraire à pied</string>
   <string name="trip_recap_first_leg_end_destination">Première étape: arrivée à votre destination</string>
-  <string name="trip_recap_first_leg_end_origin_station">Première étape - arrivée à la station de vélo d\'origine</string>
+  <string name="trip_recap_first_leg_end_origin_station">Première étape - arrivée à la station de vélo d'origine</string>
   <string name="trip_recap_first_leg_start">Première étape - départ à votre position</string>
   <string name="trip_recap_second_leg_directions">Deuxième étape - itinéraire à vélo</string>
   <string name="trip_recap_second_leg_end">Deuxième étape: arrivée à la station de vélo à destination</string>
-  <string name="trip_recap_second_leg_start">Première étape - départ à la station de vélo d\'origine</string>
+  <string name="trip_recap_second_leg_start">Première étape - départ à la station de vélo d'origine</string>
   <string name="trip_recap_third_leg_directions">Troisième étape - itinéraire à pied</string>
   <string name="trip_recap_third_leg_end">Troisième étape: arrivée à destination</string>
   <string name="trip_recap_third_leg_start">Troisième étape: départ à la station de vélo à destination</string>
@@ -48,5 +52,5 @@
   <!-- Used in lists when a walk icon is displayed as header -->
   <string name="walk_duration_header_content_description">temps de marche</string>
   <!-- That is the question isn't it? -->
-  <string name="where_to_today">#Où allons nous aujourd\'hui?</string>
+  <string name="where_to_today">#Où allons nous aujourd'hui?</string>
 </resources>

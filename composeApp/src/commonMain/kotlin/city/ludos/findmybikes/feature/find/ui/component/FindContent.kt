@@ -10,6 +10,7 @@ package city.ludos.findmybikes.feature.find.ui.component
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.feature.map.view.ui.FindMapView
@@ -25,6 +27,8 @@ import city.ludos.findmybikes.feature.triprecap.ui.TripRecapView
 
 @Composable
 internal fun FindContent(
+    statusBarText: StatusText?,
+    statusBarBackgroundColor: Color,
     onPageSelected: (TabSelection) -> Unit,
     isTripRecapVisible: Boolean,
     isTripOriginRecapVisible: Boolean,
@@ -47,9 +51,11 @@ internal fun FindContent(
                     .fillMaxSize(),
         ) {
             FindStatusBar(
+                statusText = statusBarText,
                 modifier =
                     Modifier
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .background(color = statusBarBackgroundColor),
             )
             FindHorizontalPager(
                 onPageSelected = onPageSelected,

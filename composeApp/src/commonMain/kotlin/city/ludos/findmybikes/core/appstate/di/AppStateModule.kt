@@ -9,17 +9,45 @@ package city.ludos.findmybikes.core.appstate.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.data.repository.AppStateRepository
+import city.ludos.findmybikes.core.appstate.domain.usecase.CalculateMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsCityBikEsRequestInFlightUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import org.koin.dsl.module
+import kotlin.time.ExperimentalTime
 
+@OptIn(ExperimentalTime::class)
 @KoverExclude
 fun appStateModule() =
     module {
-        single<AppStateRepositoryInterface> { AppStateRepository(appStateDataSource = get()) }
+        single<AppStateRepositoryInterface> {
+            AppStateRepository(
+                appStateDataSource = get(),
+                cityBikEsRequestCounter = get(),
+                scope = get(),
+            )
+        }
         single { GetTabSelectionFlowUseCase(repository = get()) }
+        single {
+            GetMobilityNetworkStationListLastUpdatedInstantUseCase(
+                appStateRepository = get(),
+            )
+        }
+        single { CalculateMobilityNetworkStationListAgeDurationUseCase() }
+        single {
+            IsCityBikEsRequestInFlightUseCase(
+                appStateRepository = get(),
+            )
+        }
+        single {
+            IsMobilityNetworkStatusOutdatedUseCase(
+                calculateMobilityNetworkStationListAgeDurationUseCase = get(),
+            )
+        }
         single { SetTabSelectionUseCase(repository = get()) }
         single {
             ClearTripUseCase(

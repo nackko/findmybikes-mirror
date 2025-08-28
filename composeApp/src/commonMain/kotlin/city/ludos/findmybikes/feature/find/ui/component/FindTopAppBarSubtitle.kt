@@ -34,7 +34,7 @@ internal fun FindTopAppBarSubtitle(
                     resource = Res.string.location_template,
                     city,
                     country,
-                ).replace(oldValue = "\\", newValue = ""),
+                ),
             style = MaterialTheme.typography.bodyMedium,
             fontStyle = FontStyle.Italic,
             color = Colors.onPrimaryLight,

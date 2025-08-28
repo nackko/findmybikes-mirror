@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.mobility.data.repository
 
 import city.ludos.findmybikes.core.domain.MobilityNetworkException
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
+import city.ludos.findmybikes.core.mobility.domain.repository.DataSource
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkDetailsList
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkMultipleStations
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
@@ -26,15 +27,13 @@ class MobilityRepositoryTest {
     private val testNetworkId = "bixi-montreal"
 
     @Test
-    fun `refresh with allowLocalData=true emits local when present (no remote, no local writes)`() =
+    fun `refresh with allowLocalData=true emits local when present and returns LOCAL (no remote, no local writes)`() =
         runTest {
-            // Local has data
             val localStations: List<Station> = dummyMobilityNetworkMultipleStations().stationList
             val local =
                 FakeInMemoryLocalMobilityDataSource(
                     initialStationsByNetwork = mapOf(testNetworkId to localStations),
                 )
-            // Remote has different data to detect any unwanted remote usage
             val remoteStations: List<Station> = dummyMobilityNetworkSingleStation().stationList
             val remote =
                 FakeSuccessRemoteMobilityDataSource(
@@ -44,19 +43,22 @@ class MobilityRepositoryTest {
 
             val repo = MobilityRepository(remoteDataSource = remote, localDataSource = local)
 
-            repo.refreshMobilityNetworkStationList(allowLocalData = true, mobilityNetworkId = testNetworkId)
+            val origin = repo.refreshMobilityNetworkStationList(allowLocalData = true, mobilityNetworkId = testNetworkId)
             val result = repo.currentMobilityNetworkStationListFlow.first()
+
+            assertTrue(origin.isSuccess)
+            assertEquals(DataSource.LOCAL, origin.getOrNull())
 
             assertTrue(result.isSuccess)
             assertEquals(localStations, result.getOrNull())
-            // No cache writes expected
+
             assertTrue(local.markedStationsForNetworks.isEmpty())
             assertTrue(local.upsertedStationsByNetwork.isEmpty())
             assertTrue(local.deletedStationsForNetworks.isEmpty())
         }
 
     @Test
-    fun `refresh with allowLocalData=true and empty local fetches remote AND persists, then emits remote`() =
+    fun `refresh with allowLocalData=true and empty local fetches remote, persists, emits remote, returns REMOTE`() =
         runTest {
             val remoteStations: List<Station> = dummyMobilityNetworkMultipleStations().stationList
             val local = FakeInMemoryLocalMobilityDataSource()
@@ -68,20 +70,22 @@ class MobilityRepositoryTest {
 
             val repo = MobilityRepository(remoteDataSource = remote, localDataSource = local)
 
-            repo.refreshMobilityNetworkStationList(allowLocalData = true, mobilityNetworkId = testNetworkId)
+            val origin = repo.refreshMobilityNetworkStationList(allowLocalData = true, mobilityNetworkId = testNetworkId)
             val result = repo.currentMobilityNetworkStationListFlow.first()
+
+            assertTrue(origin.isSuccess)
+            assertEquals(DataSource.REMOTE, origin.getOrNull())
 
             assertTrue(result.isSuccess)
             assertEquals(remoteStations, result.getOrNull())
 
-            // Cache writes expected
             assertEquals(listOf(testNetworkId), local.markedStationsForNetworks)
             assertEquals(remoteStations, local.upsertedStationsByNetwork[testNetworkId])
             assertEquals(listOf(testNetworkId), local.deletedStationsForNetworks)
         }
 
     @Test
-    fun `refresh with allowLocalData=false fetches remote AND persists, then emits remote (desired behavior)`() =
+    fun `refresh with allowLocalData=false fetches remote, persists, emits remote, returns REMOTE`() =
         runTest {
             val remoteStations: List<Station> = dummyMobilityNetworkSingleStation().stationList
             val local = FakeInMemoryLocalMobilityDataSource()
@@ -93,21 +97,22 @@ class MobilityRepositoryTest {
 
             val repo = MobilityRepository(remoteDataSource = remote, localDataSource = local)
 
-            repo.refreshMobilityNetworkStationList(allowLocalData = false, mobilityNetworkId = testNetworkId)
+            val origin = repo.refreshMobilityNetworkStationList(allowLocalData = false, mobilityNetworkId = testNetworkId)
             val result = repo.currentMobilityNetworkStationListFlow.first()
+
+            assertTrue(origin.isSuccess)
+            assertEquals(DataSource.REMOTE, origin.getOrNull())
 
             assertTrue(result.isSuccess)
             assertEquals(remoteStations, result.getOrNull())
 
-            // Per your note, production should PERSIST even when local is disallowed.
-            // These assertions will FAIL until the bug is fixed in production.
             assertEquals(listOf(testNetworkId), local.markedStationsForNetworks)
             assertEquals(remoteStations, local.upsertedStationsByNetwork[testNetworkId])
             assertEquals(listOf(testNetworkId), local.deletedStationsForNetworks)
         }
 
     @Test
-    fun `refresh publishes failure when mobilityNetworkId is null`() =
+    fun `refresh returns failure when mobilityNetworkId is null and does not change flow`() =
         runTest {
             val local = FakeInMemoryLocalMobilityDataSource()
             val remote =
@@ -117,44 +122,51 @@ class MobilityRepositoryTest {
                 )
             val repo = MobilityRepository(remoteDataSource = remote, localDataSource = local)
 
-            repo.refreshMobilityNetworkStationList(allowLocalData = true, mobilityNetworkId = null)
-            val result = repo.currentMobilityNetworkStationListFlow.first()
+            val origin = repo.refreshMobilityNetworkStationList(allowLocalData = true, mobilityNetworkId = null)
+            val flowResult = repo.currentMobilityNetworkStationListFlow.first()
 
-            assertTrue(result.isFailure)
-            assertTrue(result.exceptionOrNull() is MobilityNetworkException.NullId)
+            assertTrue(origin.isFailure)
+            assertTrue(origin.exceptionOrNull() is MobilityNetworkException.NullId)
+
+            assertTrue(flowResult.isFailure)
+            assertEquals(MobilityNetworkException.NotLoaded, flowResult.exceptionOrNull())
         }
 
     @Test
-    fun `refresh publishes failure on remote failure`() =
+    fun `refresh returns failure on remote failure and does not change flow`() =
         runTest {
             val error = RuntimeException("network down")
             val local = FakeInMemoryLocalMobilityDataSource()
             val remote = FakeFailureRemoteMobilityDataSource(error)
             val repo = MobilityRepository(remoteDataSource = remote, localDataSource = local)
 
-            repo.refreshMobilityNetworkStationList(allowLocalData = true, mobilityNetworkId = testNetworkId)
-            val result = repo.currentMobilityNetworkStationListFlow.first()
+            val origin = repo.refreshMobilityNetworkStationList(allowLocalData = true, mobilityNetworkId = testNetworkId)
+            val flowResult = repo.currentMobilityNetworkStationListFlow.first()
 
-            assertTrue(result.isFailure)
-            assertEquals(error, result.exceptionOrNull())
+            assertTrue(origin.isFailure)
+            assertEquals(error, origin.exceptionOrNull())
+
+            assertTrue(flowResult.isFailure)
+            assertEquals(MobilityNetworkException.NotLoaded, flowResult.exceptionOrNull())
         }
 
     @Test
-    fun `refresh wraps thrown exception as failure`() =
+    fun `refresh wraps thrown exception as failure and does not change flow`() =
         runTest {
             val error = IllegalStateException("boom!")
             val local = FakeInMemoryLocalMobilityDataSource()
             val remote = FakeThrowingRemoteMobilityDataSource(error)
             val repo = MobilityRepository(remoteDataSource = remote, localDataSource = local)
 
-            repo.refreshMobilityNetworkStationList(allowLocalData = true, mobilityNetworkId = testNetworkId)
-            val result = repo.currentMobilityNetworkStationListFlow.first()
+            val origin = repo.refreshMobilityNetworkStationList(allowLocalData = true, mobilityNetworkId = testNetworkId)
+            val flowResult = repo.currentMobilityNetworkStationListFlow.first()
 
-            assertTrue(result.isFailure)
-            assertEquals(error, result.exceptionOrNull())
+            assertTrue(origin.isFailure)
+            assertEquals(error, origin.exceptionOrNull())
+
+            assertTrue(flowResult.isFailure)
+            assertEquals(MobilityNetworkException.NotLoaded, flowResult.exceptionOrNull())
         }
-
-    // --- Mobility network list ---
 
     @Test
     fun `getMobilityNetworkList returns local when present (no remote, no local writes)`() =
@@ -164,7 +176,7 @@ class MobilityRepositoryTest {
             val remote =
                 FakeSuccessRemoteMobilityDataSource(
                     stationList = dummyMobilityNetworkSingleStation().stationList,
-                    networkDetailsList = listOf(), // different to detect misuse
+                    networkDetailsList = listOf(),
                 )
             val repo = MobilityRepository(remoteDataSource = remote, localDataSource = local)
 
@@ -172,7 +184,7 @@ class MobilityRepositoryTest {
 
             assertTrue(result.isSuccess)
             assertEquals(localList, result.getOrNull())
-            // No cache writes expected
+
             assertEquals(0, local.markAllNetworksCalledCount)
             assertEquals(0, local.deleteUntouchedNetworksCalledCount)
             assertEquals(null, local.upsertedNetworkList)
@@ -194,7 +206,7 @@ class MobilityRepositoryTest {
 
             assertTrue(result.isSuccess)
             assertEquals(remoteList, result.getOrNull())
-            // Cache writes expected (via fetchAndCache)
+
             assertEquals(1, local.markAllNetworksCalledCount)
             assertEquals(remoteList, local.upsertedNetworkList)
             assertEquals(1, local.deleteUntouchedNetworksCalledCount)
@@ -216,7 +228,7 @@ class MobilityRepositoryTest {
 
             assertTrue(result.isSuccess)
             assertEquals(remoteList, result.getOrNull())
-            // Cache writes expected (via fetchAndCache)
+
             assertEquals(1, local.markAllNetworksCalledCount)
             assertEquals(remoteList, local.upsertedNetworkList)
             assertEquals(1, local.deleteUntouchedNetworksCalledCount)

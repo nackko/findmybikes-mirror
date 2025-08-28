@@ -17,6 +17,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeFailureMobilityRepository
@@ -33,25 +34,17 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class DestinationListViewModelTest {
-    private lateinit var previousMain: kotlinx.coroutines.CoroutineDispatcher
-
-    @BeforeTest
-    fun setUp() {
-        // nothing here; each test sets its own Main dispatcher
-    }
-
     @AfterTest
     fun tearDown() {
-        // ensure we reset in case a test forgot
         Dispatchers.resetMain()
     }
 
@@ -61,23 +54,22 @@ class DestinationListViewModelTest {
             val testDispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(testDispatcher)
 
-            // arrange: mobility status succeeds, but no destination and no destinationStation
             val mobilityRepo =
                 FakeSuccessMobilityRepository(
                     stationList = dummyMobilityNetworkSingleStation().stationList,
                 )
             val getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
             val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
-            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo)
+            val appStateRepo = FakeEmptyAppStateRepository()
+            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo)
 
             val setTripDestinationStationRepo = FakeEmptyLocationRepository()
             val setTripDestinationStationUseCase = SetTripDestinationStationUseCase(setTripDestinationStationRepo)
 
-            val destinationFlowRepo = FakeEmptyLocationRepository() // no destination
+            val destinationFlowRepo = FakeEmptyLocationRepository()
             val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(destinationFlowRepo)
             val getTripDestinationStationFlowUseCase = GetTripDestinationStationFlowUseCase(setTripDestinationStationRepo)
 
-            // user origin is needed for best-trip flow but destination is null, so best-trip should be gated off
             val userOriginRepo = FakeSuccessLocationRepository()
             val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(userOriginRepo)
 
@@ -86,7 +78,7 @@ class DestinationListViewModelTest {
                     getUserOriginFlowUseCase = getUserOriginFlowUseCase,
                     getCurrentMobilityNetworkStationListFlowUseCase = getCurrentMobilityNetworkStationListFlowUseCase,
                     getTripDestinationUseCase = getTripDestinationFlowUseCase,
-                    scope = backgroundScope, // tie to test lifecycle
+                    scope = backgroundScope,
                 )
 
             val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
@@ -104,7 +96,6 @@ class DestinationListViewModelTest {
                 )
 
             try {
-                // before any emission, should be default
                 assertEquals(
                     expected = OriginListUiState(),
                     actual = vm.uiState.value,
@@ -121,20 +112,19 @@ class DestinationListViewModelTest {
             val testDispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(testDispatcher)
 
-            // arrange: mobility + no special preconditions (we only need station list to exist)
             val mobilityRepo =
                 FakeSuccessMobilityRepository(
                     stationList = dummyMobilityNetworkMultipleStations().stationList,
                 )
             val getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
             val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
-            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo)
+            val appStateRepo = FakeEmptyAppStateRepository()
+            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo)
 
             val setTripDestinationStationRepo = FakeEmptyLocationRepository()
             val setTripDestinationStationUseCase = SetTripDestinationStationUseCase(setTripDestinationStationRepo)
             val getTripDestinationStationFlowUseCase = GetTripDestinationStationFlowUseCase(setTripDestinationStationRepo)
 
-            // no destination needed for this test (best-trip path gated off)
             val destinationRepo = FakeEmptyLocationRepository()
             val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(destinationRepo)
 
@@ -165,11 +155,8 @@ class DestinationListViewModelTest {
 
             try {
                 advanceUntilIdle()
-
-                // initially null
                 assertNull(vm.uiState.value.selectedTripDestinationStationId)
 
-                // pick a station from the mobility network (e.g., "st-2")
                 vm.onRowClick("st-2")
                 advanceUntilIdle()
                 assertEquals("st-2", vm.uiState.value.selectedTripDestinationStationId)
@@ -195,7 +182,8 @@ class DestinationListViewModelTest {
                 )
             val getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
             val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
-            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo)
+            val appStateRepo = FakeEmptyAppStateRepository()
+            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo)
 
             val setTripDestinationStationRepo = FakeEmptyLocationRepository()
             val setTripDestinationStationUseCase = SetTripDestinationStationUseCase(setTripDestinationStationRepo)
@@ -231,13 +219,12 @@ class DestinationListViewModelTest {
 
             try {
                 advanceUntilIdle()
-                assertFalse(vm.uiState.value.isRefreshing, "Expected not refreshing before pull-to-refresh")
+                assertFalse(vm.uiState.value.isRefreshing)
 
                 vm.onPullToRefresh()
-                // immediate reflection
-                assertTrue(vm.uiState.value.isRefreshing, "Expected isRefreshing true immediately after onPullToRefresh()")
+                assertTrue(vm.uiState.value.isRefreshing)
                 advanceUntilIdle()
-                assertFalse(vm.uiState.value.isRefreshing, "Expected isRefreshing false after refresh completes")
+                assertFalse(vm.uiState.value.isRefreshing)
             } finally {
                 vm.viewModelScope.cancel()
                 Dispatchers.resetMain()
@@ -253,7 +240,8 @@ class DestinationListViewModelTest {
             val mobilityRepo = FakeFailureMobilityRepository(RuntimeException("fail"))
             val getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
             val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
-            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo)
+            val appStateRepo = FakeEmptyAppStateRepository()
+            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo)
 
             val setTripDestinationStationRepo = FakeEmptyLocationRepository()
             val setTripDestinationStationUseCase = SetTripDestinationStationUseCase(setTripDestinationStationRepo)
@@ -290,7 +278,7 @@ class DestinationListViewModelTest {
             try {
                 vm.onPullToRefresh()
                 advanceUntilIdle()
-                assertFalse(vm.uiState.value.isRefreshing, "Expected isRefreshing false even when refresh fails")
+                assertFalse(vm.uiState.value.isRefreshing)
             } finally {
                 vm.viewModelScope.cancel()
                 Dispatchers.resetMain()

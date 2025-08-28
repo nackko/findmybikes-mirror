@@ -217,7 +217,6 @@ fun isPublishRelease(): Boolean =
 fun isDebug(): Boolean {
     val xcodeConfig = System.getenv("CONFIGURATION")
     if (xcodeConfig != null) {
-        println("CONFIGURATION env var: $xcodeConfig")
         return xcodeConfig.equals("Debug", ignoreCase = true)
     }
 
@@ -248,6 +247,9 @@ fun getSocketTimeoutMillisEnvKey() = if (isDebug())"SOCKET_TIMEOUT_MILLIS_DEBUG"
 
 fun getMobilityNetworkListTtlSecondsKey() = if (isDebug())"MOBILITY_NETWORK_LIST_TTL_SECONDS_DEBUG" else "MOBILITY_NETWORK_LIST_TTL_SECONDS"
 
+fun getMobilityNetworkStatusTtlMinutesKey() =
+    if (isDebug())"MOBILITY_NETWORK_STATUS_TTL_MINUTES_DEBUG" else "MOBILITY_NETWORK_STATUS_TTL_MINUTES"
+
 loadEnvironment()
 
 buildkonfig {
@@ -260,6 +262,7 @@ buildkonfig {
     val requestTimeoutMillis = getEnvVar(key = getRequestTimeoutMillisEnvKey())
     val socketTimeoutMillis = getEnvVar(key = getSocketTimeoutMillisEnvKey())
     val mobilityNetworkListTtlSeconds = getEnvVar(key = getMobilityNetworkListTtlSecondsKey())
+    val mobilityNetworkStatusTtlMinutes = getEnvVar(key = getMobilityNetworkStatusTtlMinutesKey())
     val mapTilerApiKey = getEnvVar(key = "MAPTILER_API_KEY")
 
     packageName = "city.ludos.findmybikes"
@@ -284,6 +287,8 @@ buildkonfig {
         println("   ↳ set SOCKET_TIMEOUT_MILLIS as $socketTimeoutMillis")
         buildConfigField(type = LONG, name = "MOBILITY_NETWORK_LIST_TTL_SECONDS", value = mobilityNetworkListTtlSeconds)
         println("   ↳ set MOBILITY_NETWORK_LIST_TTL_SECONDS as $mobilityNetworkListTtlSeconds")
+        buildConfigField(type = LONG, name = "MOBILITY_NETWORK_STATUS_TTL_MINUTES", value = mobilityNetworkStatusTtlMinutes)
+        println("   ↳ set MOBILITY_NETWORK_STATUS_TTL_MINUTES as $mobilityNetworkStatusTtlMinutes")
         buildConfigField(type = STRING, name = "MAPTILER_API_KEY", value = mapTilerApiKey.orEmpty())
         println("   ↳ set MAPTILER_API_KEY as ***")
     }
@@ -305,6 +310,7 @@ fun loadEnvironment() {
             getRequestTimeoutMillisEnvKey(),
             getSocketTimeoutMillisEnvKey(),
             getMobilityNetworkListTtlSecondsKey(),
+            getMobilityNetworkStatusTtlMinutesKey(),
             "ANDROID_KEYSTORE_DECRYPTION_SECRET_KEY",
             "ANDROID_KEYSTORE_DECRYPTION_INITIAL_VECTOR",
             "ANDROID_UPLOAD_KEY_ALIAS",

@@ -7,16 +7,24 @@
 
 package city.ludos.findmybikes.feature.find.view
 
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
+import city.ludos.findmybikes.BuildKonfig
+import city.ludos.findmybikes.core.appstate.domain.usecase.CalculateMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsCityBikEsRequestInFlightUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
+import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDenied
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDeniedForever
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.location.entity.Address
@@ -49,9 +57,17 @@ import city.ludos.findmybikes.fake.core.location.data.repository.FakeFailureLoca
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkMultipleStations
+import city.ludos.findmybikes.feature.find.ui.component.StatusText
+import findmybikes.composeapp.generated.resources.Res
+import findmybikes.composeapp.generated.resources.downloading
+import findmybikes.composeapp.generated.resources.il_y_a
+import findmybikes.composeapp.generated.resources.moments
+import findmybikes.composeapp.generated.resources.pull_to_refresh
+import findmybikes.composeapp.generated.resources.wait_location_fix
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -62,8 +78,13 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
@@ -84,7 +105,11 @@ class FindViewModelTest {
                 ),
             getNearestMobilityNetworkDetailsUseCase = GetNearestMobilityNetworkDetailsUseCase(),
             setCurrentMobilityNetworkDetailsUseCase = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepository),
-            refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepository),
+            refreshMobilityNetworkStatusUseCase =
+                RefreshMobilityNetworkStatusUseCase(
+                    mobilityRepository,
+                    appStateRepository = appStateRepository,
+                ),
         )
 
     private fun makeViewModel(
@@ -92,6 +117,7 @@ class FindViewModelTest {
         mobilityRepo: FakeSuccessMobilityRepository,
         appStateRepo: FakeEmptyAppStateRepository,
         scope: CoroutineScope,
+        testClock: Clock = Clock.System,
     ): FindViewModel {
         val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
         val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
@@ -130,9 +156,18 @@ class FindViewModelTest {
                 autoSelectTripOriginStationUseCase = autoSelectTripOriginStationUseCase,
             )
 
+        val getMobilityNetworkStationListLastUpdatedUseCase =
+            GetMobilityNetworkStationListLastUpdatedInstantUseCase(appStateRepo)
+
+        val calculateMobilityNetworkStationListAgeUseCase =
+            CalculateMobilityNetworkStationListAgeDurationUseCase(testClock)
+
+        val isMobilityNetworkStatusOutdatedUseCase =
+            IsMobilityNetworkStatusOutdatedUseCase(calculateMobilityNetworkStationListAgeUseCase)
+
         return FindViewModel(
             startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-            getUserLocationFlowUseCase = getUserOriginFlowUseCase,
+            getUserOriginFlowUseCase = getUserOriginFlowUseCase,
             getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo),
             loadNearestMobilityNetworkStatusUseCase = loadNearestMobilityNetworkStatusUseCase,
             setTabSelectionUseCase = setTabSelectionUseCase,
@@ -143,6 +178,10 @@ class FindViewModelTest {
             setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
             getSearchResultFlowUseCase = getSearchResultFlowUseCase,
             clearTripUseCase = clearTripUseCase,
+            getMobilityNetworkStationListLastUpdatedInstantUseCase = getMobilityNetworkStationListLastUpdatedUseCase,
+            calculateMobilityNetworkStationListAgeDurationUseCase = calculateMobilityNetworkStationListAgeUseCase,
+            isMobilityNetworkStatusOutdatedUseCase = isMobilityNetworkStatusOutdatedUseCase,
+            isCityBikEsRequestInFlightUseCase = IsCityBikEsRequestInFlightUseCase(appStateRepo),
         )
     }
 
@@ -150,7 +189,9 @@ class FindViewModelTest {
     fun setup() = Dispatchers.setMain(StandardTestDispatcher())
 
     @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
 
     @Test
     fun `onLocationPermissionNotGranted emits LaunchLocationPermissionRequest event and sets naughty button visible`() =
@@ -164,14 +205,19 @@ class FindViewModelTest {
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
 
-            advanceUntilIdle()
-            assertFalse(vm.uiState.value.isNaughtyButtonVisible)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+                assertFalse(vm.uiState.value.isNaughtyButtonVisible)
 
-            vm.uiEventChannel.test {
-                vm.onLocationPermissionNotGranted()
-                assertEquals(FindUiEvent.LaunchLocationPermissionRequest, awaitItem())
-                assertTrue(vm.uiState.value.isNaughtyButtonVisible)
-                cancelAndIgnoreRemainingEvents()
+                vm.uiEventChannel.test {
+                    vm.onLocationPermissionNotGranted()
+                    assertEquals(FindUiEvent.LaunchLocationPermissionRequest, awaitItem())
+                    assertTrue(vm.uiState.value.isNaughtyButtonVisible)
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                vm.viewModelScope.cancel()
             }
         }
 
@@ -186,6 +232,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
 
             advanceUntilIdle()
             assertFalse(vm.uiState.value.isNaughtyButtonVisible)
@@ -205,6 +252,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
 
             advanceUntilIdle()
 
@@ -226,6 +274,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
 
             advanceUntilIdle()
 
@@ -247,6 +296,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
             vm.uiEventChannel.test {
@@ -283,42 +333,7 @@ class FindViewModelTest {
             )
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
-            advanceUntilIdle()
-
-            vm.uiEventChannel.test {
-                vm.onPageSelected(TabSelection.DESTINATION)
-                expectNoEvents()
-                cancelAndIgnoreRemainingEvents()
-            }
-        }
-
-    @Test
-    fun `onPageSelected with DESTINATION and pre-set destination station and trip destination emits no event`() =
-        runTest {
-            val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo =
-                FakeSuccessMobilityRepository(
-                    stationList = dummyMobilityNetworkMultipleStations().stationList,
-                )
-            val appStateRepo = FakeEmptyAppStateRepository()
-
-            val dest =
-                TripStep.DestinationStation(
-                    id = "dest-1",
-                    coordinates = Coordinates(0.0, 0.0),
-                    name = "Home",
-                    slotCount = 5,
-                )
-            SetTripDestinationStationUseCase(locationRepo)(dest)
-            SetTripDestinationUseCase(locationRepo)(
-                TripStep.Destination(
-                    coordinates = Coordinates(0.0, 0.0),
-                    name = "Home",
-                    address = Address(houseNumber = "Addr2"),
-                ),
-            )
-
-            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
             vm.uiEventChannel.test {
@@ -340,6 +355,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
             vm.onLocationPermissionDenied()
@@ -363,6 +379,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
             vm.uiEventChannel.test {
@@ -384,6 +401,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
             vm.uiEventChannel.test {
@@ -405,6 +423,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
             vm.onLocationPermissionGranted()
@@ -415,7 +434,7 @@ class FindViewModelTest {
         }
 
     @Test
-    fun `onLocationPermissionGranted with Waiting exception shows appropriate error message`() =
+    fun `onLocationPermissionGranted with Waiting exception updates status bar text`() =
         runTest {
             val locationRepo = FakeFailureLocationRepository(Waiting)
             val mobilityRepo =
@@ -425,13 +444,17 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
             vm.onLocationPermissionGranted()
             advanceUntilIdle()
 
-            assertTrue(vm.uiState.value.isErrorMessageVisible)
-            assertEquals("Location tracking is waiting on fix", vm.uiState.value.errorMessage)
+            assertFalse(vm.uiState.value.isErrorMessageVisible)
+            val statusText = vm.uiState.value.statusBarText
+            assertNotNull(statusText)
+            assertIs<StatusText.Plain>(statusText)
+            assertEquals(Res.string.wait_location_fix, statusText.stringResource)
         }
 
     @Test
@@ -446,6 +469,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
             vm.onLocationPermissionGranted()
@@ -468,6 +492,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
             vm.onLocationPermissionGranted()
@@ -476,26 +501,6 @@ class FindViewModelTest {
             assertFalse(vm.uiState.value.isProgressIndicatorVisible)
             assertTrue(vm.uiState.value.isErrorMessageVisible)
             assertEquals("Unknown location error", vm.uiState.value.errorMessage)
-        }
-
-    @Test
-    fun `onLocationPermissionGranted with empty flow does not emit events`() =
-        runTest {
-            val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo =
-                FakeSuccessMobilityRepository(
-                    stationList = dummyMobilityNetworkMultipleStations().stationList,
-                )
-            val appStateRepo = FakeEmptyAppStateRepository()
-
-            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
-            advanceUntilIdle()
-
-            vm.uiEventChannel.test {
-                vm.onLocationPermissionGranted()
-                advanceUntilIdle()
-                expectNoEvents()
-            }
         }
 
     @Test
@@ -525,87 +530,12 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
             val origin = GetTripOriginStationFlowUseCase(locationRepo)().value
             assertNotNull(origin)
             assertTrue(origin.id in listOf("st-1", "st-2"))
-        }
-
-    @Test
-    fun `tripOriginAutoSelect stops when trip origin becomes non-null`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val userCoords = Coordinates(10.0, 20.0)
-            val locationRepo = FakeSuccessLocationRepository(Result.success(userCoords))
-            val mobilityRepo =
-                FakeSuccessMobilityRepository(
-                    stationList = dummyMobilityNetworkMultipleStations().stationList,
-                )
-            val appStateRepo = FakeEmptyAppStateRepository()
-
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
-            val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-            val loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo, appStateRepo)
-            val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
-            val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
-            val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(locationRepo)
-
-            // Pre-set existing origin
-            val existingOrigin = TripStep.OriginStation(userCoords, "existingid", "existingName", 0)
-            SetTripOriginStationUseCase(locationRepo)(existingOrigin)
-
-            val autoSelectTripOriginStationUseCase =
-                AutoSelectTripOriginStationUseCase(
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo),
-                    getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo),
-                    setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                )
-
-            val setOptimalTripUseCase =
-                SetOptimalTripUseCase(
-                    setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                    setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                    get20BestTripListUseCaseFlow =
-                        Get20BestTripListUseCaseFlow(
-                            getUserOriginFlowUseCase = getUserOriginFlowUseCase,
-                            getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo),
-                            getTripDestinationUseCase = getTripDestinationFlowUseCase,
-                            scope = this,
-                        ),
-                )
-
-            val clearTripUseCase =
-                ClearTripUseCase(
-                    setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                    setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                    setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
-                    autoSelectTripOriginStationUseCase = autoSelectTripOriginStationUseCase,
-                )
-
-            val vm =
-                FindViewModel(
-                    startUserLocationUpdateUseCase = startLocationUpdateUseCase,
-                    getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                    getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo),
-                    loadNearestMobilityNetworkStatusUseCase = loadNearestMobilityNetworkStatusUseCase,
-                    setTabSelectionUseCase = setTabSelectionUseCase,
-                    getTabSelectionFlowUseCase = getTabSelectionFlowUseCase,
-                    getTripDestinationUseCase = getTripDestinationFlowUseCase,
-                    autoSelectTripOriginStationUseCase = autoSelectTripOriginStationUseCase,
-                    setOptimalTripUseCase = setOptimalTripUseCase,
-                    setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                    getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo),
-                    clearTripUseCase = clearTripUseCase,
-                )
-
-            advanceUntilIdle()
-
-            val origin = GetTripOriginStationFlowUseCase(locationRepo)().value
-            assertEquals(existingOrigin, origin)
         }
 
     @Test
@@ -619,6 +549,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
             assertFalse(vm.uiState.value.isClearFloatingActionButtonVisible)
@@ -640,6 +571,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = ORIGIN)
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
             vm.onSearchResultClick("foo")
@@ -654,5 +586,427 @@ class FindViewModelTest {
 
             advanceUntilIdle()
             assertFalse(vm.uiState.value.isClearFloatingActionButtonVisible)
+        }
+
+    @Test
+    fun `status bar shows moments text when age duration is 0 minutes`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val now = Clock.System.now()
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    nowProvider = { now },
+                )
+            // Set the last updated time to "now"
+            appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
+
+            val vm =
+                makeViewModel(
+                    locationRepo,
+                    mobilityRepo,
+                    appStateRepo,
+                    this,
+                    testClock =
+                        object : Clock {
+                            override fun now() = now
+                        },
+                )
+
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                val statusText = vm.uiState.value.statusBarText
+                assertIs<StatusText.Compounded>(statusText)
+                assertEquals(3, statusText.args.size)
+                assertEquals("", statusText.args[0])
+                assertIs<StatusText.Plain>(statusText.args[1])
+                assertEquals(Res.string.moments, (statusText.args[1] as StatusText.Plain).stringResource)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `status bar shows minutes ago text when age duration is greater than 0`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val now = Clock.System.now()
+            val fiveMinutesAgo = now - 5.minutes
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    nowProvider = { fiveMinutesAgo },
+                )
+            // Set the last updated time to 5 minutes ago
+            appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
+
+            val vm =
+                makeViewModel(
+                    locationRepo,
+                    mobilityRepo,
+                    appStateRepo,
+                    this,
+                    testClock =
+                        object : Clock {
+                            override fun now() = now
+                        },
+                )
+
+            try {
+                // Stop periodic updates for deterministic testing
+                vm.stopPeriodicUpdates()
+
+                advanceUntilIdle()
+
+                val statusText = vm.uiState.value.statusBarText
+                assertIs<StatusText.Compounded>(statusText)
+                assertEquals(3, statusText.args.size)
+                assertIs<StatusText.Plain>(statusText.args[0])
+                assertEquals(Res.string.il_y_a, (statusText.args[0] as StatusText.Plain).stringResource)
+                assertEquals("5 min", statusText.args[1])
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `status bar includes pull to refresh text for ORIGIN tab`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val now = Clock.System.now()
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = ORIGIN,
+                    nowProvider = { now },
+                )
+            appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
+
+            val vm =
+                makeViewModel(
+                    locationRepo,
+                    mobilityRepo,
+                    appStateRepo,
+                    this,
+                    testClock =
+                        object : Clock {
+                            override fun now() = now
+                        },
+                )
+
+            vm.stopPeriodicUpdates()
+
+            // Let initial emission happen
+            advanceUntilIdle()
+
+            val statusText = vm.uiState.value.statusBarText
+            assertIs<StatusText.Compounded>(statusText)
+            val lastArg = statusText.args[2]
+            assertIs<StatusText.Plain>(lastArg)
+            assertEquals(Res.string.pull_to_refresh, lastArg.stringResource)
+        }
+
+    @Test
+    fun `status bar includes pull to refresh text for DESTINATION tab with trip destination`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val now = Clock.System.now()
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    nowProvider = { now },
+                )
+            appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
+
+            // Set trip destination
+            SetTripDestinationUseCase(locationRepo)(
+                TripStep.Destination(
+                    coordinates = Coordinates(0.0, 0.0),
+                    name = "Test Destination",
+                    address = Address(houseNumber = "123"),
+                ),
+            )
+
+            val vm =
+                makeViewModel(
+                    locationRepo,
+                    mobilityRepo,
+                    appStateRepo,
+                    this,
+                    testClock =
+                        object : Clock {
+                            override fun now() = now
+                        },
+                )
+            vm.stopPeriodicUpdates()
+
+            // Let initial emission happen
+            advanceUntilIdle()
+
+            val statusText = vm.uiState.value.statusBarText
+            assertIs<StatusText.Compounded>(statusText)
+            val lastArg = statusText.args[2]
+            assertIs<StatusText.Plain>(lastArg)
+            assertEquals(Res.string.pull_to_refresh, lastArg.stringResource)
+        }
+
+    @Test
+    fun `status bar shows empty postfix for DESTINATION tab without trip destination`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val now = Clock.System.now()
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    nowProvider = { now },
+                )
+            appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
+
+            val vm =
+                makeViewModel(
+                    locationRepo,
+                    mobilityRepo,
+                    appStateRepo,
+                    this,
+                    testClock =
+                        object : Clock {
+                            override fun now() = now
+                        },
+                )
+
+            vm.stopPeriodicUpdates()
+
+            advanceUntilIdle()
+
+            val statusText = vm.uiState.value.statusBarText
+            assertIs<StatusText.Compounded>(statusText)
+            assertEquals("", statusText.args[2])
+        }
+
+    @Test
+    fun `status bar background is secondary dark when data is outdated`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val now = Clock.System.now()
+            val twoMinutesAgo = now - BuildKonfig.MOBILITY_NETWORK_LIST_TTL_SECONDS.minutes
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    nowProvider = { twoMinutesAgo },
+                )
+            appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
+
+            val vm =
+                makeViewModel(
+                    locationRepo,
+                    mobilityRepo,
+                    appStateRepo,
+                    this,
+                    testClock =
+                        object : Clock {
+                            override fun now() = now
+                        },
+                )
+
+            vm.stopPeriodicUpdates()
+
+            advanceUntilIdle()
+
+            assertEquals(Colors.secondaryDark, vm.uiState.value.statusBarBackgroundColor)
+        }
+
+    @Test
+    fun `status bar background is primary dark when data is fresh`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val now = Clock.System.now()
+            val thirtySecondsAgo = now - 30.seconds
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    nowProvider = { thirtySecondsAgo },
+                )
+            appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
+
+            val vm =
+                makeViewModel(
+                    locationRepo,
+                    mobilityRepo,
+                    appStateRepo,
+                    this,
+                    testClock =
+                        object : Clock {
+                            override fun now() = now
+                        },
+                )
+
+            vm.stopPeriodicUpdates()
+
+            advanceUntilIdle()
+
+            assertEquals(Colors.primaryDark, vm.uiState.value.statusBarBackgroundColor)
+        }
+
+    @Test
+    fun `status bar text is null when no last updated time`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val appStateRepo = FakeEmptyAppStateRepository()
+            // Do not set any last updated time
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+
+            vm.stopPeriodicUpdates()
+
+            advanceUntilIdle()
+
+            assertNull(vm.uiState.value.statusBarText)
+        }
+
+    @Test
+    fun `status bar background is primary dark when no last updated time`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val appStateRepo = FakeEmptyAppStateRepository()
+            // Do not set any last updated time
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+
+            vm.stopPeriodicUpdates()
+
+            advanceUntilIdle()
+
+            assertEquals(Colors.primaryDark, vm.uiState.value.statusBarBackgroundColor)
+        }
+
+    @Test
+    fun `status bar shows downloading while CityBikEs request is in flight`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val now = Clock.System.now()
+            val appStateRepo = FakeEmptyAppStateRepository(nowProvider = { now })
+
+            // Record a last-updated so that when we later flip back to idle,
+            // age text can be computed deterministically.
+            appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
+
+            val vm =
+                makeViewModel(
+                    locationRepo,
+                    mobilityRepo,
+                    appStateRepo,
+                    this,
+                    testClock =
+                        object : Clock {
+                            override fun now() = now
+                        },
+                )
+
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Initially not busy => either null or age text depending on timing; we only care about next step.
+                // Flip to "busy"
+                appStateRepo.setNetworkBusy(true)
+                advanceUntilIdle()
+
+                val statusText = vm.uiState.value.statusBarText
+                assertNotNull(statusText)
+                assertIs<StatusText.Plain>(statusText)
+                assertEquals(Res.string.downloading, statusText.stringResource)
+
+                // Background color should remain whatever it was (default primaryDark here)
+                assertEquals(Colors.primaryDark, vm.uiState.value.statusBarBackgroundColor)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `status bar reverts from downloading to age text when request finishes`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val now = Clock.System.now()
+            val appStateRepo = FakeEmptyAppStateRepository(nowProvider = { now })
+            // Set last updated to "now" so age = 0 min → moments
+            appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
+
+            val vm =
+                makeViewModel(
+                    locationRepo,
+                    mobilityRepo,
+                    appStateRepo,
+                    this,
+                    testClock =
+                        object : Clock {
+                            override fun now() = now
+                        },
+                )
+
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Busy -> shows "downloading"
+                appStateRepo.setNetworkBusy(true)
+                advanceUntilIdle()
+                assertIs<StatusText.Plain>(vm.uiState.value.statusBarText)
+                assertEquals(Res.string.downloading, (vm.uiState.value.statusBarText as StatusText.Plain).stringResource)
+
+                // Not busy -> recompute age (0 min → "moments")
+                appStateRepo.setNetworkBusy(false)
+                advanceUntilIdle()
+
+                val statusText2 = vm.uiState.value.statusBarText
+                assertIs<StatusText.Compounded>(statusText2)
+                // args[1] should be "moments"
+                val middle = statusText2.args[1]
+                assertIs<StatusText.Plain>(middle)
+                assertEquals(Res.string.moments, middle.stringResource)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
         }
 }

@@ -1,16 +1,27 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+<!--
+  ~ SPDX-License-Identifier: GPL-3.0-or-later
+  ~ Copyright (c) 2025 ludos.city Inc.
+  ~
+  ~ Created on August 28, 2025 by nackko.
+  -->
+
+<resources>
   <string name="app_name">#findmybikes</string>
   <!-- in the form of #[docks] -->
   <string name="dock_availability_count">#docks</string>
+  <!-- in status bar -->
+  <string name="downloading">#downloading data…</string>
   <!-- Used to build the mobility betwork related hashtag -->
-  <string name="hashtag_template">#findmy\%1$sbikes</string>
+  <string name="hashtag_template">#findmy%1$sbikes</string>
   <!-- Prefix for time in status bar. -->
   <string name="il_y_a">⁠⁠</string>
   <!-- Displayed in the ui next to the open settings button -->
   <string name="location_permission_required">Location permission required</string>
   <!-- Used to build the subtitle in the top bar -->
-  <string name="location_template">in \%1$s, \%2$s</string>
+  <string name="location_template">in %1$s, %2$s</string>
+  <!-- Used to build the status string -->
+  <string name="moments">Moments</string>
   <!-- Displayed when the search query string does not yield any results -->
   <string name="no_search_result">No results - tap here to dismiss</string>
   <!-- Label on the open settings button for location permission -->
@@ -18,11 +29,11 @@
   <!-- attribution for nominatim -->
   <string name="openstreetmap_power">powered by OpenStreetMap</string>
   <!-- for status bar -->
-  <string name="pull_to_refresh">Pull to refresh</string>
+  <string name="pull_to_refresh">- Pull to refresh</string>
   <!-- Displayed in the search field as a hint -->
   <string name="search_field_label">Search a place or address</string>
   <!-- Template to build the status bar content -->
-  <string name="status_string">\%1$s ago from citybik.es - \%2$s</string>
+  <string name="status_string_template">%1$s%2$s ago from citybik.es %3$s</string>
   <!-- Corresponds to tab B in the tabbed view. For screen readers -->
   <string name="tab_destination_icon_content_description">Destination</string>
   <!-- Corresponds to tab A in the tabbed view. For screen readers -->

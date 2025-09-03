@@ -24,7 +24,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalTime::class)
 class AppStateRepository(
     private val appStateDataSource: AppStateDataSource,
-    private val cityBikEsRequestCounter: ActiveNetworkRequestCounter,
+    cityBikEsRequestCounter: ActiveNetworkRequestCounter,
     scope: CoroutineScope,
 ) : AppStateRepositoryInterface {
     override val isCityBikEsRequestInFlight: Flow<Boolean> = cityBikEsRequestCounter.isNetworkBusy

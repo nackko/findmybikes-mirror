@@ -9,6 +9,6 @@ package city.ludos.findmybikes.core.location.data.datasource
 
 import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResponseDto
 
-fun interface SearchLocationDataSource {
+fun interface RemoteSearchLocationDataSource {
     suspend fun submitSearchQuery(query: String): Result<SearchResponseDto>
 }

@@ -8,7 +8,6 @@
 package city.ludos.findmybikes.core.location.data.datasource.dto
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import kotlinx.serialization.SerialName
@@ -26,20 +25,25 @@ data class SearchResultLocationDto(
 )
 
 fun SearchResultLocationDto.toDomain(): SearchResult =
-    SearchResult(
-        id = id,
-        coordinates =
-            Coordinates(
-                latitude = lat.toDoubleOrNull() ?: 0.0,
-                longitude = lon.toDoubleOrNull() ?: 0.0,
-            ),
-        name = name.ifEmpty { null },
-        address =
-            Address(
-                houseNumber = address?.houseNumber?.takeIf { it.isNotEmpty() },
-                road = address?.road?.takeIf { it.isNotEmpty() },
-                city = address?.city?.takeIf { it.isNotEmpty() },
-                state = address?.state?.takeIf { it.isNotEmpty() },
-                country = address?.country?.takeIf { it.isNotEmpty() },
-            ),
-    )
+    if (name.isEmpty()) {
+        SearchResult.Address(
+            id = id,
+            coordinates =
+                Coordinates(
+                    latitude = lat.toDoubleOrNull() ?: 0.0,
+                    longitude = lon.toDoubleOrNull() ?: 0.0,
+                ),
+            address = address?.toDomain(),
+        )
+    } else {
+        SearchResult.Place(
+            id = id,
+            coordinates =
+                Coordinates(
+                    latitude = lat.toDoubleOrNull() ?: 0.0,
+                    longitude = lon.toDoubleOrNull() ?: 0.0,
+                ),
+            name = name,
+            address = address?.toDomain(),
+        )
+    }

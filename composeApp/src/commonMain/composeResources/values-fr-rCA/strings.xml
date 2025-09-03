@@ -16,7 +16,7 @@
   <!-- Used to build the status string -->
   <string name="moments">À l'instant</string>
   <!-- Displayed when the search query string does not yield any results -->
-  <string name="no_search_result">Pas de résultats - cliquer ici pour sortir</string>
+  <string name="no_search_result">Pas de résultats</string>
   <!-- Label on the open settings button for location permission -->
   <string name="open_settings">Aller aux paramètres</string>
   <!-- attribution for nominatim -->
@@ -24,7 +24,7 @@
   <!-- for status bar -->
   <string name="pull_to_refresh">- Tirer pour actualiser</string>
   <!-- Displayed in the search field as a hint -->
-  <string name="search_field_label">Chercher un lieu ou une addresse</string>
+  <string name="search_field_label">Chercher un lieu, station ou addresse</string>
   <!-- Template to build the status bar content -->
   <string name="status_string_template">%1$s%2$s de citybik.es %3$s</string>
   <!-- Corresponds to tab B in the tabbed view. For screen readers -->

@@ -12,12 +12,20 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 @KoverExclude
 sealed class SearchResultUiModel(
     open val id: String,
+    open val title: String,
 ) {
-    object NoResult : SearchResultUiModel(id = "NO_RESULT")
+    @KoverExclude
+    object NoResult : SearchResultUiModel(id = "NO_RESULT", title = "NO_RESULT")
 
+    @KoverExclude
+    data class Error(
+        override val title: String,
+    ) : SearchResultUiModel(id = "ERROR", title = title)
+
+    @KoverExclude
     data class Result(
         override val id: String,
-        val title: String,
+        override val title: String,
         val subtitle: String,
-    ) : SearchResultUiModel(id)
+    ) : SearchResultUiModel(id = id, title = title)
 }

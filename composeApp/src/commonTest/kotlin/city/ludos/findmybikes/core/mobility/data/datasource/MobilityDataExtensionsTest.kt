@@ -207,6 +207,7 @@ class MappingExtensionsTest {
                 network_id = "n1",
                 station_id = "s1",
                 name = "S One",
+                name_folded = "S One folded",
                 latitude = 10.5,
                 longitude = -73.6,
                 free_bike_count = 7L,

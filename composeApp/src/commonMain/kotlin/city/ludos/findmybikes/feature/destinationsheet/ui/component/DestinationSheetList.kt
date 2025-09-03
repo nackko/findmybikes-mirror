@@ -16,6 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.design.layout.Size.Large
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel
+import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel.Error
+import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel.NoResult
+import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel.Result
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.no_search_result
 import org.jetbrains.compose.resources.stringResource
@@ -45,12 +48,12 @@ internal fun DestinationSheetList(
                     DestinationSheetListItemTitle(
                         text =
                             when (searchResult) {
-                                SearchResultUiModel.NoResult -> stringResource(resource = Res.string.no_search_result)
-                                is SearchResultUiModel.Result -> searchResult.title
+                                NoResult -> stringResource(resource = Res.string.no_search_result)
+                                is Result, is Error -> searchResult.title
                             },
                     )
 
-                    if (searchResult is SearchResultUiModel.Result && searchResult.subtitle.isNotEmpty()) {
+                    if (searchResult is Result && searchResult.subtitle.isNotEmpty()) {
                         DestinationSheetListItemSubtitle(
                             text = searchResult.subtitle,
                         )

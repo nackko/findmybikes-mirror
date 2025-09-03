@@ -148,7 +148,7 @@ internal class MapViewModel(
                     iconSize = TRIP_DESTINATION_ICON_SIZE,
                     iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
                     iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
-                    text = firstLeg.arrival.address.toHouseNumberAndRoadString(),
+                    text = firstLeg.arrival.address?.toHouseNumberAndRoadString(),
                 )
             is TripStep.OriginStation ->
                 TripStepMarkerInfo(
@@ -181,14 +181,14 @@ internal class MapViewModel(
             is TripLeg.Defined -> {
                 val destination = thirdLeg.arrival as TripStep.Destination
                 val name = destination.name
-                val destinationAddress = destination.address.toHouseNumberAndRoadString()
+                val destinationAddress = destination.address?.toHouseNumberAndRoadString()
                 TripStepMarkerInfo(
                     coordinates = destination.coordinates,
                     iconResourcePath = TRIP_DESTINATION_ICON_PATH,
                     iconSize = TRIP_DESTINATION_ICON_SIZE,
                     iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
                     iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
-                    text = if (name == null) destinationAddress else null,
+                    text = name ?: destinationAddress,
                 )
             }
             TripLeg.Undefined -> null

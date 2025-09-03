@@ -27,12 +27,20 @@ import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
+import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Address
+import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Place
+import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Station
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState
+import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Error
+import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Idle
+import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Loading
+import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Success
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
@@ -54,12 +62,14 @@ import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -80,7 +90,7 @@ internal class FindViewModel(
     private val autoSelectTripOriginStationUseCase: AutoSelectTripOriginStationUseCase,
     private val setOptimalTripUseCase: SetOptimalTripUseCase,
     private val setTripDestinationUseCase: SetTripDestinationUseCase,
-    private val getSearchResultFlowUseCase: GetSearchResultFlowUseCase,
+    getSearchResultFlowUseCase: GetSearchResultFlowUseCase,
     private val clearTripUseCase: ClearTripUseCase,
     private val getMobilityNetworkStationListLastUpdatedInstantUseCase: GetMobilityNetworkStationListLastUpdatedInstantUseCase,
     private val calculateMobilityNetworkStationListAgeDurationUseCase: CalculateMobilityNetworkStationListAgeDurationUseCase,
@@ -94,6 +104,14 @@ internal class FindViewModel(
     val uiEventChannel: Flow<FindUiEvent> = _uiEventChannel.receiveAsFlow()
 
     private var statusUpdateJob: Job? = null
+
+    private val searchState: StateFlow<SearchState> =
+        getSearchResultFlowUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = Idle,
+            )
 
     init {
         loadMobilityNetworkAndSelectTripOriginStation()
@@ -171,28 +189,52 @@ internal class FindViewModel(
     }
 
     internal fun onSearchResultClick(searchResultId: String) {
-        viewModelScope.launch {
-            getSearchResultFlowUseCase()
-                .value
-                .getOrNull()
-                ?.find { searchResult ->
-                    searchResult.id == searchResultId
-                }?.let { searchResult ->
-                    setTripDestinationUseCase(
-                        destination =
-                            TripStep.Destination(
-                                coordinates = searchResult.coordinates,
-                                name = searchResult.name,
-                                address = searchResult.address,
-                            ),
-                    )
-                    setOptimalTripUseCase()
-                }
-            _uiState.update { previousUiState ->
-                previousUiState.copy(
-                    isClearFloatingActionButtonVisible = true,
-                    isTripRecapVisible = true,
-                )
+        val searchResultState = searchState.value
+        when (searchResultState) {
+            is Error,
+            Idle,
+            Loading,
+            -> { /* no op */ }
+            is Success -> {
+                searchResultState.resultList
+                    .find { searchResult -> searchResult.id == searchResultId }
+                    ?.let { searchResult ->
+                        val destination =
+                            when (searchResult) {
+                                is Address ->
+                                    TripStep.Destination(
+                                        coordinates = searchResult.coordinates,
+                                        address = searchResult.address,
+                                    )
+                                is Place ->
+                                    TripStep.Destination(
+                                        coordinates = searchResult.coordinates,
+                                        name = searchResult.name,
+                                        address = searchResult.address,
+                                    )
+                                is Station ->
+                                    TripStep.Destination(
+                                        coordinates = searchResult.coordinates,
+                                        name = searchResult.name,
+                                    )
+                            }
+
+                        setTripDestinationUseCase(
+                            destination =
+                            destination,
+                        )
+                        viewModelScope.launch {
+                            setOptimalTripUseCase()
+                            _uiEventChannel.send(HideBottomSheet)
+                        }
+
+                        _uiState.update { previousUiState ->
+                            previousUiState.copy(
+                                isClearFloatingActionButtonVisible = true,
+                                isTripRecapVisible = true,
+                            )
+                        }
+                    }
             }
         }
     }

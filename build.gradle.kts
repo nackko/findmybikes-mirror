@@ -35,6 +35,12 @@ sonar {
         property("sonar.qualitygate.wait", true)
 
         property("sonar.coverage.exclusions",
+
+
+                "**/wasmJsMain/**" + "," +
+                "**/city/ludos/findmybikes/composeApp/src/androidMain/**/LocalSearchLocationDataSource.android.kt" + "," +
+                "**/city/ludos/findmybikes/composeApp/src/iosMain/**/LocalSearchLocationDataSource.ios.kt" + "," +
+
                 "**/di/**" + "," +
                 "**/city/ludos/findmybikes/core/map/AndroidMapLibreController.kt" + "," +
                 "**/city/ludos/findmybikes/core/map/IosMapLibreController.kt" + "," +

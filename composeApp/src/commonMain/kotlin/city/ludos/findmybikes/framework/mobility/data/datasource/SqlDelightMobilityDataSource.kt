@@ -10,6 +10,7 @@ package city.ludos.findmybikes.framework.mobility.data.datasource
 import city.ludos.findmybikes.core.data.database.FindmybikesDatabase
 import city.ludos.findmybikes.core.data.database.Mobility_network
 import city.ludos.findmybikes.core.data.database.Station
+import city.ludos.findmybikes.core.location.data.datasource.foldForSearch
 import city.ludos.findmybikes.core.mobility.data.datasource.LocalMobilityDataSource
 import city.ludos.findmybikes.core.mobility.data.toDomain
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
@@ -50,6 +51,7 @@ class SqlDelightMobilityDataSource(
                         network_id = networkId,
                         station_id = id,
                         name = name,
+                        name_folded = foldForSearch(toFold = name),
                         latitude = coordinates.latitude,
                         longitude = coordinates.longitude,
                         free_bike_count = availability.freeBikeCount.toLong(),

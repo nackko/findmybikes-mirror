@@ -31,6 +31,7 @@ internal fun DestinationSheetView(
                 getSearchResultFlowUseCase = getKoin().get(),
                 throttledSearchUseCase = getKoin().get(),
                 submitSearchQueryUseCase = getKoin().get(),
+                getCurrentMobilityNetworkDetailsUseCase = getKoin().get(),
             )
         }
 

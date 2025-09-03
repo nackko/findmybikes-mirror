@@ -13,7 +13,6 @@ import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.mobility.data.toAvailabilityLevel
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 
 class SetOptimalTripUseCase(
@@ -22,15 +21,26 @@ class SetOptimalTripUseCase(
     private val get20BestTripListUseCaseFlow: Get20BestTripListUseCaseFlow,
 ) {
     suspend operator fun invoke() {
-        val bestTrip =
+        val trips =
             get20BestTripListUseCaseFlow()
-                .filter { tripList -> tripList.isNotEmpty() }
-                .first()
-                .first { trip ->
-                    val secondLeg = trip.secondLeg as TripLeg.Defined
-                    (secondLeg.depart as TripStep.OriginStation).vehicleCount.toAvailabilityLevel() != CRITICAL &&
-                        (secondLeg.arrival as TripStep.DestinationStation).slotCount.toAvailabilityLevel() != CRITICAL
-                }
+                .first { it.isNotEmpty() }
+
+        // Prefer a trip whose 2nd leg is Defined and both ends are not CRITICAL.
+        // If none match, fall back to the first trip with a Defined second leg.
+        // If even that doesn't exist, do nothing (no-op)
+        val bestTrip =
+            trips.firstOrNull { trip ->
+                val secondLeg = trip.secondLeg as? TripLeg.Defined ?: return@firstOrNull false
+                val departOk =
+                    (secondLeg.depart as? TripStep.OriginStation)
+                        ?.vehicleCount
+                        ?.toAvailabilityLevel() != CRITICAL
+                val arrivalOk =
+                    (secondLeg.arrival as? TripStep.DestinationStation)
+                        ?.slotCount
+                        ?.toAvailabilityLevel() != CRITICAL
+                departOk && arrivalOk
+            } ?: trips.firstOrNull { it.secondLeg is TripLeg.Defined } ?: return
 
         val directWalkDuration =
             (bestTrip.firstLeg as TripLeg.Defined)

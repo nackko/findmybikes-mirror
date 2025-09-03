@@ -7,10 +7,42 @@
 
 package city.ludos.findmybikes.core.location.domain.usecase
 
+import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 
 class SubmitSearchQueryUseCase(
     private val repository: LocationRepositoryInterface,
 ) {
-    suspend operator fun invoke(query: String) = repository.submitSearchQuery(query = query)
+    @KoverExclude
+    sealed class SearchState {
+        @KoverExclude
+        object Idle : SearchState()
+
+        @KoverExclude
+        object Loading : SearchState()
+
+        @KoverExclude
+        data class Success(
+            val resultList: List<SearchResult>,
+            val isLoadingMore: Boolean = false,
+        ) : SearchState()
+
+        @KoverExclude
+        data class Error(
+            val exception: Throwable,
+        ) : SearchState()
+    }
+
+    suspend operator fun invoke(
+        mobilityNetworkId: String?,
+        query: String,
+    ): Result<Unit> =
+        runCatching {
+            if (query.isNotEmpty() && query.isNotBlank() && query.length >= QUERY_LENGTH_MIN) {
+                repository.submitSearchQuery(mobilityNetworkId, query)
+            }
+        }
 }
+
+private const val QUERY_LENGTH_MIN = 3

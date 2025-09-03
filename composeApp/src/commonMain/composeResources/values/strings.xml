@@ -1,11 +1,4 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!--
-  ~ SPDX-License-Identifier: GPL-3.0-or-later
-  ~ Copyright (c) 2025 ludos.city Inc.
-  ~
-  ~ Created on August 28, 2025 by nackko.
-  -->
-
 <resources>
   <string name="app_name">#findmybikes</string>
   <!-- in the form of #[docks] -->
@@ -23,7 +16,7 @@
   <!-- Used to build the status string -->
   <string name="moments">Moments</string>
   <!-- Displayed when the search query string does not yield any results -->
-  <string name="no_search_result">No results - tap here to dismiss</string>
+  <string name="no_search_result">No results</string>
   <!-- Label on the open settings button for location permission -->
   <string name="open_settings">Open settings</string>
   <!-- attribution for nominatim -->
@@ -31,7 +24,7 @@
   <!-- for status bar -->
   <string name="pull_to_refresh">- Pull to refresh</string>
   <!-- Displayed in the search field as a hint -->
-  <string name="search_field_label">Search a place or address</string>
+  <string name="search_field_label">Search a place, station or address</string>
   <!-- Template to build the status bar content -->
   <string name="status_string_template">%1$s%2$s ago from citybik.es %3$s</string>
   <!-- Corresponds to tab B in the tabbed view. For screen readers -->

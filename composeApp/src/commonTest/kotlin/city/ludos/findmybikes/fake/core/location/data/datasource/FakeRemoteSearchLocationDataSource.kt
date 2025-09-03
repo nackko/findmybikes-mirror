@@ -8,16 +8,16 @@
 package city.ludos.findmybikes.fake.core.location.data.datasource
 
 import city.ludos.findmybikes.core.domain.LocationSearchException
-import city.ludos.findmybikes.core.location.data.datasource.SearchLocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.RemoteSearchLocationDataSource
 import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResponseDto
 
 /**
  * Fake SearchLocationDataSource whose behavior is controlled by the given [stub].
  * By default it always fails with NoQuery.
  */
-internal class FakeSearchLocationDataSource(
+internal class FakeRemoteSearchLocationDataSource(
     private val stub: suspend (String) -> Result<SearchResponseDto> =
         { Result.failure(LocationSearchException.NoQuery) },
-) : SearchLocationDataSource {
+) : RemoteSearchLocationDataSource {
     override suspend fun submitSearchQuery(query: String): Result<SearchResponseDto> = stub(query)
 }

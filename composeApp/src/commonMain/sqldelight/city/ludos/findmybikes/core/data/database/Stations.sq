@@ -3,6 +3,8 @@ CREATE TABLE station (
     network_id TEXT NOT NULL,
     station_id TEXT NOT NULL,
     name TEXT NOT NULL,
+    -- Store an accent/case-folded version for searching/sorting
+    name_folded TEXT NOT NULL,
     latitude REAL NOT NULL,
     longitude REAL NOT NULL,
     -- Current availability (volatile data)
@@ -16,20 +18,25 @@ CREATE TABLE station (
     FOREIGN KEY(network_id) REFERENCES mobility_network(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_station_network ON station(network_id);
+CREATE INDEX IF NOT EXISTS idx_station_network
+  ON station(network_id);
+
+CREATE INDEX IF NOT EXISTS idx_station_network_name_folded
+  ON station(network_id, name_folded);
 
 markAllAsNotCurrentForNetwork:
 UPDATE station SET is_current = 0 WHERE network_id = ?;
 
 upsertStation:
 INSERT INTO station(
-    network_id, station_id, name, latitude, longitude,
+    network_id, station_id, name, name_folded, latitude, longitude,
     free_bike_count, empty_slot_count, total_slot_count, available_ebike_count,
     last_updated_remote
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(network_id, station_id) DO UPDATE SET
     name = excluded.name,
+    name_folded = excluded.name_folded,
     latitude = excluded.latitude,
     longitude = excluded.longitude,
     free_bike_count = excluded.free_bike_count,
@@ -47,3 +54,11 @@ SELECT * FROM station WHERE network_id = ? AND station_id = ?;
 
 selectStationsByNetwork:
 SELECT * FROM station WHERE network_id = ? ORDER BY name;
+
+selectStationsByNameContains:
+SELECT *
+FROM station
+WHERE network_id = ?
+  AND is_current = 1
+  AND name_folded LIKE '%' || ? || '%' ESCAPE '\'
+ORDER BY name_folded, name;

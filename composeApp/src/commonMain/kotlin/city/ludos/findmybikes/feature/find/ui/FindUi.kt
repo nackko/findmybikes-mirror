@@ -232,7 +232,6 @@ internal fun FindUi(
         sheetContent = {
             DestinationSheetView(
                 onSearchResultClick = { searchResultId ->
-                    hideBottomSheet()
                     onSearchResultClick(searchResultId)
                 },
                 modifier =

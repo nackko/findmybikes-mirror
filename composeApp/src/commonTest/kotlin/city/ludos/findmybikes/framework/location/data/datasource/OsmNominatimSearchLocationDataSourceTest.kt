@@ -85,7 +85,7 @@ class OsmNominatimSearchLocationDataSourceTest {
                     }
                 }
             val api = OsmNominatimApi(client)
-            val dataSource = OsmNominatimSearchLocationDataSource(api)
+            val dataSource = OsmNominatimRemoteSearchLocationDataSource(api)
 
             // When
             val result = dataSource.submitSearchQuery("query1")
@@ -108,7 +108,7 @@ class OsmNominatimSearchLocationDataSourceTest {
                     }
                 }
             val api = OsmNominatimApi(client)
-            val dataSource = OsmNominatimSearchLocationDataSource(api)
+            val dataSource = OsmNominatimRemoteSearchLocationDataSource(api)
 
             // When
             val result = dataSource.submitSearchQuery("any")
@@ -140,7 +140,7 @@ class OsmNominatimSearchLocationDataSourceTest {
                     }
                 }
             val api = OsmNominatimApi(client)
-            val dataSource = OsmNominatimSearchLocationDataSource(api)
+            val dataSource = OsmNominatimRemoteSearchLocationDataSource(api)
 
             // When
             val result = dataSource.submitSearchQuery("q")

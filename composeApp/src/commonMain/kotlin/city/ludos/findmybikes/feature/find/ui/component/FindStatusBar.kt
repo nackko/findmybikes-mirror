@@ -10,6 +10,7 @@ package city.ludos.findmybikes.feature.find.ui.component
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign.Companion.Center
 import city.ludos.findmybikes.core.design.theme.Colors
 import findmybikes.composeapp.generated.resources.Res
@@ -26,7 +27,9 @@ internal fun FindStatusBar(
         text = statusText?.asString().orEmpty(),
         textAlign = Center,
         color = Colors.onPrimaryDark,
-        modifier = modifier,
+        modifier =
+            modifier
+                .testTag(tag = FIND_STATUS_BAR_TAG),
     )
 }
 
@@ -47,7 +50,7 @@ internal fun StatusText.asString(): String =
         is StatusText.Plain -> stringResource(resource = stringResource)
         is StatusText.Compounded ->
             stringResource(
-                resource = Res.string.status_string_template,
+                resource = template,
                 formatArgs = resolveArgs(args = args),
             )
     }
@@ -62,3 +65,5 @@ private fun resolveArgs(args: List<Any?>) =
                 else -> arg
             }
         }.toTypedArray()
+
+internal const val FIND_STATUS_BAR_TAG = "FindStatusBar"

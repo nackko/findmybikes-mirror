@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.framework.network
 
 import city.ludos.findmybikes.BuildKonfig
+import city.ludos.findmybikes.core.annotation.KoverExclude
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.DefaultRequest
@@ -34,6 +35,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 
+@KoverExclude
 fun HttpClientConfig<*>.configureBase() {
     install(Resources)
     install(ContentNegotiation) {
@@ -85,6 +87,7 @@ fun HttpClientConfig<*>.configureBase() {
     }
 }
 
+@KoverExclude
 fun HttpClientConfig<*>.configureCitybikEs(activeNetworkRequestCounter: ActiveNetworkRequestCounter) {
     configureBase()
     install(ActiveNetworkRequestCounterPlugin) {
@@ -100,6 +103,7 @@ fun HttpClientConfig<*>.configureCitybikEs(activeNetworkRequestCounter: ActiveNe
     }
 }
 
+@KoverExclude
 fun HttpClientConfig<*>.configureNominatim() {
     configureBase()
     install(plugin = DefaultRequest) {

@@ -10,9 +10,29 @@ package city.ludos.findmybikes.core.domain.location.entity
 import city.ludos.findmybikes.core.annotation.KoverExclude
 
 @KoverExclude
-data class SearchResult(
-    val id: String,
-    val coordinates: Coordinates,
-    val name: String?,
-    val address: Address,
-)
+sealed class SearchResult {
+    abstract val id: String
+    abstract val coordinates: Coordinates
+
+    @KoverExclude
+    data class Place(
+        override val id: String,
+        override val coordinates: Coordinates,
+        val name: String,
+        val address: city.ludos.findmybikes.core.domain.location.entity.Address?,
+    ) : SearchResult()
+
+    @KoverExclude
+    data class Station(
+        override val id: String,
+        override val coordinates: Coordinates,
+        val name: String,
+    ) : SearchResult()
+
+    @KoverExclude
+    data class Address(
+        override val coordinates: Coordinates,
+        override val id: String,
+        val address: city.ludos.findmybikes.core.domain.location.entity.Address?,
+    ) : SearchResult()
+}

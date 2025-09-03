@@ -7,19 +7,25 @@
 
 package city.ludos.findmybikes.core.location.data.repository
 
-import city.ludos.findmybikes.core.domain.LocationSearchException
+import city.ludos.findmybikes.core.domain.MobilityNetworkException
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
+import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
-import city.ludos.findmybikes.core.location.data.datasource.SearchLocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.LocalSearchLocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.RemoteSearchLocationDataSource
 import city.ludos.findmybikes.core.location.data.datasource.UserLocationDataSource
 import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResponseDto
 import city.ludos.findmybikes.core.location.data.datasource.dto.toDomain
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStation
+import city.ludos.findmybikes.core.mobility.domain.entity.toSearchResult
+import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
@@ -27,10 +33,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class LocationRepository(
     userLocationDataSource: UserLocationDataSource,
-    private val searchLocationDataSource: SearchLocationDataSource,
+    private val remoteSearchLocationDataSource: RemoteSearchLocationDataSource,
+    private val localSearchLocationDataSource: LocalSearchLocationDataSource,
     userLocationResultMapper: (
         Result<Coordinates>,
     ) -> Result<TripStep.OriginUser> = { locationResult ->
@@ -50,14 +59,14 @@ class LocationRepository(
             },
         )
     },
-    private val searchResultListMapper: (
+    private val remoteSearchResultListMapper: (
         SearchResponseDto,
     ) -> List<SearchResult> = { responseDto ->
         responseDto.map { searchResultDto ->
             searchResultDto.toDomain()
         }
     },
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) : LocationRepositoryInterface {
     private val _tripOriginStationFlow =
         MutableStateFlow<OriginStation?>(null)
@@ -86,28 +95,95 @@ class LocationRepository(
         _tripDestinationFlow.value = destination
     }
 
-    private val _searchResultFlow =
-        MutableStateFlow<Result<List<SearchResult>>>(
-            Result.failure(LocationSearchException.NoQuery),
-        )
+    private val _searchResultListFlow =
+        MutableStateFlow<SearchResultList?>(null)
 
-    override val searchResultFlow: StateFlow<Result<List<SearchResult>>> = _searchResultFlow
+    override val searchResultListFlow: StateFlow<SearchResultList?> = _searchResultListFlow
 
-    override suspend fun submitSearchQuery(query: String) {
-        val domainResult: Result<List<SearchResult>> =
-            runCatching {
-                val response =
-                    searchLocationDataSource.submitSearchQuery(query = query).fold(
-                        onSuccess = { result ->
-                            result.ifEmpty {
-                                throw LocationSearchException.NoResult
-                            }
-                        },
-                        onFailure = { exception -> throw exception },
-                    )
-                searchResultListMapper(response)
+    private var searchJob: Job? = null
+
+    override suspend fun submitSearchQuery(
+        mobilityNetworkId: String?,
+        query: String,
+    ) {
+        searchJob?.cancel()
+
+        if (query.isBlank()) {
+            _searchResultListFlow.value = null
+            return
+        }
+
+        if (mobilityNetworkId == null) {
+            throw MobilityNetworkException.NullId
+        }
+
+        searchJob =
+            scope.launch {
+                try {
+                    val local = fetchLocalResults(mobilityNetworkId, query)
+                    if (isActive) emitPartial(local)
+
+                    val remote = fetchRemoteResults(query)
+                    if (isActive) emitFinal(local, remote)
+                } catch (exception: CancellationException) {
+                    // do not swallow cancellation
+                    throw exception
+                } catch (t: Exception) {
+                    Logger.d("SearchException", t)
+                    _searchResultListFlow.value = null
+                }
             }
-        _searchResultFlow.value = domainResult
+    }
+
+    private suspend fun fetchLocalResults(
+        networkId: String,
+        query: String,
+    ): List<SearchResult> =
+        try {
+            localSearchLocationDataSource
+                .searchStationByNameContains(networkId, query)
+                .map { it.toSearchResult() }
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (t: Exception) {
+            Logger.d("SearchException", t)
+            emptyList()
+        }
+
+    private suspend fun fetchRemoteResults(query: String): List<SearchResult> =
+        try {
+            remoteSearchLocationDataSource
+                .submitSearchQuery(query)
+                .getOrNull()
+                ?.let { remoteSearchResultListMapper(it) }
+                ?: emptyList()
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (t: Exception) {
+            Logger.d("SearchException", t)
+            emptyList()
+        }
+
+    private fun emitPartial(local: List<SearchResult>) {
+        if (local.isNotEmpty()) {
+            _searchResultListFlow.value =
+                SearchResultList(
+                    resultList = local,
+                    isPartial = true,
+                )
+        }
+    }
+
+    private fun emitFinal(
+        local: List<SearchResult>,
+        remote: List<SearchResult>,
+    ) {
+        val merged = mergeLocalAndRemoteResultList(local, remote)
+        _searchResultListFlow.value =
+            SearchResultList(
+                resultList = merged,
+                isPartial = false,
+            )
     }
 
     private val _originUserFlow =
@@ -122,6 +198,16 @@ class LocationRepository(
             )
 
     override val originUserFlow: StateFlow<Result<TripStep.OriginUser>> = _originUserFlow
+
+    private fun mergeLocalAndRemoteResultList(
+        local: List<SearchResult>,
+        remote: List<SearchResult>,
+    ): List<SearchResult> {
+        val merged = LinkedHashSet<SearchResult>()
+        merged.addAll(local)
+        merged.addAll(remote)
+        return merged.toList()
+    }
 }
 
 fun Flow<Result<TripStep.OriginUser>>.distinctUntilFar(thresholdMeters: Double): Flow<Result<TripStep.OriginUser>> {

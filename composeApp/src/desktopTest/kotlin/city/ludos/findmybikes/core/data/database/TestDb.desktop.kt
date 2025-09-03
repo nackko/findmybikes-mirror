@@ -9,7 +9,7 @@ package city.ludos.findmybikes.core.data.database
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 
-actual fun newTestDatabase(): city.ludos.findmybikes.core.data.database.FindmybikesDatabase {
+actual fun newTestDatabase(): FindmybikesDatabase {
     val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
     FindmybikesDatabase.Schema.create(driver)
     return FindmybikesDatabase(driver)

@@ -7,11 +7,11 @@
 
 package city.ludos.findmybikes.framework.location.data.datasource
 
-import city.ludos.findmybikes.core.location.data.datasource.SearchLocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.RemoteSearchLocationDataSource
 import city.ludos.findmybikes.framework.location.data.api.OsmNominatimApi
 
-class OsmNominatimSearchLocationDataSource(
+class OsmNominatimRemoteSearchLocationDataSource(
     private val api: OsmNominatimApi,
-) : SearchLocationDataSource {
+) : RemoteSearchLocationDataSource {
     override suspend fun submitSearchQuery(query: String) = api.getSearchResult(query = query)
 }

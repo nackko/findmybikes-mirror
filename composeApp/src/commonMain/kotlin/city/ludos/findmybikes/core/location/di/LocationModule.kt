@@ -36,7 +36,8 @@ fun locationModule() =
         single<LocationRepositoryInterface> {
             LocationRepository(
                 userLocationDataSource = get(),
-                searchLocationDataSource = get(),
+                remoteSearchLocationDataSource = get(),
+                localSearchLocationDataSource = get(),
                 scope = get(),
             )
         }

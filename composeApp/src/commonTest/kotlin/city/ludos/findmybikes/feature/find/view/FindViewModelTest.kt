@@ -29,6 +29,7 @@ import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
@@ -41,6 +42,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationSta
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
+import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase
@@ -55,6 +57,7 @@ import city.ludos.findmybikes.fake.core.location.data.FakeLocationUpdateStarter
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeFailureLocationRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
+import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeFailureMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkMultipleStations
 import city.ludos.findmybikes.feature.find.ui.component.StatusText
@@ -92,7 +95,7 @@ class FindViewModelTest {
     private fun createLoadNearestUseCase(
         locationRepository: LocationRepositoryInterface =
             FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6))),
-        mobilityRepository: FakeSuccessMobilityRepository =
+        mobilityRepository: MobilityRepositoryInterface =
             FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList),
         appStateRepository: AppStateRepositoryInterface = FakeEmptyAppStateRepository(),
     ): LoadNearestMobilityNetworkStatusUseCase =
@@ -114,7 +117,7 @@ class FindViewModelTest {
 
     private fun makeViewModel(
         locationRepo: LocationRepositoryInterface,
-        mobilityRepo: FakeSuccessMobilityRepository,
+        mobilityRepo: MobilityRepositoryInterface,
         appStateRepo: FakeEmptyAppStateRepository,
         scope: CoroutineScope,
         testClock: Clock = Clock.System,
@@ -192,6 +195,139 @@ class FindViewModelTest {
     fun tearDown() {
         Dispatchers.resetMain()
     }
+
+    @Test
+    fun `loadMobilityNetworkAndSelectTripOriginStation failure surfaces error message`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeFailureMobilityRepository(exception = IllegalStateException("network failed"))
+            val appStateRepo = FakeEmptyAppStateRepository()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                assertTrue(vm.uiState.value.isErrorMessageVisible)
+                assertEquals("network failed", vm.uiState.value.errorMessage)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `observeCurrentMobilityNetworkDetails updates top bar title and subtitles`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
+            val stations = dummyMobilityNetworkMultipleStations().stationList
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = stations)
+            val appStateRepo = FakeEmptyAppStateRepository()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // push details
+                val details =
+                    MobilityNetworkDetails(
+                        id = "net-1",
+                        name = "Vélo MTL",
+                        location = Coordinates(1.0, 2.0),
+                        city = "Montreal",
+                        country = "Canada",
+                    )
+                // via use case (mirrors prod)
+                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(details)
+
+                advanceUntilIdle()
+
+                assertEquals("Vélo MTL", vm.uiState.value.topBarTitleMobilityNetworkName)
+                assertEquals("Montreal", vm.uiState.value.topBarSubtitleCity)
+                assertEquals("Canada", vm.uiState.value.topBarSubtitleCountry)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `observeTripDestination toggles isTripOriginRecapVisible`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(10.0, 10.0)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val appStateRepo = FakeEmptyAppStateRepository()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Initially no destination → recap visible
+                assertTrue(vm.uiState.value.isTripOriginRecapVisible)
+
+                // Set destination
+                SetTripDestinationUseCase(locationRepo)(
+                    TripStep.Destination(
+                        coordinates = Coordinates(1.0, 2.0),
+                        name = "Dest",
+                    ),
+                )
+                advanceUntilIdle()
+                assertFalse(vm.uiState.value.isTripOriginRecapVisible)
+
+                // Clear destination
+                SetTripDestinationUseCase(locationRepo)(null)
+                advanceUntilIdle()
+                assertTrue(vm.uiState.value.isTripOriginRecapVisible)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `onSearchResultClick with non existing id is a no-op`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val appStateRepo = FakeEmptyAppStateRepository()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Publish a success state with an unrelated item
+                val other =
+                    SearchResult.Station(
+                        id = "other-id",
+                        coordinates = Coordinates(0.0, 0.0),
+                        name = "Other",
+                    )
+                (locationRepo as FakeSuccessLocationRepository).updateSearchResults(
+                    city.ludos.findmybikes.core.domain.location.entity.SearchResultList(
+                        resultList = listOf(other),
+                        isPartial = false,
+                    ),
+                )
+                advanceUntilIdle()
+
+                // Collect events and ensure none is emitted on click of non-existing id
+                vm.uiEventChannel.test {
+                    vm.onSearchResultClick("missing-id")
+                    expectNoEvents()
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                // FAB remains hidden, destination remains null
+                assertFalse(vm.uiState.value.isClearFloatingActionButtonVisible)
+                assertNull(GetTripDestinationFlowUseCase(locationRepo)().value)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
 
     @Test
     fun `onLocationPermissionNotGranted emits LaunchLocationPermissionRequest event and sets naughty button visible`() =
@@ -554,10 +690,26 @@ class FindViewModelTest {
 
             assertFalse(vm.uiState.value.isClearFloatingActionButtonVisible)
 
-            vm.onSearchResultClick("search-123")
+            // Set a destination directly (keep search results empty)
+            locationRepo.setTripDestination(
+                TripStep.Destination(
+                    coordinates = Coordinates(45.6, -73.6),
+                    name = "Foo Station",
+                ),
+            )
             advanceUntilIdle()
 
+            // Force a tab emission: ORIGIN → DESTINATION
+            vm.onPageSelected(ORIGIN)
+            advanceUntilIdle()
+            vm.onPageSelected(DESTINATION)
+            advanceUntilIdle()
+
+            // Now visible
             assertTrue(vm.uiState.value.isClearFloatingActionButtonVisible)
+
+            // cleanup to avoid lingering collectors
+            vm.viewModelScope.cancel()
         }
 
     @Test
@@ -574,8 +726,19 @@ class FindViewModelTest {
             vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
-            vm.onSearchResultClick("foo")
+            // ✅ Set destination without populating search results
+            locationRepo.setTripDestination(
+                TripStep.Destination(
+                    coordinates = Coordinates(45.6, -73.6),
+                    name = "Foo Station",
+                ),
+            )
             advanceUntilIdle()
+
+            // ✅ Switch to DESTINATION so the Clear FAB should show
+            vm.onPageSelected(DESTINATION)
+            advanceUntilIdle()
+
             assertTrue(vm.uiState.value.isClearFloatingActionButtonVisible)
 
             vm.uiEventChannel.test {

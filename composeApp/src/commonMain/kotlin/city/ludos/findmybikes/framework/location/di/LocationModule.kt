@@ -8,12 +8,14 @@
 package city.ludos.findmybikes.framework.location.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.location.data.datasource.SearchLocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.LocalSearchLocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.RemoteSearchLocationDataSource
 import city.ludos.findmybikes.core.location.data.datasource.UserLocationDataSource
 import city.ludos.findmybikes.createCompassGeolocator
 import city.ludos.findmybikes.framework.location.data.api.OsmNominatimApi
 import city.ludos.findmybikes.framework.location.data.datasource.CompassUserLocationDataSource
-import city.ludos.findmybikes.framework.location.data.datasource.OsmNominatimSearchLocationDataSource
+import city.ludos.findmybikes.framework.location.data.datasource.OsmNominatimRemoteSearchLocationDataSource
+import city.ludos.findmybikes.framework.location.data.datasource.SqlDelightLocalSearchLocationDataSource
 import city.ludos.findmybikes.framework.network.di.NOMINATIM_HTTP_CLIENT_NAME
 import dev.jordond.compass.geolocation.Geolocator
 import org.koin.core.qualifier.named
@@ -28,9 +30,14 @@ fun locationModule() =
 
         single<OsmNominatimApi> { OsmNominatimApi(httpClient = get(qualifier = named(NOMINATIM_HTTP_CLIENT_NAME))) }
 
-        single<SearchLocationDataSource> {
-            OsmNominatimSearchLocationDataSource(
+        single<RemoteSearchLocationDataSource> {
+            OsmNominatimRemoteSearchLocationDataSource(
                 api = get(),
+            )
+        }
+        single<LocalSearchLocationDataSource> {
+            SqlDelightLocalSearchLocationDataSource(
+                database = get(),
             )
         }
     }

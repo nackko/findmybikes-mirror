@@ -42,7 +42,10 @@ internal fun DestinationSheetSearchField(
             value = searchFieldText,
             onValueChange = onSearchFieldValueChange,
             label = {
-                Text(text = stringResource(Res.string.search_field_label))
+                Text(
+                    text = stringResource(Res.string.search_field_label),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             },
             trailingIcon = {
                 if (isProgressIndicatorVisible) {

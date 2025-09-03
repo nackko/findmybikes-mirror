@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.core.location.data.datasource.dto
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.domain.location.entity.Address
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -21,3 +22,12 @@ data class SearchResultAddressDto(
     val state: String? = null,
     val country: String? = null,
 )
+
+fun SearchResultAddressDto.toDomain(): Address =
+    Address(
+        houseNumber = houseNumber?.takeIf { it.isNotEmpty() },
+        road = road?.takeIf { it.isNotEmpty() },
+        city = city?.takeIf { it.isNotEmpty() },
+        state = state?.takeIf { it.isNotEmpty() },
+        country = country?.takeIf { it.isNotEmpty() },
+    )

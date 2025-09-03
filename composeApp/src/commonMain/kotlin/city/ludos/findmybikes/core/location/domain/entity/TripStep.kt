@@ -39,7 +39,7 @@ sealed class TripStep(
     @KoverExclude
     data class Destination(
         override val coordinates: Coordinates,
-        val name: String?,
-        val address: Address,
+        val name: String? = null,
+        val address: Address? = null,
     ) : TripStep(coordinates)
 }

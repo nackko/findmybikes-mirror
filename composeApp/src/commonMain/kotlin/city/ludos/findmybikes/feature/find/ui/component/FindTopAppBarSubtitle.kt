@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
@@ -38,7 +39,9 @@ internal fun FindTopAppBarSubtitle(
             style = MaterialTheme.typography.bodyMedium,
             fontStyle = FontStyle.Italic,
             color = Colors.onPrimaryLight,
-            modifier = modifier,
+            modifier =
+                modifier
+                    .testTag(tag = FIND_TOP_APP_BAR_SUBTITLE_TAG),
         )
     }
 }
@@ -53,3 +56,5 @@ private fun FindTopAppBarPreview() {
         )
     }
 }
+
+internal const val FIND_TOP_APP_BAR_SUBTITLE_TAG = "FindTopAppBarSubtitle"

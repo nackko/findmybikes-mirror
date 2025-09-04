@@ -56,12 +56,12 @@ fun MobilityNetworkStatusDto.toDomain(): MobilityNetworkStatus =
 fun StationDto.toDomain(): Station =
     Station(
         id = id,
-        name = name,
-        coordinates = Coordinates(latitude = latitude, longitude = longitude),
+        name = name.orEmpty(),
+        coordinates = Coordinates(latitude = latitude ?: 0.0, longitude = longitude ?: 0.0),
         availability =
             StationAvailability(
-                freeBikeCount = freeBikeCount,
-                emptySlotCount = emptySlotCount,
+                freeBikeCount = freeBikeCount ?: 0,
+                emptySlotCount = emptySlotCount ?: 0,
                 totalSlotCount = extra.totalSlotCount ?: 0,
                 availableEbikeCount = extra.ebikeCount ?: 0,
             ),
@@ -71,7 +71,7 @@ fun StationDto.toDomain(): Station =
                     extra.lastUpdated ?: Instant
                         .parse(
                             input =
-                                timestamp.replace(
+                                timestamp.orEmpty().replace(
                                     regex = Regex(pattern = DOUBLE_ZULU_REMOVE_REGEX),
                                     replacement = "$1",
                                 ),

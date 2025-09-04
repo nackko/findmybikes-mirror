@@ -15,11 +15,11 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class StationDto(
     val id: String,
-    val name: String,
-    val latitude: Double,
-    val longitude: Double,
-    val timestamp: String,
-    @SerialName("free_bikes") val freeBikeCount: Int,
-    @SerialName("empty_slots") val emptySlotCount: Int,
+    val name: String?,
+    val latitude: Double?,
+    val longitude: Double?,
+    val timestamp: String?,
+    @SerialName("free_bikes") val freeBikeCount: Int?,
+    @SerialName("empty_slots") val emptySlotCount: Int?,
     val extra: StationExtraDto,
 )

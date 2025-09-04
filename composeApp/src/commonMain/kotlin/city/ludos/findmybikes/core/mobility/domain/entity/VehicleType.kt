@@ -15,7 +15,7 @@ sealed class VehicleType(
 ) {
     object Legs : VehicleType(averageUrbanSpeed = fromKilometersPerHour(kmh = 3.5))
 
-    object Bike : VehicleType(averageUrbanSpeed = fromKilometersPerHour(kmh = 12.0))
+    object Bike : VehicleType(averageUrbanSpeed = fromKilometersPerHour(kmh = 10.0))
 
     object Ebike : VehicleType(averageUrbanSpeed = fromKilometersPerHour(kmh = 18.0))
 

@@ -9,8 +9,10 @@ package city.ludos.findmybikes.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.di.coreModules
+import city.ludos.findmybikes.core.mobility.domain.usecase.initializeNavigationAppContext
 import city.ludos.findmybikes.feature.di.featureModules
 import city.ludos.findmybikes.framework.di.frameworkModules
+import city.ludos.findmybikes.initializeMapSdk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,7 +25,13 @@ object KoinStarter {
         startKoin {
             modules(
                 modules =
-                    coreModules(platformContext = platformContext) +
+                    module {
+                        single(createdAtStart = true) {
+                            initializeMapSdk(platformContext)
+                            initializeNavigationAppContext(platformContext)
+                        }
+                    } +
+                        coreModules(platformContext = platformContext) +
                         frameworkModules() +
                         featureModules() +
                         module {

@@ -10,7 +10,7 @@ package city.ludos.findmybikes.core.location.domain.usecase
 import city.ludos.findmybikes.core.domain.navigation.extension.durationTo
 import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
-import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
+import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType.Bike
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType.Legs
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +52,7 @@ class GetTripFlowUseCase(
                                         to = originStation.coordinates,
                                         by = Legs,
                                     ),
+                                mode = Legs,
                             )
                         }
                         destination != null -> {
@@ -63,6 +64,7 @@ class GetTripFlowUseCase(
                                         to = destination.coordinates,
                                         by = Legs,
                                     ),
+                                mode = Legs,
                             )
                         }
                         originStation != null -> {
@@ -74,6 +76,7 @@ class GetTripFlowUseCase(
                                         to = originStation.coordinates,
                                         by = Legs,
                                     ),
+                                mode = Legs,
                             )
                         }
                         else -> TripLeg.Undefined
@@ -86,8 +89,9 @@ class GetTripFlowUseCase(
                             duration =
                                 originStation.coordinates.durationTo(
                                     to = destinationStation.coordinates,
-                                    by = VehicleType.Bike,
+                                    by = Bike,
                                 ),
+                            mode = Bike,
                         )
                     } else {
                         TripLeg.Undefined
@@ -102,6 +106,7 @@ class GetTripFlowUseCase(
                                     to = destination.coordinates,
                                     by = Legs,
                                 ),
+                            mode = Legs,
                         )
                     } else {
                         TripLeg.Undefined

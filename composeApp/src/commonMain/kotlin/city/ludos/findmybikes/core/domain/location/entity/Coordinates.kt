@@ -14,3 +14,6 @@ data class Coordinates(
     val latitude: Double,
     val longitude: Double,
 )
+
+@KoverExclude
+fun Coordinates.asLatLon(): String = this.latitude.toString() + "," + this.longitude.toString()

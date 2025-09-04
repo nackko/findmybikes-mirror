@@ -10,7 +10,9 @@ package city.ludos.findmybikes.feature.triprecap.view
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.OpenNavigationAppUseCase
 import city.ludos.findmybikes.feature.triprecap.ui.TripUiModel
 import city.ludos.findmybikes.feature.triprecap.ui.toUiModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.update
 
 internal class TripRecapViewModel(
     private val getTripFlowUseCase: GetTripFlowUseCase,
+    private val openNavigationAppUseCase: OpenNavigationAppUseCase,
 ) : ViewModel() {
     private val _uiState =
         MutableStateFlow(
@@ -34,6 +37,30 @@ internal class TripRecapViewModel(
 
     init {
         observeTrip()
+    }
+
+    internal fun onFirstLegDirectionsClick() {
+        (getTripFlowUseCase().value.firstLeg as? TripLeg.Defined)?.let { leg ->
+            openNavigationAppUseCase(
+                tripLeg = leg,
+            )
+        }
+    }
+
+    internal fun onTripSecondLegDirectionsClick() {
+        (getTripFlowUseCase().value.secondLeg as? TripLeg.Defined)?.let { leg ->
+            openNavigationAppUseCase(
+                tripLeg = leg,
+            )
+        }
+    }
+
+    internal fun onTripThirdLegDirectionsClick() {
+        (getTripFlowUseCase().value.thirdLeg as? TripLeg.Defined)?.let { leg ->
+            openNavigationAppUseCase(
+                tripLeg = leg,
+            )
+        }
     }
 
     private fun observeTrip() {

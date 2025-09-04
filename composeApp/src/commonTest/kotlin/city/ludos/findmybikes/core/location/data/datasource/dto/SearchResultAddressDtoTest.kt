@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class SearchResultAddressDtoMapperTest {
+class SearchResultAddressDtoTest {
     @Test
     fun `non-empty fields map 1-1`() {
         val dto =

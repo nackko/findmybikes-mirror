@@ -25,6 +25,7 @@ internal fun TripRecapView(modifier: Modifier = Modifier) {
         viewModel {
             TripRecapViewModel(
                 getTripFlowUseCase = getKoin().get(),
+                openNavigationAppUseCase = getKoin().get(),
             )
         }
 
@@ -33,9 +34,9 @@ internal fun TripRecapView(modifier: Modifier = Modifier) {
     TripRecapUi(
         modifier = modifier,
         tripRecapModel = uiState.tripRecap,
-        onDirectionsFirstLeg = { },
-        onDirectionsSecondLeg = { },
-        onDirectionsThirdLeg = { },
+        onDirectionsFirstLeg = viewModel::onFirstLegDirectionsClick,
+        onDirectionsSecondLeg = viewModel::onTripSecondLegDirectionsClick,
+        onDirectionsThirdLeg = viewModel::onTripThirdLegDirectionsClick,
     )
 }
 

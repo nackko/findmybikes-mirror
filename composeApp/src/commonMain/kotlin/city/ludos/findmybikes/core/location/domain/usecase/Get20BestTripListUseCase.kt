@@ -17,6 +17,8 @@ import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.mobility.data.toAvailabilityLevel
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
+import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType.Bike
+import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType.Legs
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import kotlinx.coroutines.CoroutineScope
@@ -238,9 +240,9 @@ class Get20BestTripListUseCaseFlow(
         destinationCoordinates: Coordinates,
         durationCached: (Coordinates, Coordinates, VehicleType) -> Duration,
     ): Trip? {
-        val walkToOrigin = durationCached(userCoordinates, originStation.coordinates, VehicleType.Legs)
-        val bikeBetween = durationCached(originStation.coordinates, destinationStation.coordinates, VehicleType.Bike)
-        val walkToDest = durationCached(destinationStation.coordinates, destinationCoordinates, VehicleType.Legs)
+        val walkToOrigin = durationCached(userCoordinates, originStation.coordinates, Legs)
+        val bikeBetween = durationCached(originStation.coordinates, destinationStation.coordinates, Bike)
+        val walkToDest = durationCached(destinationStation.coordinates, destinationCoordinates, Legs)
 
         val totalDuration: Duration = walkToOrigin.plus(bikeBetween).plus(walkToDest)
 
@@ -264,18 +266,21 @@ class Get20BestTripListUseCaseFlow(
                 depart = originUser,
                 arrival = originStationStep,
                 duration = walkToOrigin,
+                mode = Legs,
             )
         val secondLeg =
             TripLeg.Defined(
                 depart = originStationStep,
                 arrival = destinationStationStep,
                 duration = bikeBetween,
+                mode = Bike,
             )
         val thirdLeg =
             TripLeg.Defined(
                 depart = destinationStationStep,
                 arrival = destination,
                 duration = walkToDest,
+                mode = Legs,
             )
 
         return Trip(

@@ -15,12 +15,14 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetNearestMobilityNetworkDetailsUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.OpenNavigationAppUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.SetCurrentMobilityNetworkDetailsUseCase
+import org.koin.core.module.Module
 import org.koin.dsl.module
 
 @KoverExclude
-fun mobilityModule() =
+fun mobilityModule(): Module =
     module {
         single<MobilityRepositoryInterface> {
             MobilityRepository(
@@ -42,6 +44,7 @@ fun mobilityModule() =
                 appStateRepository = get(),
             )
         }
+        single { OpenNavigationAppUseCase() }
         single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
         single { SetCurrentMobilityNetworkDetailsUseCase(repository = get()) }
         single { GetNearestMobilityNetworkDetailsUseCase() }

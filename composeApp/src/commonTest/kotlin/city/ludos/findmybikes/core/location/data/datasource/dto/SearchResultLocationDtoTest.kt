@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
-class SearchResultLocationDtoMapperTest {
+class SearchResultLocationDtoTest {
     @Test
     fun `empty name maps to SearchResult_Address with parsed coords and mapped address`() {
         val dto =

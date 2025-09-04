@@ -38,8 +38,12 @@ sonar {
 
 
                 "**/wasmJsMain/**" + "," +
-                "**/city/ludos/findmybikes/composeApp/src/androidMain/**/LocalSearchLocationDataSource.android.kt" + "," +
-                "**/city/ludos/findmybikes/composeApp/src/iosMain/**/LocalSearchLocationDataSource.ios.kt" + "," +
+                "**/city/ludos/findmybikes/core/location/data/datasource/LocalSearchLocationDataSource.android.kt" + "," +
+                "**/city/ludos/findmybikes/core/location/data/datasource/LocalSearchLocationDataSource.ios.kt" + "," +
+
+                "**/city/ludos/findmybikes/core/mobility/domain/usecase/OpenNavigationAppUseCase.android.kt" + "," +
+                "**/city/ludos/findmybikes/core/mobility/domain/usecase/OpenNavigationAppUseCase.ios.kt" + "," +
+                "**/city/ludos/findmybikes/core/mobility/domain/usecase/OpenNavigationAppUseCase.desktop.kt" + "," +
 
                 "**/di/**" + "," +
                 "**/city/ludos/findmybikes/core/map/AndroidMapLibreController.kt" + "," +

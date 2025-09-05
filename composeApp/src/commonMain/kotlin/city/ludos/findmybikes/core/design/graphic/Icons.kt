@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.design.graphic
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import findmybikes.composeapp.generated.resources.Res
+import findmybikes.composeapp.generated.resources.icon_action_add_favorite
 import findmybikes.composeapp.generated.resources.icon_action_biking_directions
 import findmybikes.composeapp.generated.resources.icon_action_clear
 import findmybikes.composeapp.generated.resources.icon_action_walking_directions
@@ -24,17 +25,31 @@ import findmybikes.composeapp.generated.resources.icon_walk
 
 @KoverExclude
 object Icons {
-    @KoverExclude
-    val walk = Res.drawable.icon_walk
-    val clear = Res.drawable.icon_action_clear
-    val pinA = Res.drawable.icon_pin_a
-    val inversePinA = Res.drawable.icon_inverse_pin_a
-    val pinB = Res.drawable.icon_pin_b
-    val inversePinB = Res.drawable.icon_inverse_pin_b
-    val pinSearch = Res.drawable.icon_pin_search
-    val inversePinSearch = Res.drawable.icon_inverse_pin_search
-    val pinAOriginRecap = Res.drawable.icon_pin_a_origin_recap
+    object Action {
+        val walk = Res.drawable.icon_walk
+        val clear = Res.drawable.icon_action_clear
+        val addFavorite = Res.drawable.icon_action_add_favorite
+        val walkingDirection = Res.drawable.icon_action_walking_directions
+        val bikingDirection = Res.drawable.icon_action_biking_directions
+    }
+
+    object Pin {
+        object A {
+            val default = Res.drawable.icon_pin_a
+            val inverse = Res.drawable.icon_inverse_pin_a
+            val originRecap = Res.drawable.icon_pin_a_origin_recap
+        }
+
+        object B {
+            val default = Res.drawable.icon_pin_b
+            val inverse = Res.drawable.icon_inverse_pin_b
+        }
+
+        object Search {
+            val default = Res.drawable.icon_pin_search
+            val inverse = Res.drawable.icon_inverse_pin_search
+        }
+    }
+
     val myLocationTripRecap = Res.drawable.icon_my_location
-    val walkingDirection = Res.drawable.icon_action_walking_directions
-    val bikingDirection = Res.drawable.icon_action_biking_directions
 }

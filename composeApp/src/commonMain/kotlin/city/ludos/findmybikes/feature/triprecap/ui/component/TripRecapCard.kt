@@ -71,9 +71,9 @@ fun TripRecapCard(
             ) {
                 val firstLegEndIconPainter =
                     if (isDestinationFirstLegEnd == true) {
-                        painterResource(resource = Icons.pinSearch)
+                        painterResource(resource = Icons.Pin.Search.default)
                     } else {
-                        painterResource(resource = Icons.inversePinA)
+                        painterResource(resource = Icons.Pin.A.inverse)
                     }
 
                 val isFirstRowVisible =
@@ -95,7 +95,7 @@ fun TripRecapCard(
                     TripRecapDetailRow(
                         startIconPainter = painterResource(resource = Icons.myLocationTripRecap),
                         startIconContentDescription = stringResource(resource = firstLegStartIconContentDescriptionResource),
-                        directionsIconPainter = painterResource(resource = Icons.walkingDirection),
+                        directionsIconPainter = painterResource(resource = Icons.Action.walkingDirection),
                         endIconPainter = firstLegEndIconPainter,
                         endIconContentDescription = stringResource(resource = firstLegEndIconContentDescriptionResource),
                         durationString = firstLegWalkDuration,
@@ -116,10 +116,10 @@ fun TripRecapCard(
 
                 if (isSecondRowVisible) {
                     TripRecapDetailRow(
-                        startIconPainter = painterResource(resource = Icons.inversePinA),
+                        startIconPainter = painterResource(resource = Icons.Pin.A.inverse),
                         startIconContentDescription = stringResource(resource = secondLegStartIconContentDescriptionResource),
-                        directionsIconPainter = painterResource(resource = Icons.bikingDirection),
-                        endIconPainter = painterResource(resource = Icons.inversePinB),
+                        directionsIconPainter = painterResource(resource = Icons.Action.bikingDirection),
+                        endIconPainter = painterResource(resource = Icons.Pin.B.inverse),
                         endIconContentDescription = stringResource(resource = secondLegEndIconContentDescriptionResource),
                         durationString = secondLegBikeDuration,
                         onDirectionsClick = onDirectionsSecondLeg,
@@ -140,10 +140,10 @@ fun TripRecapCard(
 
                 if (isThirdRowVisible) {
                     TripRecapDetailRow(
-                        startIconPainter = painterResource(resource = Icons.inversePinB),
+                        startIconPainter = painterResource(resource = Icons.Pin.B.inverse),
                         startIconContentDescription = stringResource(resource = thirdLegStartIconContentDescriptionResource),
-                        directionsIconPainter = painterResource(resource = Icons.walkingDirection),
-                        endIconPainter = painterResource(resource = Icons.pinSearch),
+                        directionsIconPainter = painterResource(resource = Icons.Action.walkingDirection),
+                        endIconPainter = painterResource(resource = Icons.Pin.Search.default),
                         endIconContentDescription = stringResource(resource = thirdLegEndIconContentDescriptionResource),
                         durationString = thirdLegWalkDuration,
                         onDirectionsClick = onDirectionsThirdLeg,

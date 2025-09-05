@@ -47,6 +47,7 @@ import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppSta
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
+import city.ludos.findmybikes.feature.find.ui.component.ADD_FAVORITE_BUTTON_TEST_TAG
 import city.ludos.findmybikes.feature.find.ui.component.CLEAR_BUTTON_TEST_TAG
 import city.ludos.findmybikes.feature.find.ui.component.TRIP_ORIGIN_RECAP_TAG
 import city.ludos.findmybikes.feature.find.ui.component.TRIP_RECAP_VIEW_TEST_TAG
@@ -756,6 +757,7 @@ class FindUiTest : KoinTest {
             }
 
             onNodeWithTag(CLEAR_BUTTON_TEST_TAG).assertIsDisplayed()
+            onNodeWithTag(ADD_FAVORITE_BUTTON_TEST_TAG).assertIsDisplayed()
         }
 
     @Test
@@ -797,6 +799,7 @@ class FindUiTest : KoinTest {
             }
 
             onNodeWithTag(CLEAR_BUTTON_TEST_TAG).assertDoesNotExist()
+            onNodeWithTag(ADD_FAVORITE_BUTTON_TEST_TAG).assertDoesNotExist()
         }
 
     @Test

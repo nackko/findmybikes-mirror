@@ -13,14 +13,17 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import city.ludos.findmybikes.core.design.layout.Padding
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.feature.map.view.ui.FindMapView
 import city.ludos.findmybikes.feature.triprecap.ui.TripRecapView
@@ -39,10 +42,21 @@ internal fun FindContent(
     Scaffold(
         modifier = modifier,
         floatingActionButton = {
-            FindClearActionButton(
-                onclick = onClearButtonClick,
-                isVisible = isClearFloatingActionButtonVisible,
-            )
+            Column {
+                FindAddFavoriteActionButton(
+                    onclick = { },
+                    isVisible = isClearFloatingActionButtonVisible,
+                )
+                Spacer(
+                    modifier =
+                        Modifier
+                            .height(Padding.Small.L),
+                )
+                FindClearActionButton(
+                    onclick = onClearButtonClick,
+                    isVisible = isClearFloatingActionButtonVisible,
+                )
+            }
         },
     ) { _ ->
         Column(

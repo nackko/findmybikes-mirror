@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <resources>
+  <string name="add_favorite_button_content_description">Ajouter aux favoris</string>
   <string name="app_name">#vélocalise</string>
+  <string name="clear_button_content_description">Effacer la destination</string>
   <!-- in the form of #[docks] -->
   <string name="dock_availability_count">#ancrages</string>
   <!-- in status bar -->

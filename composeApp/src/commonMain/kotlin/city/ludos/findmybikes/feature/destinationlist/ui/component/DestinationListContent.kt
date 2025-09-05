@@ -68,7 +68,7 @@ internal fun DestinationListContent(
             modifier = Modifier,
         ) {
             ListHeaderRow(
-                durationIconPainter = painterResource(resource = Icons.inversePinSearch),
+                durationIconPainter = painterResource(resource = Icons.Pin.Search.inverse),
                 durationIconContentDescription = stringResource(resource = Res.string.walk_duration_header_content_description), // nope
                 availabilityText = stringResource(resource = Res.string.dock_availability_count),
                 modifier =

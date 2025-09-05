@@ -21,7 +21,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun TripOriginRecapIcon(modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(resource = Icons.pinAOriginRecap),
+        painter = painterResource(resource = Icons.Pin.A.originRecap),
         contentDescription = stringResource(resource = Res.string.trip_origin_recap_icon_content_description),
         modifier =
             modifier

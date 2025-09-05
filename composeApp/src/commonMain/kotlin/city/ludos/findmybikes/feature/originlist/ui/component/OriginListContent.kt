@@ -15,7 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import city.ludos.findmybikes.core.design.graphic.Icons.walk
+import city.ludos.findmybikes.core.design.graphic.Icons
 import city.ludos.findmybikes.core.design.layout.Padding
 import city.ludos.findmybikes.core.design.theme.Alpha
 import city.ludos.findmybikes.core.design.theme.Colors
@@ -68,7 +68,7 @@ internal fun OriginListContent(
             modifier = Modifier,
         ) {
             ListHeaderRow(
-                durationIconPainter = painterResource(resource = walk),
+                durationIconPainter = painterResource(resource = Icons.Action.walk),
                 durationIconContentDescription = stringResource(resource = Res.string.walk_duration_header_content_description),
                 availabilityText = stringResource(resource = Res.string.vehicle_availability_count),
                 modifier =

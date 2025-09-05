@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <resources>
+  <string name="add_favorite_button_content_description">Add to favorites</string>
   <string name="app_name">#findmybikes</string>
+  <string name="clear_button_content_description">Clear destination</string>
   <!-- in the form of #[docks] -->
   <string name="dock_availability_count">#docks</string>
   <!-- in status bar -->

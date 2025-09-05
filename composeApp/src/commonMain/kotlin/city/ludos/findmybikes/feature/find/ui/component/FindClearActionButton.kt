@@ -21,7 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.design.graphic.Icons
+import findmybikes.composeapp.generated.resources.Res
+import findmybikes.composeapp.generated.resources.clear_button_content_description
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun FindClearActionButton(
@@ -46,8 +49,8 @@ fun FindClearActionButton(
             onClick = onclick,
             content = {
                 Icon(
-                    painterResource(Icons.clear),
-                    contentDescription = "clear selection", // tolgee
+                    painter = painterResource(resource = Icons.Action.clear),
+                    contentDescription = stringResource(resource = Res.string.clear_button_content_description),
                 )
             },
             modifier =

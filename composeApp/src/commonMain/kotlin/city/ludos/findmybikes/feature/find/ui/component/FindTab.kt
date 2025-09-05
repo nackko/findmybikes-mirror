@@ -120,7 +120,7 @@ private fun FindTabPreview() {
         FindTab(
             pagerState = rememberPagerState(pageCount = { 1 }),
             index = 0,
-            iconResource = Icons.pinA,
+            iconResource = Icons.Pin.A.default,
             contentDescriptionResource = Res.string.tab_origin_icon_content_description,
         )
     }

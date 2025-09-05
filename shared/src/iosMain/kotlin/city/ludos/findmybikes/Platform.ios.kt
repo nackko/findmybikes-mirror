@@ -11,8 +11,6 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
-import dev.jordond.compass.geolocation.Geolocator
-import dev.jordond.compass.geolocation.mobile
 import platform.UIKit.UIDevice
 
 class IOSPlatform : Platform {
@@ -20,8 +18,6 @@ class IOSPlatform : Platform {
 }
 
 actual fun getPlatform(): Platform = IOSPlatform()
-
-actual fun createCompassGeolocator() = Geolocator.mobile()
 
 actual fun initializeMapSdk(platformContext: Any?) { /*no op*/ }
 

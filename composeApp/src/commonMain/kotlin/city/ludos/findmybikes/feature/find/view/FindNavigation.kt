@@ -11,7 +11,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.feature.find.ui.FindView
-import city.ludos.findmybikes.navigation.Destination.Find
+import city.ludos.findmybikes.framework.device.navigation.Destination.Find
 
 @KoverExclude
 fun NavGraphBuilder.findNavigation() {

@@ -10,17 +10,12 @@ package city.ludos.findmybikes
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
-import dev.jordond.compass.geolocation.Geolocator
 
 class JVMPlatform : Platform {
     override val name: String = "Java ${System.getProperty("java.version")}"
 }
 
 actual fun getPlatform(): Platform = JVMPlatform()
-
-actual fun createCompassGeolocator(): Geolocator {
-    TODO("Not yet implemented")
-}
 
 actual fun initializeMapSdk(platformContext: Any?) {
 }

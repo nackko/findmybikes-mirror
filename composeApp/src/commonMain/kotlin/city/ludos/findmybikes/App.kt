@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.rememberNavController
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
-import city.ludos.findmybikes.navigation.SetupNavHost
+import city.ludos.findmybikes.framework.device.navigation.SetupNavHost
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @KoverExclude

@@ -94,7 +94,6 @@ kotlin {
             implementation(libs.sqldelight.driver.native)
         }
         wasmJsMain.dependencies {
-            implementation(libs.compass.geolocation.browser)
         }
     }
 }

@@ -184,6 +184,7 @@ kotlin {
         }
         wasmJsMain.dependencies {
             implementation(libs.ktor.client.wasmjs)
+            implementation(libs.compass.geolocation.browser)
         }
         appleMain.dependencies {
             implementation(libs.ktor.client.apple)

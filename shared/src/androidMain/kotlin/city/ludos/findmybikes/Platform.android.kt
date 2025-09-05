@@ -13,8 +13,6 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
-import dev.jordond.compass.geolocation.Geolocator
-import dev.jordond.compass.geolocation.mobile
 import org.maplibre.android.MapLibre
 import org.maplibre.android.WellKnownTileServer
 
@@ -23,8 +21,6 @@ class AndroidPlatform : Platform {
 }
 
 actual fun getPlatform(): Platform = AndroidPlatform()
-
-actual fun createCompassGeolocator() = Geolocator.mobile()
 
 actual fun initializeMapSdk(platformContext: Any?) {
     platformContext?.let {

@@ -32,7 +32,7 @@ object KoinStarter {
                         }
                     } +
                         coreModules(platformContext = platformContext) +
-                        frameworkModules() +
+                        frameworkModules().flatten() +
                         featureModules() +
                         module {
                             single<CoroutineScope> {

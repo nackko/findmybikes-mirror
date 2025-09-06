@@ -41,7 +41,7 @@ class SetOptimalTripUseCaseTest {
             // destination is same as origin -> direct walk duration zero
             val tripDestinationRepo = FakeEmptyLocationRepository()
             SetTripDestinationUseCase(tripDestinationRepo)(
-                TripStep.Destination(
+                TripStep.Destination.DestinationAddress(
                     coordinates = Coordinates(0.0, 0.0),
                     name = "Same",
                     address = Address(),
@@ -95,7 +95,7 @@ class SetOptimalTripUseCaseTest {
             // Arrange: destination far away so direct walk is expensive
             val destinationCoords = Coordinates(100.0, 0.0)
             val tripDestination =
-                TripStep.Destination(
+                TripStep.Destination.DestinationAddress(
                     coordinates = destinationCoords,
                     name = "FarDest",
                     address = Address("SomeAddress"),

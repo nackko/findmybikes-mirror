@@ -24,8 +24,18 @@ class OpenNavigationAppUseCaseTest {
         end: Coordinates = Coordinates(45.1, -73.1),
     ): Defined =
         Defined(
-            depart = TripStep.Destination(coordinates = start, name = "$name start"),
-            arrival = TripStep.Destination(coordinates = end, name = "$name end"),
+            depart =
+                TripStep.Destination.DestinationStation(
+                    coordinates = start,
+                    name = "$name start",
+                    stationId = "station-1",
+                ),
+            arrival =
+                TripStep.Destination.DestinationStation(
+                    coordinates = end,
+                    name = "$name end",
+                    stationId = "station-2",
+                ),
             duration = 5.minutes,
             mode = VehicleType.Legs,
         )

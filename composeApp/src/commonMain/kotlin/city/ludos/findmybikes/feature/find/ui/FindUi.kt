@@ -87,6 +87,8 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 isMobilityNetworkStatusOutdatedUseCase = getKoin().get(),
                 getMobilityNetworkStationListLastUpdatedInstantUseCase = getKoin().get(),
                 isCityBikEsRequestInFlightUseCase = getKoin().get(),
+                addFavoriteUseCase = getKoin().get(),
+                isFavoriteDestinationUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()
@@ -139,9 +141,11 @@ internal fun FindView(modifier: Modifier = Modifier) {
         isNaughtyButtonVisible = uiState.isNaughtyButtonVisible,
         onNaughtyButtonClick = viewModel::onNaughtyButtonClick,
         isClearFloatingActionButtonVisible = uiState.isClearFloatingActionButtonVisible,
+        isAddToFavoriteFloatingActionButtonVisible = uiState.isAddFavoriteFloatingActionButtonVisible,
         isTripRecapVisible = uiState.isTripRecapVisible,
         isTripOriginRecapVisible = uiState.isTripOriginRecapVisible,
         onClearButtonClick = viewModel::onClearButtonClick,
+        onAddFavoriteButtonClick = viewModel::onAddFavoriteButtonClick,
         onPermissionGranted = viewModel::onLocationPermissionGranted,
         onPermissionDenied = viewModel::onLocationPermissionDenied,
         onPermissionNotGranted = viewModel::onLocationPermissionNotGranted,
@@ -171,7 +175,9 @@ internal fun FindUi(
     statusBarBackgroundColor: Color,
     isProgressIndicatorVisible: Boolean,
     isClearFloatingActionButtonVisible: Boolean,
+    isAddToFavoriteFloatingActionButtonVisible: Boolean,
     onClearButtonClick: () -> Unit,
+    onAddFavoriteButtonClick: () -> Unit,
     isErrorMessageVisible: Boolean,
     errorMessage: String?,
     isNaughtyButtonVisible: Boolean,
@@ -274,7 +280,9 @@ internal fun FindUi(
                     FindContent(
                         onPageSelected = onPageSelected,
                         onClearButtonClick = onClearButtonClick,
+                        onAddFavoriteButtonClick = onAddFavoriteButtonClick,
                         isClearFloatingActionButtonVisible = isClearFloatingActionButtonVisible,
+                        isAddToFavoriteFloatingActionButtonVisible = isAddToFavoriteFloatingActionButtonVisible,
                         isTripRecapVisible = isTripRecapVisible,
                         isTripOriginRecapVisible = isTripOriginRecapVisible,
                         statusBarText = statusBarText,

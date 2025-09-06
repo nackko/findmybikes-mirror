@@ -7,10 +7,6 @@
 
 package city.ludos.findmybikes
 
-import app.cash.sqldelight.db.QueryResult
-import app.cash.sqldelight.db.SqlDriver
-import app.cash.sqldelight.db.SqlSchema
-import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import platform.UIKit.UIDevice
 
 class IOSPlatform : Platform {
@@ -37,13 +33,3 @@ actual object CameraPaddingConstants {
     actual val FAB_VERTICAL_PADDING: Int
         get() = 100
 }
-
-actual fun buildDatabaseDriver(
-    platformContext: Any?,
-    databaseName: String,
-    databaseSchema: SqlSchema<QueryResult.Value<Unit>>,
-): SqlDriver =
-    NativeSqliteDriver(
-        schema = databaseSchema,
-        name = databaseName,
-    )

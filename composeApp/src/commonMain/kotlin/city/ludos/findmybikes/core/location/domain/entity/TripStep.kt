@@ -45,6 +45,7 @@ sealed class TripStep {
         data class DestinationStation(
             override val coordinates: Coordinates,
             override val name: String,
+            val stationId: String,
         ) : Destination()
 
         @KoverExclude
@@ -58,6 +59,7 @@ sealed class TripStep {
         data class DestinationAddress(
             override val coordinates: Coordinates,
             override val name: String,
+            val address: Address,
         ) : Destination()
     }
 }

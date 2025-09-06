@@ -7,8 +7,10 @@
 
 package city.ludos.findmybikes.framework.device.location
 
+import city.ludos.findmybikes.core.annotation.KoverExclude
 import dev.jordond.compass.geolocation.Geolocator
 
+@KoverExclude
 actual fun createCompassGeolocator(): Geolocator {
     TODO("Not yet implemented")
 }

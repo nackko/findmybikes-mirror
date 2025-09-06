@@ -1,0 +1,22 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (c) 2025 ludos.city Inc.
+ *
+ * Created on September 06, 2025 by nackko.
+ */
+
+package city.ludos.findmybikes.core.data.database
+
+import android.content.Context
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
+
+actual fun buildDatabaseDriver(
+    platformContext: Any?,
+    databaseName: String,
+): SqlDriver =
+    AndroidSqliteDriver(
+        schema = FindmybikesDatabase.Schema,
+        context = platformContext as Context,
+        name = databaseName,
+    )

@@ -36,7 +36,6 @@ sonar {
 
         property("sonar.coverage.exclusions",
 
-
                 "**/wasmJsMain/**" + "," +
                 "**/city/ludos/findmybikes/core/location/data/datasource/LocalSearchLocationDataSource.android.kt" + "," +
                 "**/city/ludos/findmybikes/core/location/data/datasource/LocalSearchLocationDataSource.ios.kt" + "," +
@@ -59,8 +58,14 @@ sonar {
                 "**/city/ludos/findmybikes/navigation/NavGraph.kt" + "," +
                 "**/city/ludos/findmybikes/core/map/ui/MapView.android.kt" + "," +
                 "**/city/ludos/findmybikes/core/map/ui/MapView.ios.kt" + "," +
+
+                "**/city/ludos/findmybikes/core/data/database/DatabaseBuilder.android.kt" + "," +
+                "**/city/ludos/findmybikes/core/data/database/DatabaseBuilder.desktop.kt" + "," +
+                "**/city/ludos/findmybikes/core/data/database/DatabaseBuilder.ios.kt" + "," +
+                "**/city/ludos/findmybikes/core/data/database/DatabaseBuilder.wasm.kt" + "," +
                 "**/city/ludos/findmybikes/Platform.android.kt" + "," +
                 "**/city/ludos/findmybikes/Platform.jvm.kt" + "," +
+
                 "**/city/ludos/findmybikes/core/design/theme/Theme.kt" + "," +
                 "**/navigation/**" + "," +
                 "**/city/ludos/findmybikes/feature/find/view/FindNavigation.kt" + "," +

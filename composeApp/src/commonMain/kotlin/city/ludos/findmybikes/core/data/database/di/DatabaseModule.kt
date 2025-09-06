@@ -7,9 +7,9 @@
 
 package city.ludos.findmybikes.core.data.database.di
 
-import city.ludos.findmybikes.buildDatabaseDriver
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.data.database.FindmybikesDatabase
+import city.ludos.findmybikes.core.data.database.buildDatabase
 import org.koin.dsl.module
 
 @KoverExclude
@@ -18,10 +18,9 @@ fun databaseModule(platformContext: Any?) =
         single<FindmybikesDatabase> {
             FindmybikesDatabase(
                 driver =
-                    buildDatabaseDriver(
+                    buildDatabase(
                         platformContext = platformContext,
                         databaseName = "findmybikes_database.db", // todo: FMB-151 -- flavor specific name
-                        databaseSchema = FindmybikesDatabase.Schema,
                     ),
             )
         }

@@ -31,6 +31,8 @@ import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Address
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Place
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Station
 import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadString
+import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
@@ -97,6 +99,8 @@ internal class FindViewModel(
     private val calculateMobilityNetworkStationListAgeDurationUseCase: CalculateMobilityNetworkStationListAgeDurationUseCase,
     private val isMobilityNetworkStatusOutdatedUseCase: IsMobilityNetworkStatusOutdatedUseCase,
     private val isCityBikEsRequestInFlightUseCase: IsCityBikEsRequestInFlightUseCase,
+    private val addFavoriteUseCase: AddFavoriteUseCase,
+    private val isFavoriteDestinationUseCase: IsFavoriteDestinationUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = FindUiState())
     val uiState: StateFlow<FindUiState> = _uiState.asStateFlow()
@@ -200,40 +204,50 @@ internal class FindViewModel(
                 searchResultState.resultList
                     .find { searchResult -> searchResult.id == searchResultId }
                     ?.let { searchResult ->
-                        val destination =
-                            when (searchResult) {
-                                is Address ->
+                        when (searchResult) {
+                            is Address ->
+                                searchResult.address?.let { address ->
                                     TripStep.Destination.DestinationAddress(
                                         coordinates = searchResult.coordinates,
-                                        name = searchResult.address?.toHouseNumberAndRoadString().orEmpty(),
-                                    )
-                                is Place ->
-                                    TripStep.Destination.DestinationPlace(
-                                        coordinates = searchResult.coordinates,
-                                        name = searchResult.name,
                                         address = searchResult.address,
+                                        name = searchResult.address.toHouseNumberAndRoadString().orEmpty(),
                                     )
-                                is Station ->
-                                    TripStep.Destination.DestinationStation(
-                                        coordinates = searchResult.coordinates,
-                                        name = searchResult.name,
-                                    )
+                                }
+                            is Place ->
+                                TripStep.Destination.DestinationPlace(
+                                    coordinates = searchResult.coordinates,
+                                    name = searchResult.name,
+                                    address = searchResult.address,
+                                )
+                            is Station ->
+                                TripStep.Destination.DestinationStation(
+                                    coordinates = searchResult.coordinates,
+                                    name = searchResult.name,
+                                    stationId = searchResult.id,
+                                )
+                        }?.let { destination ->
+                            setTripDestinationUseCase(
+                                destination =
+                                destination,
+                            )
+                            viewModelScope.launch {
+                                setOptimalTripUseCase()
+                                _uiEventChannel.send(HideBottomSheet)
                             }
 
-                        setTripDestinationUseCase(
-                            destination =
-                            destination,
-                        )
-                        viewModelScope.launch {
-                            setOptimalTripUseCase()
-                            _uiEventChannel.send(HideBottomSheet)
-                        }
-
-                        _uiState.update { previousUiState ->
-                            previousUiState.copy(
-                                isClearFloatingActionButtonVisible = true,
-                                isTripRecapVisible = true,
-                            )
+                            viewModelScope.launch {
+                                _uiState.update { previousUiState ->
+                                    previousUiState.copy(
+                                        isClearFloatingActionButtonVisible = true,
+                                        isAddFavoriteFloatingActionButtonVisible =
+                                            !isFavoriteDestinationUseCase(
+                                                mobilityNetworkId = getCurrentMobilityNetworkId(),
+                                                destination = destination,
+                                            ),
+                                        isTripRecapVisible = true,
+                                    )
+                                }
+                            }
                         }
                     }
             }
@@ -248,8 +262,26 @@ internal class FindViewModel(
             _uiState.update { previousUiState ->
                 previousUiState.copy(
                     isClearFloatingActionButtonVisible = false,
+                    isAddFavoriteFloatingActionButtonVisible = false,
                     isTripRecapVisible = false,
                 )
+            }
+        }
+    }
+
+    internal fun onAddFavoriteButtonClick() {
+        viewModelScope.launch {
+            getTripDestinationUseCase().value?.let { destination ->
+                addFavoriteUseCase(
+                    mobilityNetworkId = getCurrentMobilityNetworkId(),
+                    favoriteDestination = destination,
+                )
+
+                _uiState.update { previousUiState ->
+                    previousUiState.copy(
+                        isAddFavoriteFloatingActionButtonVisible = false,
+                    )
+                }
             }
         }
     }
@@ -257,10 +289,16 @@ internal class FindViewModel(
     private fun observeTabSelection() {
         getTabSelectionFlowUseCase()
             .onEach { selection ->
-                if (getTripDestinationUseCase().value != null) {
+                getTripDestinationUseCase().value?.let { destination ->
                     _uiState.update { previousUiState ->
                         previousUiState.copy(
                             isClearFloatingActionButtonVisible = selection == DESTINATION,
+                            isAddFavoriteFloatingActionButtonVisible =
+                                selection == DESTINATION &&
+                                    !isFavoriteDestinationUseCase(
+                                        mobilityNetworkId = getCurrentMobilityNetworkId(),
+                                        destination = destination,
+                                    ),
                         )
                     }
                 }
@@ -320,6 +358,8 @@ internal class FindViewModel(
                 }
             }
     }
+
+    private fun getCurrentMobilityNetworkId(): String = getCurrentMobilityNetworkDetailsFlowUseCase().value?.id.orEmpty()
 
     private fun buildStatusBarText(dataAgeDuration: Duration): StatusText =
         when (val ageMinutes = dataAgeDuration.inWholeMinutes) {
@@ -445,6 +485,7 @@ internal data class FindUiState(
     val statusBarBackgroundColor: Color = Colors.primaryDark,
     val isErrorMessageVisible: Boolean = false,
     val isClearFloatingActionButtonVisible: Boolean = false,
+    val isAddFavoriteFloatingActionButtonVisible: Boolean = false,
     val isTripOriginRecapVisible: Boolean = true,
     val isTripRecapVisible: Boolean = false,
     val tripRecap: TripUiModel? = null,

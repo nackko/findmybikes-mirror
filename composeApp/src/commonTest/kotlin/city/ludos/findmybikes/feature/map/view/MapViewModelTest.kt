@@ -484,7 +484,7 @@ class MapViewModelTest {
             val tripRepo = FakeEmptyLocationRepository()
             val originStationStep = TripStep.OriginStationStep(userCoord, "os-1", "S1", 2)
             val destStation = TripStep.DestinationStationStep(userCoord, "ds-1", "S2", 3)
-            val destination = TripStep.Destination(userCoord, "MyDest", Address(houseNumber = "Addr"))
+            val destination = TripStep.Destination.DestinationAddress(userCoord, "MyDest", Address(houseNumber = "Addr"))
             SetTripOriginStationUseCase(tripRepo)(originStationStep)
             SetTripDestinationStationUseCase(tripRepo)(destStation)
             SetTripDestinationUseCase(tripRepo)(destination)
@@ -543,7 +543,7 @@ class MapViewModelTest {
             // Create repos with destination station and destination
             val tripRepo = FakeEmptyLocationRepository()
             val destStation = TripStep.DestinationStationStep(destStationCoord, "ds-1", "S2", 3)
-            val destination = TripStep.Destination(destinationCoord, "MyDest", Address(houseNumber = "Addr"))
+            val destination = TripStep.Destination.DestinationAddress(destinationCoord, "MyDest", Address(houseNumber = "Addr"))
             SetTripDestinationStationUseCase(tripRepo)(destStation)
             SetTripDestinationUseCase(tripRepo)(destination)
 
@@ -609,7 +609,7 @@ class MapViewModelTest {
 
             // Create repos with ONLY destination (no destination station)
             val tripRepo = FakeEmptyLocationRepository()
-            val destination = TripStep.Destination(destinationCoord, "MyDest", Address(houseNumber = "Addr"))
+            val destination = TripStep.Destination.DestinationAddress(destinationCoord, "MyDest", Address(houseNumber = "Addr"))
             SetTripDestinationUseCase(tripRepo)(destination)
 
             val userRepo = FakeSuccessLocationRepository(Result.success(userCoord))
@@ -672,7 +672,7 @@ class MapViewModelTest {
             val tripRepo = FakeEmptyLocationRepository()
             val originStationStep = TripStep.OriginStationStep(originStationCoord, "os-1", "S1", 2)
             val destStation = TripStep.DestinationStationStep(destStationCoord, "ds-1", "S2", 3)
-            val destination = TripStep.Destination(destinationCoord, "MyDest", Address(houseNumber = "Addr"))
+            val destination = TripStep.Destination.DestinationAddress(destinationCoord, "MyDest", Address(houseNumber = "Addr"))
             SetTripOriginStationUseCase(tripRepo)(originStationStep)
             SetTripDestinationStationUseCase(tripRepo)(destStation)
             SetTripDestinationUseCase(tripRepo)(destination)

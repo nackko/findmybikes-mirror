@@ -1,0 +1,131 @@
+-- Core favorites data
+CREATE TABLE favorite_base (
+    id TEXT PRIMARY KEY,
+    type TEXT NOT NULL CHECK(type IN ('station', 'place', 'address')),
+    display_name TEXT NOT NULL DEFAULT '',
+    ui_order_index INTEGER NOT NULL,
+    network_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
+);
+
+-- Station-specific data (coordinates come from station table via JOIN)
+CREATE TABLE favorite_station (
+    base_id TEXT PRIMARY KEY,
+    station_id TEXT NOT NULL,
+    FOREIGN KEY(base_id) REFERENCES favorite_base(id) ON DELETE CASCADE
+);
+
+-- Place-specific data (coordinates stored directly)
+CREATE TABLE favorite_place (
+    base_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    attributions TEXT,
+    FOREIGN KEY(base_id) REFERENCES favorite_base(id) ON DELETE CASCADE
+);
+
+-- Address-specific data (coordinates stored directly)
+CREATE TABLE favorite_address (
+    base_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    FOREIGN KEY(base_id) REFERENCES favorite_base(id) ON DELETE CASCADE
+);
+
+-- Indexes
+CREATE INDEX IF NOT EXISTS idx_favorite_base_sort_order ON favorite_base(ui_order_index);
+CREATE INDEX IF NOT EXISTS idx_favorite_base_network_type ON favorite_base(network_id, type);
+
+selectAllFavorites:
+SELECT
+    favorite_base.id,
+    favorite_base.type,
+    favorite_base.display_name,
+    favorite_base.ui_order_index,
+    COALESCE(
+        CASE favorite_base.type
+            WHEN 'station' THEN station.name
+            WHEN 'place' THEN place.name
+            WHEN 'address' THEN address.name
+        END,
+        'No name'
+    ) AS default_name,
+    COALESCE(
+        CASE favorite_base.type
+            WHEN 'station' THEN station.latitude
+            WHEN 'place' THEN place.latitude
+            WHEN 'address' THEN address.latitude
+        END,
+        0.0
+    ) AS latitude,
+    COALESCE(
+        CASE favorite_base.type
+            WHEN 'station' THEN station.longitude
+            WHEN 'place' THEN place.longitude
+            WHEN 'address' THEN address.longitude
+        END,
+        0.0
+    ) AS longitude
+FROM favorite_base
+LEFT JOIN favorite_station fav_station ON favorite_base.id = fav_station.base_id
+LEFT JOIN station ON fav_station.station_id = station.station_id
+    AND station.network_id = favorite_base.network_id
+LEFT JOIN favorite_place place ON favorite_base.id = place.base_id
+LEFT JOIN favorite_address address ON favorite_base.id = address.base_id
+WHERE favorite_base.network_id = ?
+ORDER BY favorite_base.ui_order_index;
+
+-- Insert station favorite (requires transaction)
+insertStationFavoriteBase:
+INSERT INTO favorite_base(id, type, ui_order_index, network_id)
+SELECT :id, 'station', COALESCE(MAX(ui_order_index), 0) + 1, :network_id
+FROM favorite_base
+WHERE network_id = :network_id;
+
+insertStationFavoriteRef:
+INSERT INTO favorite_station(base_id, station_id)
+VALUES (?, ?);
+
+-- Insert place favorite (requires transaction)
+insertPlaceFavoriteBase:
+INSERT INTO favorite_base(id, type, ui_order_index, network_id)
+SELECT :id, 'place', COALESCE(MAX(ui_order_index), 0) + 1, :network_id
+FROM favorite_base
+WHERE network_id = :network_id;
+
+insertPlaceFavoriteData:
+INSERT INTO favorite_place(base_id, name, latitude, longitude, attributions)
+VALUES (?, ?, ?, ?, ?);
+
+-- Insert address favorite (requires transaction)
+insertAddressFavoriteBase:
+INSERT INTO favorite_base(id, type, ui_order_index, network_id)
+SELECT :id, 'address', COALESCE(MAX(ui_order_index), 0) + 1, :network_id
+FROM favorite_base
+WHERE network_id = :network_id;
+
+insertAddressFavoriteData:
+INSERT INTO favorite_address(base_id, name, latitude, longitude)
+VALUES (?, ?, ?, ?);
+
+-- Update operations
+updateFavoriteDisplayName:
+UPDATE favorite_base
+SET display_name = ?
+WHERE id = ?;
+
+updateFavoriteUiOrderIndex:
+UPDATE favorite_base
+SET ui_order_index = ?
+WHERE id = ?;
+
+-- Delete favorite (cascade will handle related tables)
+deleteFavorite:
+DELETE FROM favorite_base
+WHERE id = ?;
+
+-- Check if favorite exists
+selectFavoriteById:
+SELECT id FROM favorite_base WHERE id = ?;

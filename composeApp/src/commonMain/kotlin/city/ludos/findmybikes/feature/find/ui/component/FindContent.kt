@@ -36,7 +36,9 @@ internal fun FindContent(
     isTripRecapVisible: Boolean,
     isTripOriginRecapVisible: Boolean,
     isClearFloatingActionButtonVisible: Boolean,
+    isAddToFavoriteFloatingActionButtonVisible: Boolean,
     onClearButtonClick: () -> Unit,
+    onAddFavoriteButtonClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -44,8 +46,8 @@ internal fun FindContent(
         floatingActionButton = {
             Column {
                 FindAddFavoriteActionButton(
-                    onclick = { },
-                    isVisible = isClearFloatingActionButtonVisible,
+                    onclick = onAddFavoriteButtonClick,
+                    isVisible = isAddToFavoriteFloatingActionButtonVisible,
                 )
                 Spacer(
                     modifier =

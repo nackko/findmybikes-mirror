@@ -9,6 +9,7 @@ package city.ludos.findmybikes.framework.database.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.framework.database.appstate.di.appStateModule
+import city.ludos.findmybikes.framework.database.favorite.di.favoriteModule
 import city.ludos.findmybikes.framework.database.location.di.locationModule
 import city.ludos.findmybikes.framework.database.mobility.di.mobilityModule
 
@@ -18,4 +19,5 @@ fun databaseModule() =
         appStateModule(),
         locationModule(),
         mobilityModule(),
+        favoriteModule(),
     )

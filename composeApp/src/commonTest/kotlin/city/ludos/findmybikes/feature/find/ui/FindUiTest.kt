@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city Inc.
  *
- * Created on July 17, 2025 by nackko. (updated)
+ * Created on July 17, 2025 by nackko.
  */
 
 package city.ludos.findmybikes.feature.find.ui
@@ -98,6 +98,7 @@ class FindUiTest : KoinTest {
                 module {
                     single<CoroutineScope> { TestScope() }
                     single<MobilityRepositoryInterface> {
+                        FakeSuccessLocationRepository()
                         FakeSuccessMobilityRepository(
                             stationList = dummyMobilityNetworkSingleStation().stationList,
                         )
@@ -159,7 +160,6 @@ class FindUiTest : KoinTest {
                             scope = get(),
                         )
                     }
-                    // Provide an OriginListViewModel for any composables that may resolve it
                     single {
                         OriginListViewModel(
                             getCurrentMobilityNetworkStationListFlowUseCase = get(),
@@ -203,7 +203,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = true,
@@ -246,7 +248,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -290,7 +294,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -334,7 +340,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -378,7 +386,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -422,7 +432,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -449,7 +461,7 @@ class FindUiTest : KoinTest {
             assertTrue(onPermissionNotGrantedCalled, "Expected onPermissionNotGranted() to be called")
         }
 
-    @Test // this test now verifies Granted path
+    @Test // Granted path
     fun `when permission granted triggers onPermissionGranted`() =
         runComposeUiTest {
             var onPermissionGrantedCalled = false
@@ -466,7 +478,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -510,7 +524,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = true,
@@ -555,7 +571,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = true,
                         errorMessage = "Oops, something went wrong",
                         isNaughtyButtonVisible = false,
@@ -600,7 +618,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = true,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -645,7 +665,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -689,7 +711,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -716,10 +740,10 @@ class FindUiTest : KoinTest {
             assertTrue(onPermissionNotGrantedCalled, "Expected onPermissionNotGranted() to be called due to condition order")
         }
 
-    // ---- Minimal added coverage for clear FAB ----
+    // ---- FABs coverage ----
 
     @Test
-    fun `clear floating action button visible shows button with correct tag`() =
+    fun `clear and add-favorite FABs visible show both buttons`() =
         runComposeUiTest {
             setContent {
                 CompositionLocalProvider(
@@ -733,7 +757,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = true,
+                        isAddToFavoriteFloatingActionButtonVisible = true,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -761,12 +787,10 @@ class FindUiTest : KoinTest {
         }
 
     @Test
-    fun `clear floating action button not visible does not show button`() =
+    fun `only add-favorite visible shows add-favorite button and hides clear button`() =
         runComposeUiTest {
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -775,7 +799,51 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = true,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
+                        isErrorMessageVisible = false,
+                        errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
+                        isTripOriginRecapVisible = false,
+                        onNaughtyButtonClick = {},
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        uiEventFlow = emptyFlow(),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = {},
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
+                    )
+                }
+            }
+
+            onNodeWithTag(CLEAR_BUTTON_TEST_TAG).assertDoesNotExist()
+            onNodeWithTag(ADD_FAVORITE_BUTTON_TEST_TAG).assertIsDisplayed()
+        }
+
+    @Test
+    fun `no FABs visible hides both buttons`() =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
+                    FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
+                        isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -808,9 +876,7 @@ class FindUiTest : KoinTest {
             var clearClicked = false
 
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -819,7 +885,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = true,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = { clearClicked = true },
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -850,12 +918,12 @@ class FindUiTest : KoinTest {
         }
 
     @Test
-    fun `trip recap visible shows card with correct tag`() =
+    fun `add-favorite button click calls onAddFavoriteButtonClick`() =
         runComposeUiTest {
+            var addFavClicked = false
+
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -864,7 +932,54 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = true,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = { addFavClicked = true },
+                        isErrorMessageVisible = false,
+                        errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
+                        isTripOriginRecapVisible = false,
+                        onNaughtyButtonClick = {},
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        uiEventFlow = emptyFlow(),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = {},
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
+                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        onPageSelected = {},
+                        onSearchResultClick = {},
+                    )
+                }
+            }
+
+            onNodeWithTag(ADD_FAVORITE_BUTTON_TEST_TAG)
+                .assertIsDisplayed()
+                .performClick()
+
+            assertTrue(addFavClicked, "Expected onAddFavoriteButtonClick() to be invoked when add-favorite FAB is clicked")
+        }
+
+    @Test
+    fun `trip recap visible shows card with correct tag`() =
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
+                    FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
+                        isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -895,9 +1010,7 @@ class FindUiTest : KoinTest {
     fun `trip recap not visible does not show card`() =
         runComposeUiTest {
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -906,7 +1019,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -937,9 +1052,7 @@ class FindUiTest : KoinTest {
     fun `trip origin recap visible shows card with correct tag`() =
         runComposeUiTest {
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -948,7 +1061,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -979,9 +1094,7 @@ class FindUiTest : KoinTest {
     fun `trip origin recap not visible does not show card`() =
         runComposeUiTest {
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -990,7 +1103,9 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
                         onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,

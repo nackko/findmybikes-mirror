@@ -1,0 +1,23 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (c) 2025 ludos.city Inc.
+ *
+ * Created on September 06, 2025 by nackko.
+ */
+
+package city.ludos.findmybikes.core.favorite.domain.usecase
+
+import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
+
+class AddFavoriteUseCase(
+    private val repository: FavoriteRepositoryInterface,
+) {
+    suspend operator fun invoke(
+        mobilityNetworkId: String,
+        favoriteDestination: TripStep.Destination,
+    ) = repository.addFavorite(
+        mobilityNetworkId = mobilityNetworkId,
+        favoriteDestination = favoriteDestination,
+    )
+}

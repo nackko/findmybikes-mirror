@@ -8,7 +8,6 @@
 package city.ludos.findmybikes.core.mobility.domain.usecase
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadString
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.entity.TripStep.Destination
@@ -78,5 +77,5 @@ private fun label(step: TripStep): String? =
         is Origin -> null
         is OriginStationStep -> step.name
         is DestinationStationStep -> step.name
-        is Destination -> step.name ?: step.address?.toHouseNumberAndRoadString()
+        is Destination -> step.name
     }

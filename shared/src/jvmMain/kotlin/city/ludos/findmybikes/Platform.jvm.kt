@@ -7,10 +7,6 @@
 
 package city.ludos.findmybikes
 
-import app.cash.sqldelight.db.QueryResult
-import app.cash.sqldelight.db.SqlDriver
-import app.cash.sqldelight.db.SqlSchema
-
 class JVMPlatform : Platform {
     override val name: String = "Java ${System.getProperty("java.version")}"
 }
@@ -35,12 +31,4 @@ actual object CameraPaddingConstants {
         get() = 250
     actual val FAB_VERTICAL_PADDING: Int
         get() = 250
-}
-
-actual fun buildDatabaseDriver(
-    platformContext: Any?,
-    databaseName: String,
-    databaseSchema: SqlSchema<QueryResult.Value<Unit>>,
-): SqlDriver {
-    TODO("Not yet implemented")
 }

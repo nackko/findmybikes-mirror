@@ -453,7 +453,7 @@ class FindViewModelTest {
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val destStation =
-                TripStep.DestinationStation(
+                TripStep.DestinationStationStep(
                     id = "dest-1",
                     coordinates = Coordinates(0.0, 0.0),
                     name = "Home",

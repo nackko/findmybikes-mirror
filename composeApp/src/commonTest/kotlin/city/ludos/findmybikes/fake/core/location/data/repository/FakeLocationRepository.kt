@@ -26,9 +26,9 @@ import kotlinx.coroutines.flow.asSharedFlow
  */
 internal class FakeEmptyLocationRepository(
     // trip-origin
-    initialTripOrigin: TripStep.OriginStation? = null,
+    initialTripOrigin: TripStep.OriginStationStep? = null,
     // initial destinationStation
-    initialDestinationStation: TripStep.DestinationStation? = null,
+    initialDestinationStationStep: TripStep.DestinationStationStep? = null,
     // initial destination
     initialDestination: TripStep.Destination? = null,
     // initial value for searchResultListFlow; null means "no search yet"
@@ -43,23 +43,23 @@ internal class FakeEmptyLocationRepository(
     private val onSubmit: suspend (mobilityNetworkId: String?, query: String) -> Unit = { _, _ -> },
 ) : LocationRepositoryInterface {
     // user-location = empty SharedFlow with replay=1 (no initial emission)
-    private val _originUserFlow = MutableSharedFlow<Result<TripStep.OriginUser>>(replay = 1)
-    override val originUserFlow: SharedFlow<Result<TripStep.OriginUser>> = _originUserFlow.asSharedFlow()
+    private val _originFlow = MutableSharedFlow<Result<TripStep.Origin>>(replay = 1)
+    override val originFlow: SharedFlow<Result<TripStep.Origin>> = _originFlow.asSharedFlow()
 
     // trip-origin
-    private val _tripOriginStationFlow = MutableStateFlow(initialTripOrigin)
-    override val tripOriginStationFlow: StateFlow<TripStep.OriginStation?> = _tripOriginStationFlow
+    private val _tripOriginStationStepFlow = MutableStateFlow(initialTripOrigin)
+    override val tripOriginStationStepFlow: StateFlow<TripStep.OriginStationStep?> = _tripOriginStationStepFlow
 
-    override fun setTripOriginStation(originStation: TripStep.OriginStation?) {
-        _tripOriginStationFlow.value = originStation
+    override fun setTripOriginStation(originStationStep: TripStep.OriginStationStep?) {
+        _tripOriginStationStepFlow.value = originStationStep
     }
 
     // destinationStation
-    private val _tripDestinationStationFlow = MutableStateFlow(initialDestinationStation)
-    override val tripDestinationStationFlow: StateFlow<TripStep.DestinationStation?> = _tripDestinationStationFlow
+    private val _tripDestinationStationStepFlow = MutableStateFlow(initialDestinationStationStep)
+    override val tripDestinationStationStepFlow: StateFlow<TripStep.DestinationStationStep?> = _tripDestinationStationStepFlow
 
-    override fun setTripDestinationStation(destinationStation: TripStep.DestinationStation?) {
-        _tripDestinationStationFlow.value = destinationStation
+    override fun setTripDestinationStation(destinationStationStep: TripStep.DestinationStationStep?) {
+        _tripDestinationStationStepFlow.value = destinationStationStep
     }
 
     // destination
@@ -97,8 +97,8 @@ internal class FakeEmptyLocationRepository(
 internal open class FakeSuccessLocationRepository(
     private val coordinatesResult: Result<Coordinates> =
         Result.success(Coordinates(latitude = 45.53543, longitude = -73.5822)),
-    initialTripOrigin: TripStep.OriginStation? = null,
-    initialDestinationStation: TripStep.DestinationStation? = null,
+    initialTripOrigin: TripStep.OriginStationStep? = null,
+    initialDestinationStationStep: TripStep.DestinationStationStep? = null,
     initialDestination: TripStep.Destination? = null,
     initialSearchResultList: SearchResultList? = null,
     private val searchStub: suspend (
@@ -109,30 +109,30 @@ internal open class FakeSuccessLocationRepository(
     private val onSubmit: suspend (mobilityNetworkId: String?, query: String) -> Unit = { _, _ -> },
 ) : LocationRepositoryInterface {
     // user-location (success)
-    private val _originUserFlow =
-        MutableSharedFlow<Result<TripStep.OriginUser>>(replay = 1).apply {
+    private val _originFlow =
+        MutableSharedFlow<Result<TripStep.Origin>>(replay = 1).apply {
             // If this throws in tests, pass a failure Result instead or override the init.
             val coords =
                 coordinatesResult.getOrNull()
                     ?: error("coordinatesResult must be success for FakeSuccessLocationRepository")
-            tryEmit(Result.success(TripStep.OriginUser(coordinates = coords)))
+            tryEmit(Result.success(TripStep.Origin(coordinates = coords)))
         }
-    override val originUserFlow: SharedFlow<Result<TripStep.OriginUser>> = _originUserFlow.asSharedFlow()
+    override val originFlow: SharedFlow<Result<TripStep.Origin>> = _originFlow.asSharedFlow()
 
     // trip-origin
-    private val _tripOriginStationFlow = MutableStateFlow(initialTripOrigin)
-    override val tripOriginStationFlow: StateFlow<TripStep.OriginStation?> = _tripOriginStationFlow
+    private val _tripOriginStationStepFlow = MutableStateFlow(initialTripOrigin)
+    override val tripOriginStationStepFlow: StateFlow<TripStep.OriginStationStep?> = _tripOriginStationStepFlow
 
-    override fun setTripOriginStation(originStation: TripStep.OriginStation?) {
-        _tripOriginStationFlow.value = originStation
+    override fun setTripOriginStation(originStationStep: TripStep.OriginStationStep?) {
+        _tripOriginStationStepFlow.value = originStationStep
     }
 
     // destinationStation
-    private val _tripDestinationStationFlow = MutableStateFlow(initialDestinationStation)
-    override val tripDestinationStationFlow: StateFlow<TripStep.DestinationStation?> = _tripDestinationStationFlow
+    private val _tripDestinationStationStepFlow = MutableStateFlow(initialDestinationStationStep)
+    override val tripDestinationStationStepFlow: StateFlow<TripStep.DestinationStationStep?> = _tripDestinationStationStepFlow
 
-    override fun setTripDestinationStation(destinationStation: TripStep.DestinationStation?) {
-        _tripDestinationStationFlow.value = destinationStation
+    override fun setTripDestinationStation(destinationStationStep: TripStep.DestinationStationStep?) {
+        _tripDestinationStationStepFlow.value = destinationStationStep
     }
 
     // destination
@@ -169,8 +169,8 @@ internal open class FakeSuccessLocationRepository(
  */
 internal class FakeFailureLocationRepository(
     private val locationException: Exception,
-    initialTripOrigin: TripStep.OriginStation? = null,
-    initialDestinationStation: TripStep.DestinationStation? = null,
+    initialTripOrigin: TripStep.OriginStationStep? = null,
+    initialDestinationStationStep: TripStep.DestinationStationStep? = null,
     initialDestination: TripStep.Destination? = null,
     initialSearchResultList: SearchResultList? = null,
     private val searchStub: suspend (
@@ -181,26 +181,26 @@ internal class FakeFailureLocationRepository(
     private val onSubmit: suspend (mobilityNetworkId: String?, query: String) -> Unit = { _, _ -> },
 ) : LocationRepositoryInterface {
     // user-location (failure)
-    private val _originUserFlow =
-        MutableSharedFlow<Result<TripStep.OriginUser>>(replay = 1).apply {
+    private val _originFlow =
+        MutableSharedFlow<Result<TripStep.Origin>>(replay = 1).apply {
             tryEmit(Result.failure(locationException))
         }
-    override val originUserFlow: SharedFlow<Result<TripStep.OriginUser>> = _originUserFlow.asSharedFlow()
+    override val originFlow: SharedFlow<Result<TripStep.Origin>> = _originFlow.asSharedFlow()
 
     // trip-origin
-    private val _tripOriginStationFlow = MutableStateFlow(initialTripOrigin)
-    override val tripOriginStationFlow: StateFlow<TripStep.OriginStation?> = _tripOriginStationFlow
+    private val _tripOriginStationStepFlow = MutableStateFlow(initialTripOrigin)
+    override val tripOriginStationStepFlow: StateFlow<TripStep.OriginStationStep?> = _tripOriginStationStepFlow
 
-    override fun setTripOriginStation(originStation: TripStep.OriginStation?) {
-        _tripOriginStationFlow.value = originStation
+    override fun setTripOriginStation(originStationStep: TripStep.OriginStationStep?) {
+        _tripOriginStationStepFlow.value = originStationStep
     }
 
     // destinationStation
-    private val _tripDestinationStationFlow = MutableStateFlow(initialDestinationStation)
-    override val tripDestinationStationFlow: StateFlow<TripStep.DestinationStation?> = _tripDestinationStationFlow
+    private val _tripDestinationStationStepFlow = MutableStateFlow(initialDestinationStationStep)
+    override val tripDestinationStationStepFlow: StateFlow<TripStep.DestinationStationStep?> = _tripDestinationStationStepFlow
 
-    override fun setTripDestinationStation(destinationStation: TripStep.DestinationStation?) {
-        _tripDestinationStationFlow.value = destinationStation
+    override fun setTripDestinationStation(destinationStationStep: TripStep.DestinationStationStep?) {
+        _tripDestinationStationStepFlow.value = destinationStationStep
     }
 
     // destination

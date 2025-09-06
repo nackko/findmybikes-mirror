@@ -88,7 +88,7 @@ internal class OriginListViewModel(
                 station.id == stationId
             }?.let { station ->
                 setTripOriginStationUseCase(
-                    TripStep.OriginStation(
+                    TripStep.OriginStationStep(
                         id = stationId,
                         coordinates = station.coordinates,
                         name = station.name,
@@ -164,7 +164,7 @@ internal class OriginListViewModel(
             .combine(locationFlow) { stationList, userOrigin ->
                 stationList
                     .sortedBy { it.coordinates.distanceTo(destination = userOrigin.coordinates).meters }
-                    .map { station -> station.toOriginStationUiModel(originUser = userOrigin) }
+                    .map { station -> station.toOriginStationUiModel(origin = userOrigin) }
             }.onEach { list ->
                 _uiState.update { prev ->
                     prev.copy(

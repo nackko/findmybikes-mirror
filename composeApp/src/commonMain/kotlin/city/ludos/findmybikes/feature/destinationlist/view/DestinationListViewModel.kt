@@ -81,7 +81,7 @@ internal class DestinationListViewModel(
                 station.id == stationId
             }?.let { station ->
                 setTripDestinationStationUseCase(
-                    TripStep.DestinationStation(
+                    TripStep.DestinationStationStep(
                         id = stationId,
                         coordinates = station.coordinates,
                         name = station.name,

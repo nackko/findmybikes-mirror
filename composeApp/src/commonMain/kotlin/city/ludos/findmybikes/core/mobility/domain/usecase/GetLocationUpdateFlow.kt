@@ -14,5 +14,5 @@ import kotlinx.coroutines.flow.SharedFlow
 class GetUserOriginFlowUseCase(
     private val repository: LocationRepositoryInterface,
 ) {
-    operator fun invoke(): SharedFlow<Result<TripStep.OriginUser>> = repository.originUserFlow
+    operator fun invoke(): SharedFlow<Result<TripStep.Origin>> = repository.originFlow
 }

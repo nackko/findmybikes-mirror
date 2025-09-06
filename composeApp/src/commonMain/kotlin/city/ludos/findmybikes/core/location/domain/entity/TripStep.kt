@@ -12,34 +12,52 @@ import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 
 @KoverExclude
-sealed class TripStep(
-    open val coordinates: Coordinates,
-) {
-    @KoverExclude
-    data class OriginUser(
-        override val coordinates: Coordinates,
-    ) : TripStep(coordinates)
+sealed class TripStep {
+    abstract val coordinates: Coordinates
 
     @KoverExclude
-    data class OriginStation(
+    data class Origin(
+        override val coordinates: Coordinates,
+    ) : TripStep()
+
+    @KoverExclude
+    data class OriginStationStep(
         override val coordinates: Coordinates,
         val id: String,
         val name: String,
         val vehicleCount: Int,
-    ) : TripStep(coordinates)
+    ) : TripStep()
 
     @KoverExclude
-    data class DestinationStation(
+    data class DestinationStationStep(
         override val coordinates: Coordinates,
         val id: String,
         val name: String,
         val slotCount: Int,
-    ) : TripStep(coordinates)
+    ) : TripStep()
 
     @KoverExclude
-    data class Destination(
-        override val coordinates: Coordinates,
-        val name: String? = null,
-        val address: Address? = null,
-    ) : TripStep(coordinates)
+    sealed class Destination : TripStep() {
+        abstract override val coordinates: Coordinates
+        abstract val name: String
+
+        @KoverExclude
+        data class DestinationStation(
+            override val coordinates: Coordinates,
+            override val name: String,
+        ) : Destination()
+
+        @KoverExclude
+        data class DestinationPlace(
+            override val coordinates: Coordinates,
+            override val name: String,
+            val address: Address?,
+        ) : Destination()
+
+        @KoverExclude
+        data class DestinationAddress(
+            override val coordinates: Coordinates,
+            override val name: String,
+        ) : Destination()
+    }
 }

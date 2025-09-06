@@ -14,5 +14,5 @@ import kotlinx.coroutines.flow.StateFlow
 class GetTripDestinationStationFlowUseCase(
     private val repository: LocationRepositoryInterface,
 ) {
-    operator fun invoke(): StateFlow<TripStep.DestinationStation?> = repository.tripDestinationStationFlow
+    operator fun invoke(): StateFlow<TripStep.DestinationStationStep?> = repository.tripDestinationStationStepFlow
 }

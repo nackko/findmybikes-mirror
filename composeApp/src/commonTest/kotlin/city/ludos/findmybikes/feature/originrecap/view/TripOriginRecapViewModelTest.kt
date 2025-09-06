@@ -80,7 +80,7 @@ class TripOriginRecapViewModelTest {
 
             // Prepare a fake repo and a TripOrigin
             val origin =
-                TripStep.OriginStation(
+                TripStep.OriginStationStep(
                     id = "st-42",
                     coordinates = Coordinates(1.23, 4.56),
                     name = "Test Station",

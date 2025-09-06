@@ -23,10 +23,10 @@ class ClearTripUseCase(
             destination = null,
         )
         setTripDestinationStationUseCase(
-            destinationStation = null,
+            destinationStationStep = null,
         )
         setTripOriginStationUseCase(
-            originStation = null,
+            originStationStep = null,
         )
         autoSelectTripOriginStationUseCase()
     }

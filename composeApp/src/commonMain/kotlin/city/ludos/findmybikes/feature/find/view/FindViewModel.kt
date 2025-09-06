@@ -30,6 +30,7 @@ import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Address
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Place
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Station
+import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadString
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
@@ -202,18 +203,18 @@ internal class FindViewModel(
                         val destination =
                             when (searchResult) {
                                 is Address ->
-                                    TripStep.Destination(
+                                    TripStep.Destination.DestinationAddress(
                                         coordinates = searchResult.coordinates,
-                                        address = searchResult.address,
+                                        name = searchResult.address?.toHouseNumberAndRoadString().orEmpty(),
                                     )
                                 is Place ->
-                                    TripStep.Destination(
+                                    TripStep.Destination.DestinationPlace(
                                         coordinates = searchResult.coordinates,
                                         name = searchResult.name,
                                         address = searchResult.address,
                                     )
                                 is Station ->
-                                    TripStep.Destination(
+                                    TripStep.Destination.DestinationStation(
                                         coordinates = searchResult.coordinates,
                                         name = searchResult.name,
                                     )

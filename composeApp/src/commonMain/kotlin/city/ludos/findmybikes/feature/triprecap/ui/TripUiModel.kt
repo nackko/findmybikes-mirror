@@ -40,7 +40,7 @@ data class TripUiModel(
 )
 
 fun Trip.toOriginStationUiModel(): ListItemUiModel {
-    val origin = (firstLeg as TripLeg.Defined).arrival as TripStep.OriginStation
+    val origin = (firstLeg as TripLeg.Defined).arrival as TripStep.OriginStationStep
     return ListItemUiModel(
         duration = totalDuration.toDisplayString(),
         name = origin.name,
@@ -50,7 +50,7 @@ fun Trip.toOriginStationUiModel(): ListItemUiModel {
 }
 
 fun Trip.toDestinationStationUiModel(): ListItemUiModel {
-    val destination = (secondLeg as TripLeg.Defined).arrival as TripStep.DestinationStation
+    val destination = (secondLeg as TripLeg.Defined).arrival as TripStep.DestinationStationStep
     return ListItemUiModel(
         duration = totalDuration.toDisplayString(),
         name = destination.name,

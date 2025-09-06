@@ -32,11 +32,11 @@ class SetOptimalTripUseCase(
             trips.firstOrNull { trip ->
                 val secondLeg = trip.secondLeg as? TripLeg.Defined ?: return@firstOrNull false
                 val departOk =
-                    (secondLeg.depart as? TripStep.OriginStation)
+                    (secondLeg.depart as? TripStep.OriginStationStep)
                         ?.vehicleCount
                         ?.toAvailabilityLevel() != CRITICAL
                 val arrivalOk =
-                    (secondLeg.arrival as? TripStep.DestinationStation)
+                    (secondLeg.arrival as? TripStep.DestinationStationStep)
                         ?.slotCount
                         ?.toAvailabilityLevel() != CRITICAL
                 departOk && arrivalOk
@@ -54,10 +54,10 @@ class SetOptimalTripUseCase(
 
         if (bestTrip.totalDuration < directWalkDuration) {
             setTripOriginStationUseCase(
-                originStation = secondLeg.depart as TripStep.OriginStation,
+                originStationStep = secondLeg.depart as TripStep.OriginStationStep,
             )
             setTripDestinationStationUseCase(
-                destinationStation = secondLeg.arrival as TripStep.DestinationStation,
+                destinationStationStep = secondLeg.arrival as TripStep.DestinationStationStep,
             )
         }
     }

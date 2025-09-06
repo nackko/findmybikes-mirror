@@ -22,10 +22,10 @@ data class ListItemUiModel(
     val availabilityCount: Int,
 )
 
-fun Station.toOriginStationUiModel(originUser: TripStep.OriginUser) =
+fun Station.toOriginStationUiModel(origin: TripStep.Origin) =
     ListItemUiModel(
         duration =
-            originUser.coordinates
+            origin.coordinates
                 .durationTo(
                     to = coordinates,
                     by = Legs,

@@ -55,7 +55,7 @@ class Get20BestTripListUseCaseFlow(
                 emptyList()
             } else {
                 computeTrips(
-                    originUser = originUser,
+                    origin = originUser,
                     destination = destination,
                     stationList = stationList,
                 )
@@ -69,11 +69,11 @@ class Get20BestTripListUseCaseFlow(
     }
 
     private fun computeTrips(
-        originUser: TripStep.OriginUser,
+        origin: TripStep.Origin,
         destination: TripStep.Destination,
         stationList: List<Station>,
     ): List<Trip> {
-        val userCoordinates = originUser.coordinates
+        val userCoordinates = origin.coordinates
         val destinationCoordinates = destination.coordinates
 
         // Caches for expensive computation
@@ -187,10 +187,10 @@ class Get20BestTripListUseCaseFlow(
                 secondaryStations = destinationsByProximityToDestination,
                 isPrimaryHigh = { it.availability.freeBikeCount.toAvailabilityLevel() == HIGH },
                 secondaryFilter = { origin, dest -> origin.id != dest.id },
-                buildTrip = { origin, dest ->
+                buildTrip = { originStation, dest ->
                     buildTrip(
-                        originUser = originUser,
-                        originStation = origin,
+                        origin = origin,
+                        originStation = originStation,
                         destinationStation = dest,
                         destination = destination,
                         userCoordinates = userCoordinates,
@@ -208,10 +208,10 @@ class Get20BestTripListUseCaseFlow(
                 secondaryStations = originsByProximityToUser,
                 isPrimaryHigh = { it.availability.emptySlotCount.toAvailabilityLevel() == HIGH },
                 secondaryFilter = { dest, origin -> dest.id != origin.id },
-                buildTrip = { dest, origin ->
+                buildTrip = { dest, originStation ->
                     buildTrip(
-                        originUser = originUser,
-                        originStation = origin,
+                        origin = origin,
+                        originStation = originStation,
                         destinationStation = dest,
                         destination = destination,
                         userCoordinates = userCoordinates,
@@ -232,7 +232,7 @@ class Get20BestTripListUseCaseFlow(
     }
 
     private fun buildTrip(
-        originUser: TripStep.OriginUser,
+        origin: TripStep.Origin,
         originStation: Station,
         destinationStation: Station,
         destination: TripStep.Destination,
@@ -247,14 +247,14 @@ class Get20BestTripListUseCaseFlow(
         val totalDuration: Duration = walkToOrigin.plus(bikeBetween).plus(walkToDest)
 
         val originStationStep =
-            TripStep.OriginStation(
+            TripStep.OriginStationStep(
                 coordinates = originStation.coordinates,
                 id = originStation.id,
                 name = originStation.name,
                 vehicleCount = originStation.availability.freeBikeCount,
             )
         val destinationStationStep =
-            TripStep.DestinationStation(
+            TripStep.DestinationStationStep(
                 coordinates = destinationStation.coordinates,
                 id = destinationStation.id,
                 name = destinationStation.name,
@@ -263,7 +263,7 @@ class Get20BestTripListUseCaseFlow(
 
         val firstLeg =
             TripLeg.Defined(
-                depart = originUser,
+                depart = origin,
                 arrival = originStationStep,
                 duration = walkToOrigin,
                 mode = Legs,

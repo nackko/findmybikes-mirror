@@ -13,6 +13,6 @@ import city.ludos.findmybikes.core.location.domain.entity.TripStep
 class SetTripDestinationStationUseCase(
     private val repository: LocationRepositoryInterface,
 ) {
-    operator fun invoke(destinationStation: TripStep.DestinationStation?): Unit =
-        repository.setTripDestinationStation(destinationStation = destinationStation)
+    operator fun invoke(destinationStationStep: TripStep.DestinationStationStep?): Unit =
+        repository.setTripDestinationStation(destinationStationStep = destinationStationStep)
 }

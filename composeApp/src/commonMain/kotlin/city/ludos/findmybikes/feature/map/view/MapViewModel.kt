@@ -20,7 +20,6 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadString
 import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
@@ -148,9 +147,9 @@ internal class MapViewModel(
                     iconSize = TRIP_DESTINATION_ICON_SIZE,
                     iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
                     iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
-                    text = firstLeg.arrival.address?.toHouseNumberAndRoadString(),
+                    text = firstLeg.arrival.name,
                 )
-            is TripStep.OriginStation ->
+            is TripStep.OriginStationStep ->
                 TripStepMarkerInfo(
                     coordinates = firstLeg.arrival.coordinates,
                     iconResourcePath = TRIP_ORIGIN_STATION_ICON_PATH,
@@ -158,8 +157,8 @@ internal class MapViewModel(
                     iconScaleIOS = TRIP_STATION_ICON_SCALE_IOS,
                     iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
                 )
-            is TripStep.DestinationStation,
-            is TripStep.OriginUser,
+            is TripStep.DestinationStationStep,
+            is TripStep.Origin,
             -> null
         }
 
@@ -180,15 +179,14 @@ internal class MapViewModel(
         when (thirdLeg) {
             is TripLeg.Defined -> {
                 val destination = thirdLeg.arrival as TripStep.Destination
-                val name = destination.name
-                val destinationAddress = destination.address?.toHouseNumberAndRoadString()
+
                 TripStepMarkerInfo(
                     coordinates = destination.coordinates,
                     iconResourcePath = TRIP_DESTINATION_ICON_PATH,
                     iconSize = TRIP_DESTINATION_ICON_SIZE,
                     iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
                     iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
-                    text = name ?: destinationAddress,
+                    text = destination.name,
                 )
             }
             TripLeg.Undefined -> null

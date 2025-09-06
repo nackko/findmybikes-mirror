@@ -12,9 +12,9 @@ import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadSt
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.entity.TripStep.Destination
-import city.ludos.findmybikes.core.location.domain.entity.TripStep.DestinationStation
-import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStation
-import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginUser
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.DestinationStationStep
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.Origin
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStationStep
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -46,7 +46,7 @@ actual fun openNavigationApp(leg: TripLeg.Defined) {
         }
 
     val items =
-        if (leg.depart is OriginUser) {
+        if (leg.depart is Origin) {
             listOf(dst)
         } else {
             listOf(src, dst)
@@ -75,8 +75,8 @@ private fun mkItem(
 
 private fun label(step: TripStep): String? =
     when (step) {
-        is OriginUser -> null
-        is OriginStation -> step.name
-        is DestinationStation -> step.name
+        is Origin -> null
+        is OriginStationStep -> step.name
+        is DestinationStationStep -> step.name
         is Destination -> step.name ?: step.address?.toHouseNumberAndRoadString()
     }

@@ -34,7 +34,7 @@ class AutoSelectTripOriginStationUseCase(
             AutoSelectionData(
                 stationList = networkStatus,
                 currentTripOrigin = tripOrigin,
-                originUser = userLocationResult,
+                origin = userLocationResult,
             )
         }.takeWhile { data -> data.currentTripOrigin == null }
             .collect { data ->
@@ -45,12 +45,12 @@ class AutoSelectTripOriginStationUseCase(
     private fun tryAutoSelectStation(data: AutoSelectionData) {
         val nearestStation = findNearestAvailableStation(data) ?: return
 
-        setTripOriginStationUseCase(originStation = nearestStation)
+        setTripOriginStationUseCase(originStationStep = nearestStation)
     }
 
-    private fun findNearestAvailableStation(data: AutoSelectionData): TripStep.OriginStation? {
+    private fun findNearestAvailableStation(data: AutoSelectionData): TripStep.OriginStationStep? {
         val stationList = data.stationList.getOrNull()
-        val userLocation = data.originUser
+        val userLocation = data.origin
 
         if (stationList.isNullOrEmpty()) {
             return null
@@ -64,8 +64,8 @@ class AutoSelectTripOriginStationUseCase(
             }?.toTripOriginStation()
     }
 
-    private fun Station.toTripOriginStation(): TripStep.OriginStation =
-        TripStep.OriginStation(
+    private fun Station.toTripOriginStation(): TripStep.OriginStationStep =
+        TripStep.OriginStationStep(
             id = this.id,
             coordinates = this.coordinates,
             name = this.name,
@@ -74,7 +74,7 @@ class AutoSelectTripOriginStationUseCase(
 
     private data class AutoSelectionData(
         val stationList: Result<List<Station>>,
-        val currentTripOrigin: TripStep.OriginStation?,
-        val originUser: TripStep.OriginUser,
+        val currentTripOrigin: TripStep.OriginStationStep?,
+        val origin: TripStep.Origin,
     )
 }

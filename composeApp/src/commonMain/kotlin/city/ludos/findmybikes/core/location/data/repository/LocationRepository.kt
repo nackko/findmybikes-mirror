@@ -20,7 +20,7 @@ import city.ludos.findmybikes.core.location.data.datasource.UserLocationDataSour
 import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResponseDto
 import city.ludos.findmybikes.core.location.data.datasource.dto.toDomain
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
-import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStation
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStationStep
 import city.ludos.findmybikes.core.mobility.domain.entity.toSearchResult
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
@@ -42,12 +42,12 @@ class LocationRepository(
     private val localSearchLocationDataSource: LocalSearchLocationDataSource,
     userLocationResultMapper: (
         Result<Coordinates>,
-    ) -> Result<TripStep.OriginUser> = { locationResult ->
+    ) -> Result<TripStep.Origin> = { locationResult ->
         locationResult.fold(
             onSuccess = { userCoordinates ->
                 Result.success(
                     value =
-                        TripStep.OriginUser(
+                        TripStep.Origin(
                             coordinates = userCoordinates,
                         ),
                 )
@@ -68,22 +68,22 @@ class LocationRepository(
     },
     private val scope: CoroutineScope,
 ) : LocationRepositoryInterface {
-    private val _tripOriginStationFlow =
-        MutableStateFlow<OriginStation?>(null)
+    private val _tripOriginStationStepFlow =
+        MutableStateFlow<OriginStationStep?>(null)
 
-    override val tripOriginStationFlow: StateFlow<OriginStation?> = _tripOriginStationFlow
+    override val tripOriginStationStepFlow: StateFlow<OriginStationStep?> = _tripOriginStationStepFlow
 
-    override fun setTripOriginStation(originStation: OriginStation?) {
-        _tripOriginStationFlow.value = originStation
+    override fun setTripOriginStation(originStationStep: OriginStationStep?) {
+        _tripOriginStationStepFlow.value = originStationStep
     }
 
-    private val _tripDestinationStationFlow =
-        MutableStateFlow<TripStep.DestinationStation?>(null)
+    private val _tripDestinationStationStepFlow =
+        MutableStateFlow<TripStep.DestinationStationStep?>(null)
 
-    override val tripDestinationStationFlow: StateFlow<TripStep.DestinationStation?> = _tripDestinationStationFlow
+    override val tripDestinationStationStepFlow: StateFlow<TripStep.DestinationStationStep?> = _tripDestinationStationStepFlow
 
-    override fun setTripDestinationStation(destinationStation: TripStep.DestinationStation?) {
-        _tripDestinationStationFlow.value = destinationStation
+    override fun setTripDestinationStation(destinationStationStep: TripStep.DestinationStationStep?) {
+        _tripDestinationStationStepFlow.value = destinationStationStep
     }
 
     private val _tripDestinationFlow =
@@ -186,7 +186,7 @@ class LocationRepository(
             )
     }
 
-    private val _originUserFlow =
+    private val _originFlow =
         userLocationDataSource
             .getLocationFlow()
             .map(transform = userLocationResultMapper)
@@ -197,7 +197,7 @@ class LocationRepository(
                 initialValue = Result.failure(exception = UserLocationUpdateException.Waiting),
             )
 
-    override val originUserFlow: StateFlow<Result<TripStep.OriginUser>> = _originUserFlow
+    override val originFlow: StateFlow<Result<TripStep.Origin>> = _originFlow
 
     private fun mergeLocalAndRemoteResultList(
         local: List<SearchResult>,
@@ -210,7 +210,7 @@ class LocationRepository(
     }
 }
 
-fun Flow<Result<TripStep.OriginUser>>.distinctUntilFar(thresholdMeters: Double): Flow<Result<TripStep.OriginUser>> {
+fun Flow<Result<TripStep.Origin>>.distinctUntilFar(thresholdMeters: Double): Flow<Result<TripStep.Origin>> {
     var lastCoords: Coordinates? = null
     return transform { result ->
         result

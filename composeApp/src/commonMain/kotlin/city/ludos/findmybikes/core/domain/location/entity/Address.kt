@@ -17,18 +17,3 @@ data class Address(
     val state: String? = null,
     val country: String? = null,
 )
-
-fun Address.toCompleteString() =
-    "$houseNumber " +
-        listOfNotNull(
-            road?.takeIf { it.isNotEmpty() },
-            city?.takeIf { it.isNotEmpty() },
-            state?.takeIf { it.isNotEmpty() },
-            country?.takeIf { it.isNotEmpty() },
-        ).joinToString(", ")
-
-fun Address.toHouseNumberAndRoadString() =
-    "$houseNumber " +
-        listOfNotNull(
-            road?.takeIf { it.isNotEmpty() },
-        ).joinToString(" ")

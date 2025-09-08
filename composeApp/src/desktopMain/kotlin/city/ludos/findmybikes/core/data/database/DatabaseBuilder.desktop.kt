@@ -9,7 +9,7 @@ package city.ludos.findmybikes.core.data.database
 
 import app.cash.sqldelight.db.SqlDriver
 
-actual fun buildDatabaseDriver(
+actual fun buildPlatformDatabaseDriver(
     platformContext: Any?,
     databaseName: String,
 ): SqlDriver {

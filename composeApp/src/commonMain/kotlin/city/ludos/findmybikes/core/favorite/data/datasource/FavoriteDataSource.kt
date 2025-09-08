@@ -8,13 +8,15 @@
 package city.ludos.findmybikes.core.favorite.data.datasource
 
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
+import city.ludos.findmybikes.core.domain.location.entity.Address
+import kotlinx.coroutines.flow.Flow
 
 interface FavoriteDataSource {
     fun <T> inTransaction(block: () -> T): T
 
     fun isFavoriteDestination(favoriteId: String): Boolean
 
-    fun getFavoriteListByMobilityNetwork(mobilityNetworkId: String): List<Favorite>
+    fun getFavoriteListByMobilityNetwork(mobilityNetworkId: String): Flow<List<Favorite>>
 
     fun insertStationFavoriteBase(
         id: String,
@@ -37,6 +39,7 @@ interface FavoriteDataSource {
         latitude: Double,
         longitude: Double,
         attributions: String,
+        address: Address?,
     )
 
     fun insertAddressFavoriteBase(
@@ -46,8 +49,8 @@ interface FavoriteDataSource {
 
     fun insertAddressFavoriteData(
         baseId: String,
-        name: String,
         latitude: Double,
         longitude: Double,
+        address: Address,
     )
 }

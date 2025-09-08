@@ -8,9 +8,11 @@
 package city.ludos.findmybikes.feature.find.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.BottomSheetScaffoldState
@@ -29,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -40,6 +43,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.feature.destinationsheet.ui.DestinationSheetView
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.SearchResultId
 import city.ludos.findmybikes.feature.find.ui.component.FindContent
 import city.ludos.findmybikes.feature.find.ui.component.FindErrorText
@@ -89,6 +93,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 isCityBikEsRequestInFlightUseCase = getKoin().get(),
                 addFavoriteUseCase = getKoin().get(),
                 isFavoriteDestinationUseCase = getKoin().get(),
+                getFavoriteListUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()
@@ -154,6 +159,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
         openAppSettings = { permissionState.openAppSettings() },
         onPageSelected = viewModel::onPageSelected,
         onSearchResultClick = viewModel::onSearchResultClick,
+        onFavoriteClick = viewModel::onFavoriteClick,
         bottomSheetState = bottomSheetState,
         hideBottomSheet = {
             focusManager.clearFocus()
@@ -196,6 +202,7 @@ internal fun FindUi(
     bottomSheetState: BottomSheetScaffoldState,
     onPageSelected: (TabSelection) -> Unit,
     onSearchResultClick: (SearchResultId) -> Unit,
+    onFavoriteClick: (FavoriteId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(permissionStatus) {
@@ -217,6 +224,9 @@ internal fun FindUi(
         }
     }
 
+    val density = LocalDensity.current
+    val isKeyboardOnScreen = WindowInsets.ime.getBottom(density) > 0
+
     BottomSheetScaffold(
         modifier =
             modifier
@@ -237,13 +247,20 @@ internal fun FindUi(
         sheetContainerColor = MaterialTheme.colorScheme.inverseSurface,
         sheetContent = {
             DestinationSheetView(
-                onSearchResultClick = { searchResultId ->
-                    onSearchResultClick(searchResultId)
-                },
+                onSearchResultClick = onSearchResultClick,
+                onFavoriteClick = onFavoriteClick,
+                isKeyboardOnScreen = isKeyboardOnScreen,
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .fillMaxHeight(SHEET_HEIGHT_SCREEN_PERCENTS),
+                        .fillMaxHeight(
+                            fraction =
+                                if (isKeyboardOnScreen) {
+                                    SHEET_HEIGHT_SCREEN_PERCENTS_KEYBOARD_VISIBLE
+                                } else {
+                                    SHEET_HEIGHT_SCREEN_PERCENTS
+                                },
+                        ),
             )
         },
     ) { paddingValues ->
@@ -302,3 +319,5 @@ internal const val SCAFFOLD_TAG = "FindUi:Scaffold"
 internal const val TOP_APP_BAR_TAG = "FindUi:TopAppBar"
 
 private const val SHEET_HEIGHT_SCREEN_PERCENTS = 0.72f
+
+expect val SHEET_HEIGHT_SCREEN_PERCENTS_KEYBOARD_VISIBLE: Float

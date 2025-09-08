@@ -7,11 +7,12 @@
 
 package city.ludos.findmybikes.core.favorite.data.repository
 
+import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
-import city.ludos.findmybikes.core.domain.location.entity.toCompleteString
-import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadString
+import city.ludos.findmybikes.core.domain.location.entity.toCompleteDisplayString
 import city.ludos.findmybikes.core.favorite.data.datasource.FavoriteDataSource
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import kotlinx.coroutines.flow.Flow
 
 class FavoriteRepository(
     private val favoriteDataSource: FavoriteDataSource,
@@ -32,9 +33,9 @@ class FavoriteRepository(
                 )
                 favoriteDataSource.insertAddressFavoriteData(
                     baseId = favoriteId,
-                    name = favoriteDestination.address.toHouseNumberAndRoadString(),
                     latitude = favoriteDestination.coordinates.latitude,
                     longitude = favoriteDestination.coordinates.longitude,
+                    address = favoriteDestination.address,
                 )
             }
         }
@@ -54,6 +55,7 @@ class FavoriteRepository(
                     name = favoriteDestination.name,
                     latitude = favoriteDestination.coordinates.latitude,
                     longitude = favoriteDestination.coordinates.longitude,
+                    address = favoriteDestination.address,
                     attributions = "None",
                 )
             }
@@ -82,6 +84,11 @@ class FavoriteRepository(
     ): Boolean =
         favoriteDataSource
             .isFavoriteDestination(destination.generateFavoriteId(mobilityNetworkId = mobilityNetworkId))
+
+    override fun getFavoriteList(mobilityNetworkId: String): Flow<List<Favorite>> =
+        favoriteDataSource.getFavoriteListByMobilityNetwork(
+            mobilityNetworkId = mobilityNetworkId,
+        )
 }
 
 fun TripStep.Destination.generateFavoriteId(mobilityNetworkId: String) =
@@ -89,7 +96,7 @@ fun TripStep.Destination.generateFavoriteId(mobilityNetworkId: String) =
         is TripStep.Destination.DestinationAddress -> {
             "${ADDRESS_FAVORITE_ID_PREFIX}${mobilityNetworkId}_" +
                 address
-                    .toCompleteString()
+                    .toCompleteDisplayString()
                     .lowercase()
                     .trim()
                     .hashCode()
@@ -103,7 +110,7 @@ fun TripStep.Destination.generateFavoriteId(mobilityNetworkId: String) =
                     .hashCode()
                     .toString(16) + "_" +
                 address
-                    ?.toCompleteString()
+                    ?.toCompleteDisplayString()
                     ?.lowercase()
                     .orEmpty()
                     .trim()

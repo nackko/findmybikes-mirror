@@ -24,9 +24,10 @@ import findmybikes.composeapp.generated.resources.no_search_result
 import org.jetbrains.compose.resources.stringResource
 
 internal typealias SearchResultId = String
+internal typealias FavoriteId = String
 
 @Composable
-internal fun DestinationSheetList(
+internal fun DestinationSheetSearchResultList(
     searchResultList: List<SearchResultUiModel>,
     onSearchResultClick: (SearchResultId) -> Unit,
     modifier: Modifier = Modifier,
@@ -45,7 +46,7 @@ internal fun DestinationSheetList(
                             .clickable { onSearchResultClick(searchResult.id) }
                             .defaultMinSize(minHeight = Large.Xs),
                 ) {
-                    DestinationSheetListItemTitle(
+                    DestinationSheetSearchResultListItemTitle(
                         text =
                             when (searchResult) {
                                 NoResult -> stringResource(resource = Res.string.no_search_result)

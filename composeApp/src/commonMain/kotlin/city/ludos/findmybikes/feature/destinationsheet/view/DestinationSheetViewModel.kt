@@ -11,12 +11,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.LocationSearchException
+import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Address
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Place
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Station
-import city.ludos.findmybikes.core.domain.location.entity.toCompleteString
-import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadString
+import city.ludos.findmybikes.core.domain.location.entity.toCompleteDisplayString
+import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadDisplayString
+import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState
@@ -25,28 +27,41 @@ import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseC
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Success
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import city.ludos.findmybikes.feature.destinationsheet.ui.FavoriteUiModel
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel.Error
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel.NoResult
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 internal class DestinationSheetViewModel(
     private val getSearchResultFlowUseCase: GetSearchResultFlowUseCase,
     private val submitSearchQueryUseCase: SubmitSearchQueryUseCase,
     private val getCurrentMobilityNetworkDetailsUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
+    private val getFavoriteListFlowUseCase: GetFavoriteListFlowUseCase,
     throttledSearchUseCase: ThrottledSearchUseCaseInterface,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = DestinationSheetUiState())
     val uiState: StateFlow<DestinationSheetUiState> = _uiState.asStateFlow()
+
+    private val _uiEventChannel = Channel<DestinationSheetUiEvent>(capacity = BUFFERED)
+    val uiEventChannel: Flow<DestinationSheetUiEvent> = _uiEventChannel.receiveAsFlow()
 
     private val latestQuery = MutableStateFlow("")
 
@@ -61,10 +76,17 @@ internal class DestinationSheetViewModel(
             .launchIn(viewModelScope)
 
         observeSearchResults()
+        observeFavorites()
     }
 
     internal fun onSearchFieldValueChange(text: String) {
         _uiState.update { previousUiState ->
+            if (previousUiState.searchFieldText.isNotEmpty() && text.isEmpty()) {
+                viewModelScope.launch {
+                    _uiEventChannel.send(DestinationSheetUiEvent.ClearFocus)
+                }
+            }
+
             previousUiState.copy(
                 searchFieldText = text,
             )
@@ -136,6 +158,24 @@ internal class DestinationSheetViewModel(
             }.launchIn(viewModelScope)
     }
 
+    private fun observeFavorites() {
+        getCurrentMobilityNetworkDetailsUseCase()
+            .filterNotNull()
+            .flatMapLatest { mobilityNetworkDetails ->
+                getFavoriteListFlowUseCase(mobilityNetworkId = mobilityNetworkDetails.id)
+            }.map { favoriteList ->
+                favoriteList.map { favorite ->
+                    favorite.toUiModel()
+                }
+            }.onEach { favoriteUiModelList ->
+                _uiState.update { previousUiState ->
+                    previousUiState.copy(
+                        favoritesList = favoriteUiModelList,
+                    )
+                }
+            }.launchIn(viewModelScope)
+    }
+
     private fun clearResults() {
         _uiState.update { previousUiState ->
             previousUiState.copy(
@@ -175,7 +215,13 @@ internal data class DestinationSheetUiState(
     val searchFieldText: String = "",
     val isSearchProgressIndicatorVisible: Boolean = false,
     val searchResultList: List<SearchResultUiModel> = emptyList(),
+    val favoritesList: List<FavoriteUiModel> = emptyList(),
 )
+
+@KoverExclude
+internal sealed class DestinationSheetUiEvent {
+    object ClearFocus : DestinationSheetUiEvent()
+}
 
 internal fun List<SearchResult>.toUiModels(): List<SearchResultUiModel> =
     map { result ->
@@ -190,14 +236,20 @@ internal fun List<SearchResult>.toUiModels(): List<SearchResultUiModel> =
                 SearchResultUiModel.Result(
                     id = result.id,
                     title = result.name,
-                    subtitle = result.address!!.toHouseNumberAndRoadString(),
+                    subtitle = result.address?.toHouseNumberAndRoadDisplayString().orEmpty(),
                 )
 
             is Address ->
                 SearchResultUiModel.Result(
                     id = result.id,
-                    title = result.address!!.toCompleteString(),
+                    title = result.address?.toCompleteDisplayString().orEmpty(),
                     subtitle = "",
                 )
         }
     }
+
+private fun Favorite.toUiModel() =
+    FavoriteUiModel(
+        id = id,
+        name = displayName,
+    )

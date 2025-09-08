@@ -7,7 +7,9 @@
 
 package city.ludos.findmybikes.core.domain.favorite.repository
 
+import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import kotlinx.coroutines.flow.Flow
 
 interface FavoriteRepositoryInterface {
     suspend fun addFavorite(
@@ -19,4 +21,6 @@ interface FavoriteRepositoryInterface {
         mobilityNetworkId: String,
         destination: TripStep.Destination,
     ): Boolean
+
+    fun getFavoriteList(mobilityNetworkId: String): Flow<List<Favorite>>
 }

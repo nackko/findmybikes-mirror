@@ -8,21 +8,29 @@
 package city.ludos.findmybikes.feature.destinationsheet.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.DESTINATION_SHEET_CONTENT_TAG
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.DestinationSheetContent
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.SearchResultId
+import city.ludos.findmybikes.feature.destinationsheet.view.DestinationSheetUiEvent
 import city.ludos.findmybikes.feature.destinationsheet.view.DestinationSheetViewModel
+import kotlinx.coroutines.flow.Flow
 import org.koin.mp.KoinPlatform.getKoin
 
 @KoverExclude
 @Composable
 internal fun DestinationSheetView(
     onSearchResultClick: (SearchResultId) -> Unit,
+    onFavoriteClick: (FavoriteId) -> Unit,
+    isKeyboardOnScreen: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val viewModel: DestinationSheetViewModel =
@@ -32,6 +40,7 @@ internal fun DestinationSheetView(
                 throttledSearchUseCase = getKoin().get(),
                 submitSearchQueryUseCase = getKoin().get(),
                 getCurrentMobilityNetworkDetailsUseCase = getKoin().get(),
+                getFavoriteListFlowUseCase = getKoin().get(),
             )
         }
 
@@ -46,6 +55,10 @@ internal fun DestinationSheetView(
             viewModel.onSearchResultClick()
             onSearchResultClick(searchResultId)
         },
+        onFavoriteClick = onFavoriteClick,
+        isKeyboardOnScreen = isKeyboardOnScreen,
+        uiEventFlow = viewModel.uiEventChannel,
+        favoriteList = uiState.favoritesList,
         modifier = modifier,
     )
 }
@@ -54,22 +67,38 @@ internal fun DestinationSheetView(
 internal fun DestinationSheetUi(
     searchFieldText: String,
     isSearchProgressIndicatorVisible: Boolean,
+    isKeyboardOnScreen: Boolean,
+    uiEventFlow: Flow<DestinationSheetUiEvent>,
+    favoriteList: List<FavoriteUiModel>,
     searchResultList: List<SearchResultUiModel>,
     onSearchFieldValueChange: (String) -> Unit,
     onSearchResultClick: (SearchResultId) -> Unit,
+    onFavoriteClick: (FavoriteId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(uiEventFlow) {
+        uiEventFlow.collect { event ->
+            when (event) {
+                DestinationSheetUiEvent.ClearFocus -> focusManager.clearFocus(force = true)
+            }
+        }
+    }
+
     DestinationSheetContent(
         searchFieldText = searchFieldText,
+        isFavoriteListVisible = searchFieldText.isEmpty() && !isKeyboardOnScreen,
         isSearchProgressIndicatorVisible = isSearchProgressIndicatorVisible,
         searchResultList = searchResultList,
         onSearchFieldValueChange = onSearchFieldValueChange,
         onSearchResultClick = onSearchResultClick,
+        onFavoriteClick = onFavoriteClick,
+        favoriteList = favoriteList,
         modifier =
             modifier
-                .testTag(tag = CONTENT_TAG),
+                .testTag(tag = DESTINATION_SHEET_CONTENT_TAG),
     )
 }
 
-internal const val CONTENT_TAG = "DestinationSheetUi:Content"
 internal const val SEARCH_FIELD_TAG = "DestinationSheetUi:SearchField"

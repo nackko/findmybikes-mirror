@@ -1,7 +1,10 @@
+import city.ludos.findmybikes.core.domain.favorite.entity.FavoriteType;
+import city.ludos.findmybikes.core.domain.location.entity.Address;
+
 -- Core favorites data
 CREATE TABLE favorite_base (
     id TEXT PRIMARY KEY,
-    type TEXT NOT NULL CHECK(type IN ('station', 'place', 'address')),
+    type TEXT AS FavoriteType NOT NULL,
     display_name TEXT NOT NULL DEFAULT '',
     ui_order_index INTEGER NOT NULL,
     network_id TEXT NOT NULL,
@@ -21,6 +24,7 @@ CREATE TABLE favorite_place (
     name TEXT NOT NULL,
     latitude REAL NOT NULL,
     longitude REAL NOT NULL,
+    address TEXT AS Address,
     attributions TEXT,
     FOREIGN KEY(base_id) REFERENCES favorite_base(id) ON DELETE CASCADE
 );
@@ -28,9 +32,9 @@ CREATE TABLE favorite_place (
 -- Address-specific data (coordinates stored directly)
 CREATE TABLE favorite_address (
     base_id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
     latitude REAL NOT NULL,
     longitude REAL NOT NULL,
+    address TEXT AS Address,
     FOREIGN KEY(base_id) REFERENCES favorite_base(id) ON DELETE CASCADE
 );
 
@@ -40,47 +44,36 @@ CREATE INDEX IF NOT EXISTS idx_favorite_base_network_type ON favorite_base(netwo
 
 selectAllFavorites:
 SELECT
-    favorite_base.id,
-    favorite_base.type,
-    favorite_base.display_name,
-    favorite_base.ui_order_index,
-    COALESCE(
-        CASE favorite_base.type
-            WHEN 'station' THEN station.name
-            WHEN 'place' THEN place.name
-            WHEN 'address' THEN address.name
-        END,
-        'No name'
-    ) AS default_name,
-    COALESCE(
-        CASE favorite_base.type
-            WHEN 'station' THEN station.latitude
-            WHEN 'place' THEN place.latitude
-            WHEN 'address' THEN address.latitude
-        END,
-        0.0
-    ) AS latitude,
-    COALESCE(
-        CASE favorite_base.type
-            WHEN 'station' THEN station.longitude
-            WHEN 'place' THEN place.longitude
-            WHEN 'address' THEN address.longitude
-        END,
-        0.0
-    ) AS longitude
-FROM favorite_base
-LEFT JOIN favorite_station fav_station ON favorite_base.id = fav_station.base_id
-LEFT JOIN station ON fav_station.station_id = station.station_id
-    AND station.network_id = favorite_base.network_id
-LEFT JOIN favorite_place place ON favorite_base.id = place.base_id
-LEFT JOIN favorite_address address ON favorite_base.id = address.base_id
-WHERE favorite_base.network_id = ?
-ORDER BY favorite_base.ui_order_index;
+  fav_base.id,
+  fav_base.type,
+  fav_base.display_name,
+  fav_base.ui_order_index,
+
+  fav_station.station_id AS station_id,
+
+  COALESCE(station.name, fav_place.name) AS default_name,
+
+  COALESCE(station.latitude, fav_place.latitude, fav_address.latitude, 0.0)  AS latitude,
+  COALESCE(station.longitude, fav_place.longitude, fav_address.longitude, 0.0) AS longitude,
+
+  COALESCE(fav_place.address, fav_address.address) AS address
+
+FROM favorite_base fav_base
+LEFT JOIN favorite_station fav_station
+  ON fav_base.id = fav_station.base_id AND fav_base.type = 'STATION'
+LEFT JOIN station station
+  ON fav_station.station_id = station.station_id AND station.network_id = fav_base.network_id
+LEFT JOIN favorite_place fav_place
+  ON fav_base.id = fav_place.base_id AND fav_base.type = 'PLACE'
+LEFT JOIN favorite_address fav_address
+  ON fav_base.id = fav_address.base_id AND fav_base.type = 'ADDRESS'
+WHERE fav_base.network_id = ?
+ORDER BY fav_base.ui_order_index;
 
 -- Insert station favorite (requires transaction)
 insertStationFavoriteBase:
 INSERT INTO favorite_base(id, type, ui_order_index, network_id)
-SELECT :id, 'station', COALESCE(MAX(ui_order_index), 0) + 1, :network_id
+SELECT :id, 'STATION', COALESCE(MAX(ui_order_index), 0) + 1, :network_id
 FROM favorite_base
 WHERE network_id = :network_id;
 
@@ -91,23 +84,23 @@ VALUES (?, ?);
 -- Insert place favorite (requires transaction)
 insertPlaceFavoriteBase:
 INSERT INTO favorite_base(id, type, ui_order_index, network_id)
-SELECT :id, 'place', COALESCE(MAX(ui_order_index), 0) + 1, :network_id
+SELECT :id, 'PLACE', COALESCE(MAX(ui_order_index), 0) + 1, :network_id
 FROM favorite_base
 WHERE network_id = :network_id;
 
 insertPlaceFavoriteData:
-INSERT INTO favorite_place(base_id, name, latitude, longitude, attributions)
-VALUES (?, ?, ?, ?, ?);
+INSERT INTO favorite_place(base_id, name, latitude, longitude, attributions, address)
+VALUES (?, ?, ?, ?, ?, ?);
 
 -- Insert address favorite (requires transaction)
 insertAddressFavoriteBase:
 INSERT INTO favorite_base(id, type, ui_order_index, network_id)
-SELECT :id, 'address', COALESCE(MAX(ui_order_index), 0) + 1, :network_id
+SELECT :id, 'ADDRESS', COALESCE(MAX(ui_order_index), 0) + 1, :network_id
 FROM favorite_base
 WHERE network_id = :network_id;
 
 insertAddressFavoriteData:
-INSERT INTO favorite_address(base_id, name, latitude, longitude)
+INSERT INTO favorite_address(base_id, latitude, longitude, address)
 VALUES (?, ?, ?, ?);
 
 -- Update operations

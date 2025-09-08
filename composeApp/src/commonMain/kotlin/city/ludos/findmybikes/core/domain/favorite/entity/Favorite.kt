@@ -8,13 +8,12 @@
 package city.ludos.findmybikes.core.domain.favorite.entity
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
 
 @KoverExclude
 data class Favorite(
     val id: String,
-    val name: String,
     val displayName: String,
     val uiIndex: Int,
-    val coordinates: Coordinates,
+    val destination: TripStep.Destination,
 )

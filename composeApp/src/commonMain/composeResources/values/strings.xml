@@ -17,6 +17,7 @@
   <string name="location_template">in %1$s, %2$s</string>
   <!-- Used to build the status string -->
   <string name="moments">Moments</string>
+  <string name="no_favorite">No Favorites</string>
   <!-- Displayed when the search query string does not yield any results -->
   <string name="no_search_result">No results</string>
   <!-- Label on the open settings button for location permission -->

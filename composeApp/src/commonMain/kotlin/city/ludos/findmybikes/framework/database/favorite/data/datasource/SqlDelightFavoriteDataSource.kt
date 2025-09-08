@@ -7,14 +7,20 @@
 
 package city.ludos.findmybikes.framework.database.favorite.data.datasource
 
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
 import city.ludos.findmybikes.core.data.database.FindmybikesDatabase
 import city.ludos.findmybikes.core.data.database.SelectAllFavorites
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
+import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.favorite.data.datasource.FavoriteDataSource
 import city.ludos.findmybikes.framework.database.favorite.data.toDomain
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.map
 
 class SqlDelightFavoriteDataSource(
     private val database: FindmybikesDatabase,
+    private val scope: CoroutineScope,
     private val selectAllMapper: (SelectAllFavorites) -> Favorite = { dbFavorite ->
         dbFavorite.toDomain()
     },
@@ -30,8 +36,11 @@ class SqlDelightFavoriteDataSource(
     override fun getFavoriteListByMobilityNetwork(mobilityNetworkId: String) =
         database.favoritesQueries
             .selectAllFavorites(network_id = mobilityNetworkId)
-            .executeAsList()
-            .map { selectAllMapper(it) }
+            .asFlow()
+            .mapToList(context = scope.coroutineContext)
+            .map { queryResult ->
+                queryResult.map { selectAllMapper(it) }
+            }
 
     override fun insertStationFavoriteBase(
         id: String,
@@ -72,6 +81,7 @@ class SqlDelightFavoriteDataSource(
         latitude: Double,
         longitude: Double,
         attributions: String,
+        address: Address?,
     ) {
         database.favoritesQueries
             .insertPlaceFavoriteData(
@@ -80,6 +90,7 @@ class SqlDelightFavoriteDataSource(
                 latitude = latitude,
                 longitude = longitude,
                 attributions = attributions,
+                address = address,
             )
     }
 
@@ -96,16 +107,16 @@ class SqlDelightFavoriteDataSource(
 
     override fun insertAddressFavoriteData(
         baseId: String,
-        name: String,
         latitude: Double,
         longitude: Double,
+        address: Address,
     ) {
         database.favoritesQueries
             .insertAddressFavoriteData(
                 base_id = baseId,
-                name = name,
                 latitude = latitude,
                 longitude = longitude,
+                address = address,
             )
     }
 }

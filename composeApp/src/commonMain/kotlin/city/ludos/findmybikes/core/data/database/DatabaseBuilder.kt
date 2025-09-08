@@ -11,12 +11,12 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlCursor
 import app.cash.sqldelight.db.SqlDriver
 
-fun buildDatabase(
+fun buildDatabaseDriver(
     platformContext: Any?,
     databaseName: String,
 ): SqlDriver {
     val driver =
-        buildDatabaseDriver(
+        buildPlatformDatabaseDriver(
             platformContext = platformContext,
             databaseName = databaseName,
         )
@@ -40,7 +40,7 @@ fun buildDatabase(
     return driver
 }
 
-expect fun buildDatabaseDriver(
+expect fun buildPlatformDatabaseDriver(
     platformContext: Any?,
     databaseName: String,
 ): SqlDriver

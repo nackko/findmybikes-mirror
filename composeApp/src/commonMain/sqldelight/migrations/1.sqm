@@ -1,6 +1,9 @@
+import city.ludos.findmybikes.core.domain.favorite.entity.FavoriteType;
+import city.ludos.findmybikes.core.domain.location.entity.Address;
+
 CREATE TABLE favorite_base (
     id TEXT PRIMARY KEY,
-    type TEXT NOT NULL CHECK(type IN ('station', 'place', 'address')),
+    type TEXT AS FavoriteType NOT NULL,
     display_name TEXT NOT NULL DEFAULT '',
     ui_order_index INTEGER NOT NULL,
     network_id TEXT NOT NULL,
@@ -18,15 +21,16 @@ CREATE TABLE favorite_place (
     name TEXT NOT NULL,
     latitude REAL NOT NULL,
     longitude REAL NOT NULL,
+    address TEXT AS Address,
     attributions TEXT,
     FOREIGN KEY(base_id) REFERENCES favorite_base(id) ON DELETE CASCADE
 );
 
 CREATE TABLE favorite_address (
     base_id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
     latitude REAL NOT NULL,
     longitude REAL NOT NULL,
+    address TEXT AS Address,
     FOREIGN KEY(base_id) REFERENCES favorite_base(id) ON DELETE CASCADE
 );
 

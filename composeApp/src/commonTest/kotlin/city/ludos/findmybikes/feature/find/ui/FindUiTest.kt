@@ -1,8 +1,8 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (c) 2025 ludos.city Inc.
+ * Copyright (c) 2025 ludos.city
  *
- * Created on July 17, 2025 by nackko.
+ * Created on July 17, 2025 by nackko. (UI tests updated)
  */
 
 package city.ludos.findmybikes.feature.find.ui
@@ -21,10 +21,15 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
+import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
+import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
+import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
 import city.ludos.findmybikes.core.list.data.DefaultRowStylingStrategy
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
@@ -33,7 +38,6 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetTripFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
@@ -44,6 +48,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseC
 import city.ludos.findmybikes.core.mobility.domain.usecase.OpenNavigationAppUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
+import city.ludos.findmybikes.fake.core.favorite.data.repository.FakeFavoriteRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
@@ -92,31 +97,86 @@ class FindUiTest : KoinTest {
             override val viewModelStore = ViewModelStore()
         }
 
+    /**
+     * Minimal Koin graph to satisfy the DestinationSheetViewModel used inside FindUi's sheet.
+     * We deliberately keep extras (map/rows/originlist) so other UI bits with tags render safely too.
+     */
     private fun createKoinApp(): KoinApplication =
         koinApplication {
             modules(
                 module {
+                    // Scopes/util
                     single<CoroutineScope> { TestScope() }
+
+                    // Repositories
                     single<MobilityRepositoryInterface> {
-                        FakeSuccessLocationRepository()
                         FakeSuccessMobilityRepository(
                             stationList = dummyMobilityNetworkSingleStation().stationList,
                         )
                     }
                     single<LocationRepositoryInterface> { FakeSuccessLocationRepository() }
                     single<AppStateRepositoryInterface> { FakeEmptyAppStateRepository() }
+                    single<FavoriteRepositoryInterface> {
+                        FakeFavoriteRepository(toFavorite = { dest ->
+                            Favorite(
+                                id = "fav-${dest.hashCode()}",
+                                displayName = "Fav",
+                                uiIndex = 1,
+                                destination =
+                                    TripStep.Destination.DestinationStation(
+                                        coordinates =
+                                            Coordinates(
+                                                latitude = 0.0,
+                                                longitude = 0.0,
+                                            ),
+                                        name = "name",
+                                        stationId = "123",
+                                    ),
+                            )
+                        })
+                    }
+
+                    // Favorites repo (only needed for GetFavoriteListFlowUseCase used in DestinationSheet)
+                    single {
+                        FakeFavoriteRepository(
+                            toFavorite = { dest ->
+                                // mapper won't be used in these tests, but repo needs one
+                                Favorite(
+                                    id = "fav-${dest.hashCode()}",
+                                    displayName = "Fav",
+                                    uiIndex = 1,
+                                    destination =
+                                        TripStep.Destination.DestinationStation(
+                                            coordinates =
+                                                Coordinates(
+                                                    latitude = 0.0,
+                                                    longitude = 0.0,
+                                                ),
+                                            name = "name",
+                                            stationId = "123",
+                                        ),
+                                )
+                            },
+                        )
+                    }
+
+                    // Styling strategies (safe defaults so dependent comps can render)
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
                     single<MarkerStylingStrategy> { DefaultMarkerStylingStrategy() }
                     single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
+
+                    // Use cases used by DestinationSheetViewModel
+                    single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
+                    single { GetSearchResultFlowUseCase(repository = get()) }
+                    single { SubmitSearchQueryUseCase(repository = get()) }
+                    single<ThrottledSearchUseCaseInterface> { ThrottledSearchUseCase() }
+                    single { GetFavoriteListFlowUseCase(repository = get()) }
+
+                    // (Optional) other use cases referenced by other UI bits (kept to avoid crashes)
                     single { GetCurrentMobilityNetworkStationListFlowUseCase(repository = get()) }
                     single { GetUserOriginFlowUseCase(repository = get()) }
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
                     single { GetMarkerStylingUseCase(stylingStrategy = get()) }
-                    single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
-                    single { GetSearchResultFlowUseCase(repository = get()) }
-                    single { SubmitSearchQueryUseCase(repository = get()) }
-                    single { SetTripOriginStationUseCase(repository = get()) }
-                    single<ThrottledSearchUseCaseInterface> { ThrottledSearchUseCase() }
                     single { GetTabSelectionFlowUseCase(repository = get()) }
                     single { GetTripDestinationFlowUseCase(repository = get()) }
                     single { SetTripDestinationUseCase(repository = get()) }
@@ -128,11 +188,7 @@ class FindUiTest : KoinTest {
                             appStateRepository = get(),
                         )
                     }
-                    single {
-                        GetTripOriginRecapStylingUseCase(
-                            stylingStrategy = get(),
-                        )
-                    }
+                    single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
                     single {
                         GetTripFlowUseCase(
                             getUserOriginFlowUseCase = get(),
@@ -148,15 +204,6 @@ class FindUiTest : KoinTest {
                             getUserOriginFlowUseCase = get(),
                             getCurrentMobilityNetworkStationListFlowUseCase = get(),
                             getTripDestinationUseCase = get(),
-                            scope = get(),
-                        )
-                    }
-                    single {
-                        GetTripFlowUseCase(
-                            getUserOriginFlowUseCase = get(),
-                            getTripOriginStationFlowUseCase = get(),
-                            getTripDestinationStationFlowUseCase = get(),
-                            getTripDestinationFlowUseCase = get(),
                             scope = get(),
                         )
                     }
@@ -192,9 +239,7 @@ class FindUiTest : KoinTest {
     fun `naughty button state shows button with correct tag`() =
         runComposeUiTest {
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -224,6 +269,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -237,9 +283,7 @@ class FindUiTest : KoinTest {
             var launchLocationPermissionRequestCalled = false
 
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -269,6 +313,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -283,9 +328,7 @@ class FindUiTest : KoinTest {
             var openAppSettingsCalled = false
 
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -315,6 +358,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -329,9 +373,7 @@ class FindUiTest : KoinTest {
             var hideBottomSheetCalled = false
 
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -361,6 +403,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -375,9 +418,7 @@ class FindUiTest : KoinTest {
             var expandBottomSheetCalled = false
 
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -407,6 +448,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -421,9 +463,7 @@ class FindUiTest : KoinTest {
             var onPermissionNotGrantedCalled = false
 
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -453,6 +493,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -467,9 +508,7 @@ class FindUiTest : KoinTest {
             var onPermissionGrantedCalled = false
 
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -499,6 +538,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -513,9 +553,7 @@ class FindUiTest : KoinTest {
             var naughtyButtonClickCalled = false
 
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -545,6 +583,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -560,9 +599,7 @@ class FindUiTest : KoinTest {
     fun `error state shows only error message`() =
         runComposeUiTest {
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -592,6 +629,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -607,9 +645,7 @@ class FindUiTest : KoinTest {
     fun `loading state shows only progress indicator`() =
         runComposeUiTest {
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -639,6 +675,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -654,9 +691,7 @@ class FindUiTest : KoinTest {
     fun `scaffold and top app bar are always displayed`() =
         runComposeUiTest {
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -686,6 +721,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -700,9 +736,7 @@ class FindUiTest : KoinTest {
             var onPermissionNotGrantedCalled = false
 
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -732,6 +766,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -746,9 +781,7 @@ class FindUiTest : KoinTest {
     fun `clear and add-favorite FABs visible show both buttons`() =
         runComposeUiTest {
             setContent {
-                CompositionLocalProvider(
-                    LocalViewModelStoreOwner provides testViewModelStoreOwner,
-                ) {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
                         titleMobilityNetworkName = null,
                         subtitleCity = null,
@@ -778,6 +811,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -820,6 +854,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -862,6 +897,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -906,6 +942,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -953,6 +990,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -998,6 +1036,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -1040,6 +1079,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -1082,6 +1122,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }
@@ -1124,6 +1165,7 @@ class FindUiTest : KoinTest {
                         bottomSheetState = rememberBottomSheetScaffoldState(),
                         onPageSelected = {},
                         onSearchResultClick = {},
+                        onFavoriteClick = {},
                     )
                 }
             }

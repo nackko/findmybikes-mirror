@@ -27,11 +27,13 @@ import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
+import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Address
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Place
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Station
-import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadString
+import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadDisplayString
 import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
@@ -48,6 +50,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import city.ludos.findmybikes.feature.find.ui.component.StatusText
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.HideBottomSheet
@@ -59,6 +62,7 @@ import findmybikes.composeapp.generated.resources.il_y_a
 import findmybikes.composeapp.generated.resources.moments
 import findmybikes.composeapp.generated.resources.pull_to_refresh
 import findmybikes.composeapp.generated.resources.wait_location_fix
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
@@ -68,7 +72,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -81,7 +87,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-@OptIn(ExperimentalTime::class)
+@OptIn(ExperimentalTime::class, ExperimentalCoroutinesApi::class)
 internal class FindViewModel(
     private val startUserLocationUpdateUseCase: StartLocationUpdateUseCase,
     private val getUserOriginFlowUseCase: GetUserOriginFlowUseCase,
@@ -101,6 +107,7 @@ internal class FindViewModel(
     private val isCityBikEsRequestInFlightUseCase: IsCityBikEsRequestInFlightUseCase,
     private val addFavoriteUseCase: AddFavoriteUseCase,
     private val isFavoriteDestinationUseCase: IsFavoriteDestinationUseCase,
+    private val getFavoriteListUseCase: GetFavoriteListFlowUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = FindUiState())
     val uiState: StateFlow<FindUiState> = _uiState.asStateFlow()
@@ -116,6 +123,17 @@ internal class FindViewModel(
                 scope = viewModelScope,
                 started = Eagerly,
                 initialValue = Idle,
+            )
+
+    private val favoriteList: StateFlow<List<Favorite>> =
+        getCurrentMobilityNetworkDetailsFlowUseCase()
+            .filterNotNull()
+            .flatMapLatest { mobilityNetworkDetails ->
+                getFavoriteListUseCase(mobilityNetworkId = mobilityNetworkDetails.id)
+            }.stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = emptyList(),
             )
 
     init {
@@ -205,12 +223,13 @@ internal class FindViewModel(
                     .find { searchResult -> searchResult.id == searchResultId }
                     ?.let { searchResult ->
                         when (searchResult) {
+                            // todo: FMB-172 -- SearchResult has a TripStep.Destination member
                             is Address ->
                                 searchResult.address?.let { address ->
                                     TripStep.Destination.DestinationAddress(
                                         coordinates = searchResult.coordinates,
                                         address = searchResult.address,
-                                        name = searchResult.address.toHouseNumberAndRoadString().orEmpty(),
+                                        name = searchResult.address.toHouseNumberAndRoadDisplayString(),
                                     )
                                 }
                             is Place ->
@@ -233,9 +252,7 @@ internal class FindViewModel(
                             viewModelScope.launch {
                                 setOptimalTripUseCase()
                                 _uiEventChannel.send(HideBottomSheet)
-                            }
 
-                            viewModelScope.launch {
                                 _uiState.update { previousUiState ->
                                     previousUiState.copy(
                                         isClearFloatingActionButtonVisible = true,
@@ -252,6 +269,28 @@ internal class FindViewModel(
                     }
             }
         }
+    }
+
+    internal fun onFavoriteClick(favoriteId: FavoriteId) {
+        favoriteList.value
+            .find { favorite -> favorite.id == favoriteId }
+            ?.let { favorite ->
+                setTripDestinationUseCase(
+                    destination = favorite.destination,
+                )
+                viewModelScope.launch {
+                    setOptimalTripUseCase()
+                    _uiEventChannel.send(HideBottomSheet)
+
+                    _uiState.update { previousUiState ->
+                        previousUiState.copy(
+                            isClearFloatingActionButtonVisible = true,
+                            isAddFavoriteFloatingActionButtonVisible = false,
+                            isTripRecapVisible = true,
+                        )
+                    }
+                }
+            }
     }
 
     internal fun onClearButtonClick() {

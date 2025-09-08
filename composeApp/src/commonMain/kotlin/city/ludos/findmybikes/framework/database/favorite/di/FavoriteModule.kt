@@ -15,5 +15,10 @@ import org.koin.dsl.module
 @KoverExclude
 fun favoriteModule() =
     module {
-        single<FavoriteDataSource> { SqlDelightFavoriteDataSource(database = get()) }
+        single<FavoriteDataSource> {
+            SqlDelightFavoriteDataSource(
+                database = get(),
+                scope = get(),
+            )
+        }
     }

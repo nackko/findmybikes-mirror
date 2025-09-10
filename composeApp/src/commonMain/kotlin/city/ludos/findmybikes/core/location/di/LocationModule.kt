@@ -94,7 +94,6 @@ fun locationModule() =
                 getTripOriginStationFlowUseCase = get(),
                 getTripDestinationStationFlowUseCase = get(),
                 getTripDestinationFlowUseCase = get(),
-                scope = get(),
             )
         }
 

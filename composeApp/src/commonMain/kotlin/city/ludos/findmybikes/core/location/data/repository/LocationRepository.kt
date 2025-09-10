@@ -89,7 +89,7 @@ class LocationRepository(
     private val _tripDestinationFlow =
         MutableStateFlow<TripStep.Destination?>(null)
 
-    override val tripDestinationFlow: StateFlow<TripStep.Destination?> = _tripDestinationFlow
+    override val tripDestinationFlow: Flow<TripStep.Destination?> = _tripDestinationFlow
 
     override fun setTripDestination(destination: TripStep.Destination?) {
         _tripDestinationFlow.value = destination

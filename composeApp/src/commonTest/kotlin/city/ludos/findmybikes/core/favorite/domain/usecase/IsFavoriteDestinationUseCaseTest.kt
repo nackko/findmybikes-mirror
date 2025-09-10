@@ -2,40 +2,31 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city
  *
- * Created on September 06, 2025 by nackko. (updated for FakeFavoriteRepository mapper)
+ * Created on September 06, 2025 by nackko.
  */
 
 package city.ludos.findmybikes.core.favorite.domain.usecase
 
-import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
+import app.cash.turbine.test
 import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.favorite.data.repository.FavoriteRepository
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
-import city.ludos.findmybikes.fake.core.favorite.data.repository.FakeFavoriteRepository
+import city.ludos.findmybikes.fake.core.favorite.data.datasource.FakeFavoriteDataSource
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class IsFavoriteDestinationUseCaseTest {
-    // Provide the required mapper for FakeFavoriteRepository
-    private fun repo(): FakeFavoriteRepository =
-        FakeFavoriteRepository(
-            toFavorite = { dest ->
-                Favorite(
-                    id = "fav-${dest.hashCode().toString(16)}",
-                    displayName = dest.name, // simple, deterministic label for tests
-                    uiIndex = 0,
-                    destination = dest,
-                )
-            },
-        )
+class IsFavoriteDestinationFlowUseCaseTest {
+    private fun repo(): FavoriteRepository = FavoriteRepository(FakeFavoriteDataSource())
 
     @Test
     fun `returns false when destination not a favorite`() =
         runTest {
             val repo = repo()
-            val useCase = IsFavoriteDestinationUseCase(repo)
+            val useCase = IsFavoriteDestinationFlowUseCase(repo)
 
             val netId = "net-A"
             val dest =
@@ -45,15 +36,15 @@ class IsFavoriteDestinationUseCaseTest {
                     address = Address(houseNumber = "10", road = "Main"),
                 )
 
-            val result = useCase(mobilityNetworkId = netId, destination = dest)
-            assertFalse(result)
+            val flow = useCase(netId, dest)
+            assertFalse(flow.first())
         }
 
     @Test
     fun `returns true after repository adds the destination`() =
         runTest {
             val repo = repo()
-            val useCase = IsFavoriteDestinationUseCase(repo)
+            val useCase = IsFavoriteDestinationFlowUseCase(repo)
 
             val netId = "net-A"
             val dest =
@@ -64,17 +55,16 @@ class IsFavoriteDestinationUseCaseTest {
                 )
 
             // Add it first
-            repo.addFavorite(mobilityNetworkId = netId, favoriteDestination = dest)
+            repo.addFavorite(netId, dest)
 
-            val result = useCase(mobilityNetworkId = netId, destination = dest)
-            assertTrue(result)
+            assertTrue(useCase(netId, dest).first())
         }
 
     @Test
     fun `network id is respected (favorite in A is not favorite in B)`() =
         runTest {
             val repo = repo()
-            val useCase = IsFavoriteDestinationUseCase(repo)
+            val useCase = IsFavoriteDestinationFlowUseCase(repo)
 
             val netA = "net-A"
             val netB = "net-B"
@@ -85,20 +75,17 @@ class IsFavoriteDestinationUseCaseTest {
                     stationId = "st-9",
                 )
 
-            repo.addFavorite(mobilityNetworkId = netA, favoriteDestination = dest)
+            repo.addFavorite(netA, dest)
 
-            val inA = useCase(mobilityNetworkId = netA, destination = dest)
-            val inB = useCase(mobilityNetworkId = netB, destination = dest)
-
-            assertTrue(inA)
-            assertFalse(inB)
+            assertTrue(useCase(netA, dest).first())
+            assertFalse(useCase(netB, dest).first())
         }
 
     @Test
     fun `works for all destination kinds (Address, Place, Station)`() =
         runTest {
             val repo = repo()
-            val useCase = IsFavoriteDestinationUseCase(repo)
+            val useCase = IsFavoriteDestinationFlowUseCase(repo)
             val netId = "net-X"
 
             val address =
@@ -120,13 +107,38 @@ class IsFavoriteDestinationUseCaseTest {
                     stationId = "st-1",
                 )
 
-            // Add each one then verify true
             repo.addFavorite(netId, address)
             repo.addFavorite(netId, place)
             repo.addFavorite(netId, station)
 
-            assertTrue(useCase(netId, address))
-            assertTrue(useCase(netId, place))
-            assertTrue(useCase(netId, station))
+            assertTrue(useCase(netId, address).first())
+            assertTrue(useCase(netId, place).first())
+            assertTrue(useCase(netId, station).first())
+        }
+
+    @Test
+    fun `flow emits updates when destination becomes favorite`() =
+        runTest {
+            val repo = repo()
+            val useCase = IsFavoriteDestinationFlowUseCase(repo)
+
+            val netId = "net-live"
+            val dest =
+                TripStep.Destination.DestinationPlace(
+                    coordinates = Coordinates(1.2, 3.4),
+                    name = "Cafe",
+                    address = null,
+                )
+
+            useCase(netId, dest).test {
+                // Initial presence should be false
+                assertFalse(awaitItem())
+
+                // When we add it, presence flips to true
+                repo.addFavorite(netId, dest)
+                assertTrue(awaitItem())
+
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 }

@@ -50,6 +50,7 @@ internal fun DestinationListView(modifier: Modifier = Modifier) {
                 getTripDestinationUseCase = getKoin().get(),
                 getTripDestinationStationUseCase = getKoin().get(),
                 get20BestTripListUseCaseFlow = getKoin().get(),
+                isFavoriteDestinationFlowUseCase = getKoin().get(),
             )
         }
 
@@ -60,6 +61,7 @@ internal fun DestinationListView(modifier: Modifier = Modifier) {
             stationList = mobilityNetworkStationList,
             isRefreshing = isRefreshing,
             isSystemInDarkTheme = isSystemInDarkTheme(),
+            isFavoriteDestination = isTripDestinationFavorite,
             selectedStationId = selectedTripDestinationStationId.orEmpty(),
             onRowClick = viewModel::onRowClick,
             getRowStyling = viewModel::getRowStyling,
@@ -77,6 +79,7 @@ internal fun DestinationListUi(
     isSystemInDarkTheme: Boolean,
     isRefreshing: Boolean,
     stationList: List<ListItemUiModel>,
+    isFavoriteDestination: Boolean,
     selectedStationId: String,
     getRowStyling: (
         AvailabilityLevel,
@@ -98,6 +101,7 @@ internal fun DestinationListUi(
         isRefreshing = isRefreshing,
         isSystemInDarkTheme = isSystemInDarkTheme,
         onPullToRefresh = onPullToRefresh,
+        isFavoriteDestination = isFavoriteDestination,
         modifier =
             modifier
                 .testTag(tag = DESTINATION_LIST_CONTENT_TAG),
@@ -117,6 +121,7 @@ private fun OriginListScreenPreview() {
             isRefreshing = false,
             onPullToRefresh = {},
             isSystemInDarkTheme = false,
+            isFavoriteDestination = false,
             getRowStyling = { _, _, _, _, _, _ ->
                 RowStyling(
                     backgroundColor = Colors.selectedRowBackgroundRed,

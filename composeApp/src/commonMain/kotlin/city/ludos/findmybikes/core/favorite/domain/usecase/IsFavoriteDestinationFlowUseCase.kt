@@ -9,14 +9,15 @@ package city.ludos.findmybikes.core.favorite.domain.usecase
 
 import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import kotlinx.coroutines.flow.Flow
 
-class IsFavoriteDestinationUseCase(
+class IsFavoriteDestinationFlowUseCase(
     private val repository: FavoriteRepositoryInterface,
 ) {
-    suspend operator fun invoke(
+    operator fun invoke(
         mobilityNetworkId: String,
         destination: TripStep.Destination,
-    ): Boolean =
+    ): Flow<Boolean> =
         repository.isFavoriteDestination(
             mobilityNetworkId = mobilityNetworkId,
             destination = destination,

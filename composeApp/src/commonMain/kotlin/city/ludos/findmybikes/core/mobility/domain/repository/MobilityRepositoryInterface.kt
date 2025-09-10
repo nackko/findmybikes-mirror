@@ -21,7 +21,7 @@ interface MobilityRepositoryInterface {
 
     suspend fun getMobilityNetworkList(allowLocalData: Boolean): Result<List<MobilityNetworkDetails>>
 
-    val currentMobilityNetworkDetailsFlow: StateFlow<MobilityNetworkDetails?>
+    val currentMobilityNetworkDetailsFlow: StateFlow<MobilityNetworkDetails?> // todo: FMB-175 -- Flow from db
 
     fun setCurrentMobilityNetworkDetails(mobilityNetworkDetails: MobilityNetworkDetails)
 }

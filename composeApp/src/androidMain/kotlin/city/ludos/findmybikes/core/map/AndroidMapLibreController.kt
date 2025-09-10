@@ -228,23 +228,32 @@ class AndroidMapLibreController(
         paddings: CameraPadding.DirectionalCameraPadding,
     ) {
         map.getStyle { _ ->
-            val boundsBuilder = LatLngBounds.Builder()
-            coordinateListToFrame.forEach { coordinates ->
-                boundsBuilder.include(LatLng(coordinates.latitude, coordinates.longitude))
+
+            val latLngList =
+                coordinateListToFrame.map { coordinate ->
+                    LatLng(coordinate.latitude, coordinate.longitude)
+                }
+
+            if (latLngList.size == 1) {
+                map.animateCamera(
+                    CameraUpdateFactory.newLatLngZoom(
+                        latLngList.first(),
+                        SINGLE_LATLNG_FRAME_ZOOM_LEVEL,
+                    ),
+                    animationDurationMillis,
+                )
+            } else {
+                map.animateCamera(
+                    CameraUpdateFactory.newLatLngBounds(
+                        LatLngBounds.Builder().includes(latLngList).build(),
+                        paddings.left,
+                        paddings.top,
+                        paddings.right,
+                        paddings.bottom,
+                    ),
+                    animationDurationMillis,
+                )
             }
-
-            val bounds = boundsBuilder.build()
-
-            map.animateCamera(
-                CameraUpdateFactory.newLatLngBounds(
-                    bounds,
-                    paddings.left,
-                    paddings.top,
-                    paddings.right,
-                    paddings.bottom,
-                ),
-                animationDurationMillis,
-            )
         }
     }
 
@@ -342,3 +351,5 @@ class AndroidMapLibreController(
         }
     }
 }
+
+private const val SINGLE_LATLNG_FRAME_ZOOM_LEVEL = 14.9

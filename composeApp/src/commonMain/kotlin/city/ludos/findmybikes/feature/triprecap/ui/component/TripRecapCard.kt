@@ -143,7 +143,10 @@ fun TripRecapCard(
                         startIconPainter = painterResource(resource = Icons.Pin.B.inverse),
                         startIconContentDescription = stringResource(resource = thirdLegStartIconContentDescriptionResource),
                         directionsIconPainter = painterResource(resource = Icons.Action.walkingDirection),
-                        endIconPainter = painterResource(resource = Icons.Pin.Search.default),
+                        endIconPainter =
+                            painterResource(
+                                resource = if (isDestinationFavorite) Icons.Pin.Favorite.default else Icons.Pin.Search.default,
+                            ),
                         endIconContentDescription = stringResource(resource = thirdLegEndIconContentDescriptionResource),
                         durationString = thirdLegWalkDuration,
                         onDirectionsClick = onDirectionsThirdLeg,

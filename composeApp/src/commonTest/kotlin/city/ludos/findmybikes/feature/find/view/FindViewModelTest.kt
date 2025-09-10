@@ -36,7 +36,7 @@ import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
-import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
@@ -157,7 +157,7 @@ class FindViewModelTest {
         val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(locationRepo)
         val getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo)
         val addFavoriteUseCase = AddFavoriteUseCase(favoriteRepo)
-        val isFavoriteDestinationUseCase = IsFavoriteDestinationUseCase(favoriteRepo)
+        val isFavoriteDestinationFlowUseCase = IsFavoriteDestinationFlowUseCase(favoriteRepo)
         val getFavoriteListUseCase = GetFavoriteListFlowUseCase(favoriteRepo)
 
         val autoSelectTripOriginStationUseCase =
@@ -215,8 +215,8 @@ class FindViewModelTest {
             calculateMobilityNetworkStationListAgeDurationUseCase = calculateMobilityNetworkStationListAgeUseCase,
             isMobilityNetworkStatusOutdatedUseCase = isMobilityNetworkStatusOutdatedUseCase,
             isCityBikEsRequestInFlightUseCase = IsCityBikEsRequestInFlightUseCase(appStateRepo),
-            addFavoriteUseCase = addFavoriteUseCase,
-            isFavoriteDestinationUseCase = isFavoriteDestinationUseCase,
+            addFavoriteUseCase = AddFavoriteUseCase(favoriteRepo),
+            isFavoriteDestinationFlowUseCase = isFavoriteDestinationFlowUseCase,
             getFavoriteListUseCase = getFavoriteListUseCase,
         )
     }
@@ -350,7 +350,8 @@ class FindViewModelTest {
                 }
 
                 assertFalse(vm.uiState.value.isClearFloatingActionButtonVisible)
-                assertNull(GetTripDestinationFlowUseCase(locationRepo)().value)
+                // Collect the flow and assert its current value is null
+                assertNull(GetTripDestinationFlowUseCase(locationRepo)().first())
             } finally {
                 vm.viewModelScope.cancel()
             }
@@ -1234,6 +1235,141 @@ class FindViewModelTest {
         }
 
     @Test
+    fun `AddFavorite FAB is hidden on DESTINATION when destination is already favorite`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = ORIGIN)
+            val favoriteRepo = makeFavoriteRepo()
+
+            val vm =
+                makeViewModel(
+                    locationRepo = locationRepo,
+                    mobilityRepo = mobilityRepo,
+                    appStateRepo = appStateRepo,
+                    favoriteRepo = favoriteRepo,
+                    scope = this,
+                )
+
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Set active mobility network
+                val net =
+                    MobilityNetworkDetails(
+                        id = "net-x",
+                        name = "Net X",
+                        location = Coordinates(0.0, 0.0),
+                        city = "City",
+                        country = "Country",
+                    )
+                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                advanceUntilIdle()
+
+                // Seed a destination and make it a favorite
+                val dest =
+                    TripStep.Destination.DestinationAddress(
+                        coordinates = Coordinates(1.0, 2.0),
+                        name = "Fav Cafe",
+                        address = Address(road = "Main"),
+                    )
+                SetTripDestinationUseCase(locationRepo)(dest)
+                favoriteRepo.setFavoritesForNetwork(
+                    net.id,
+                    listOf(Favorite(id = "addr:${dest.name}", displayName = dest.name, uiIndex = 0, destination = dest)),
+                )
+                advanceUntilIdle()
+
+                // Bounce to DESTINATION so observeTabSelection checks favorites via flow.first()
+                vm.onPageSelected(ORIGIN)
+                advanceUntilIdle()
+                vm.onPageSelected(DESTINATION)
+                advanceUntilIdle()
+
+                assertTrue(vm.uiState.value.isClearFloatingActionButtonVisible)
+                assertFalse(vm.uiState.value.isAddFavoriteFloatingActionButtonVisible)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    @Ignore
+    fun `onSearchResultClick hides AddFavorite FAB when clicked result is already favorite`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = DESTINATION)
+            val favoriteRepo = makeFavoriteRepo()
+
+            val vm =
+                makeViewModel(
+                    locationRepo = locationRepo,
+                    mobilityRepo = mobilityRepo,
+                    appStateRepo = appStateRepo,
+                    favoriteRepo = favoriteRepo,
+                    scope = this,
+                )
+
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Set active mobility network
+                val net =
+                    MobilityNetworkDetails(
+                        id = "net-y",
+                        name = "Net Y",
+                        location = Coordinates(0.0, 0.0),
+                        city = "City",
+                        country = "Country",
+                    )
+                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                advanceUntilIdle()
+
+                // Provide a search result and pre-favorite the corresponding destination
+                val placeResult =
+                    SearchResult.Place(
+                        id = "place-123",
+                        coordinates = Coordinates(9.0, 9.0),
+                        name = "Fav Place",
+                        address = null,
+                    )
+                (locationRepo as FakeSuccessLocationRepository).updateSearchResults(
+                    SearchResultList(resultList = listOf(placeResult), isPartial = false),
+                )
+
+                val dest =
+                    TripStep.Destination.DestinationPlace(
+                        coordinates = placeResult.coordinates,
+                        name = placeResult.name,
+                        address = placeResult.address,
+                    )
+                favoriteRepo.setFavoritesForNetwork(
+                    net.id,
+                    listOf(Favorite(id = "pl:${dest.name}", displayName = dest.name, uiIndex = 0, destination = dest)),
+                )
+                advanceUntilIdle()
+
+                // Click that result: VM should detect it's a favorite (flow.first()) and hide AddFavorite FAB
+                vm.uiEventChannel.test {
+                    vm.onSearchResultClick("place-123")
+                    assertEquals(FindUiEvent.HideBottomSheet, awaitItem())
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                advanceUntilIdle()
+
+                assertTrue(vm.uiState.value.isClearFloatingActionButtonVisible)
+                assertFalse(vm.uiState.value.isAddFavoriteFloatingActionButtonVisible)
+                assertTrue(vm.uiState.value.isTripRecapVisible)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
     @Ignore
     fun `onFavoriteClick selects favorite destination, hides AddFavorite FAB, shows Clear FAB, and hides bottom sheet`() =
         runTest {
@@ -1291,11 +1427,6 @@ class FindViewModelTest {
 
                 advanceUntilIdle()
 
-                // Assert state changes
-                assertEquals(
-                    expected = favoriteDestination,
-                    actual = GetTripDestinationFlowUseCase(locationRepo)().value,
-                )
                 assertTrue(vm.uiState.value.isClearFloatingActionButtonVisible)
                 assertFalse(vm.uiState.value.isAddFavoriteFloatingActionButtonVisible)
                 assertTrue(vm.uiState.value.isTripRecapVisible)

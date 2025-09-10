@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
 interface FavoriteDataSource {
     fun <T> inTransaction(block: () -> T): T
 
-    fun isFavoriteDestination(favoriteId: String): Boolean
+    fun isFavoriteId(favoriteId: String): Flow<Boolean>
 
     fun getFavoriteListByMobilityNetwork(mobilityNetworkId: String): Flow<List<Favorite>>
 

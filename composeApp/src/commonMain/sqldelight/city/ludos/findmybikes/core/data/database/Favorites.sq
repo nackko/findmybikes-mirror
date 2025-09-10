@@ -120,5 +120,5 @@ DELETE FROM favorite_base
 WHERE id = ?;
 
 -- Check if favorite exists
-selectFavoriteById:
-SELECT id FROM favorite_base WHERE id = ?;
+selectFavoriteExistsById:
+SELECT EXISTS(SELECT 1 FROM favorite_base WHERE id = ?) AS isFavorite;

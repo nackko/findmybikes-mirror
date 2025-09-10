@@ -28,6 +28,7 @@ import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
 import city.ludos.findmybikes.core.list.data.DefaultRowStylingStrategy
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
@@ -195,7 +196,6 @@ class FindUiTest : KoinTest {
                             getTripOriginStationFlowUseCase = get(),
                             getTripDestinationStationFlowUseCase = get(),
                             getTripDestinationFlowUseCase = get(),
-                            scope = get(),
                         )
                     }
                     single { GetTripDestinationStationFlowUseCase(repository = get()) }
@@ -218,9 +218,11 @@ class FindUiTest : KoinTest {
                             getCurrentMobilityNetworkDetailsFlowUseCase = get(),
                             get20BestTripListUseCaseFlow = get(),
                             getTripDestinationUseCase = get(),
+                            isFavoriteDestinationFlowUseCase = get(),
                         )
                     }
                     single { OpenNavigationAppUseCase() }
+                    single { IsFavoriteDestinationFlowUseCase(repository = get()) }
                 },
             )
         }

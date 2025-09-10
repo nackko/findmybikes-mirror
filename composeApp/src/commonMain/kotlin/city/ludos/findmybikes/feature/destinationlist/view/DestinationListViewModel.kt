@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
 import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
@@ -26,12 +27,16 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.feature.originlist.view.filterOn
 import city.ludos.findmybikes.feature.triprecap.ui.toDestinationStationUiModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -39,6 +44,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.collections.map
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class DestinationListViewModel(
     private val getCurrentMobilityNetworkDetailsFlowUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
     private val getCurrentMobilityNetworkStationListFlowUseCase: GetCurrentMobilityNetworkStationListFlowUseCase,
@@ -48,6 +54,7 @@ internal class DestinationListViewModel(
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val getTripDestinationStationUseCase: GetTripDestinationStationFlowUseCase,
     private val getRowStylingUseCase: GetRowStylingUseCase,
+    private val isFavoriteDestinationFlowUseCase: IsFavoriteDestinationFlowUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = OriginListUiState())
     val uiState: StateFlow<OriginListUiState> = _uiState.asStateFlow()
@@ -55,6 +62,7 @@ internal class DestinationListViewModel(
     init {
         observeTripDestinationStation()
         observeBestTripList()
+        observeIsFavoriteDestination()
     }
 
     internal fun getRowStyling(
@@ -120,6 +128,26 @@ internal class DestinationListViewModel(
             }.launchIn(viewModelScope)
     }
 
+    private fun observeIsFavoriteDestination() {
+        combine(
+            getTripDestinationUseCase().filterNotNull(),
+            getCurrentMobilityNetworkDetailsFlowUseCase().filterNotNull(),
+        ) { destination, details ->
+            Pair(destination, details)
+        }.flatMapLatest { (destination, details) ->
+            isFavoriteDestinationFlowUseCase(
+                mobilityNetworkId = details.id,
+                destination = destination,
+            )
+        }.onEach { isFavorite ->
+            _uiState.update { previousUiState ->
+                previousUiState.copy(
+                    isTripDestinationFavorite = isFavorite,
+                )
+            }
+        }.launchIn(viewModelScope)
+    }
+
     private fun observeBestTripList() {
         val destinationIsNotNull: Flow<Boolean> =
             getTripDestinationUseCase()
@@ -149,4 +177,5 @@ internal data class OriginListUiState(
     val selectedTripDestinationStationId: String? = null,
     val selectedRowBackground: Color = Transparent,
     val mobilityNetworkStationList: List<ListItemUiModel> = emptyList(),
+    val isTripDestinationFavorite: Boolean = false,
 )

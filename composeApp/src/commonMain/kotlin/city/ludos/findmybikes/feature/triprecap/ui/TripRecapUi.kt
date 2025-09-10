@@ -26,6 +26,9 @@ internal fun TripRecapView(modifier: Modifier = Modifier) {
             TripRecapViewModel(
                 getTripFlowUseCase = getKoin().get(),
                 openNavigationAppUseCase = getKoin().get(),
+                getTripDestinationUseCase = getKoin().get(),
+                getCurrentMobilityNetworkDetailsFlowUseCase = getKoin().get(),
+                isFavoriteDestinationFlowUseCase = getKoin().get(),
             )
         }
 

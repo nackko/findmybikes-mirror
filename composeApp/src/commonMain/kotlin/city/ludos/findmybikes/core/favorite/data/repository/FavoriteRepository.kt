@@ -12,6 +12,7 @@ import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepository
 import city.ludos.findmybikes.core.domain.location.entity.toCompleteDisplayString
 import city.ludos.findmybikes.core.favorite.data.datasource.FavoriteDataSource
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import io.ktor.utils.io.core.toByteArray
 import kotlinx.coroutines.flow.Flow
 
 class FavoriteRepository(
@@ -78,12 +79,12 @@ class FavoriteRepository(
         }
     }
 
-    override suspend fun isFavoriteDestination(
+    override fun isFavoriteDestination(
         mobilityNetworkId: String,
         destination: TripStep.Destination,
-    ): Boolean =
+    ): Flow<Boolean> =
         favoriteDataSource
-            .isFavoriteDestination(destination.generateFavoriteId(mobilityNetworkId = mobilityNetworkId))
+            .isFavoriteId(destination.generateFavoriteId(mobilityNetworkId = mobilityNetworkId))
 
     override fun getFavoriteList(mobilityNetworkId: String): Flow<List<Favorite>> =
         favoriteDataSource.getFavoriteListByMobilityNetwork(
@@ -94,28 +95,31 @@ class FavoriteRepository(
 fun TripStep.Destination.generateFavoriteId(mobilityNetworkId: String) =
     when (this) {
         is TripStep.Destination.DestinationAddress -> {
+            // Use base64-like encoding of address string (URL-safe characters only)
             "${ADDRESS_FAVORITE_ID_PREFIX}${mobilityNetworkId}_" +
                 address
                     .toCompleteDisplayString()
                     .lowercase()
                     .trim()
-                    .hashCode()
-                    .toString(16)
+                    .toByteArray()
+                    .joinToString("") { byte ->
+                        byte.toUByte().toString(16).padStart(2, '0')
+                    }.take(16) // Limit length for readability
         }
         is TripStep.Destination.DestinationPlace -> {
+            // Combine name and coordinates for uniqueness (coordinates are unique enough)
             "${PLACE_FAVORITE_ID_PREFIX}${mobilityNetworkId}_" +
                 name
                     .lowercase()
                     .trim()
-                    .hashCode()
-                    .toString(16) + "_" +
-                address
-                    ?.toCompleteDisplayString()
-                    ?.lowercase()
-                    .orEmpty()
-                    .trim()
-                    .hashCode()
-                    .toString(16)
+                    .replace(Regex("[^a-z0-9]"), "") // Remove special chars
+                    .take(20) + "_" +
+                "${coordinates.latitude.toString().replace(".", "").take(8)}_" +
+                coordinates.longitude
+                    .toString()
+                    .replace("-", "")
+                    .replace(".", "")
+                    .take(8)
         }
         is TripStep.Destination.DestinationStation -> {
             "${STATION_FAVORITE_ID_PREFIX}${mobilityNetworkId}_$stationId"

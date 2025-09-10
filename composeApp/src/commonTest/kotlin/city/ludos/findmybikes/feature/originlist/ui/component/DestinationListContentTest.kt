@@ -59,17 +59,39 @@ class DestinationListContentTest {
     }
 
     @Test
-    fun `displays header with walk icon and bikes text`() =
+    fun `displays header and labels (search state)`() =
         runComposeUiTest {
             setContent {
                 DestinationListContent(
                     stationList = emptyList(),
                     selectedStationId = "",
                     isRefreshing = false,
+                    isSystemInDarkTheme = false,
+                    isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
+                )
+            }
+
+            onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
+            onNodeWithTag(LIST_HEADER_DURATION_ICON_TAG).assertIsDisplayed()
+            onNodeWithTag(LIST_HEADER_AVAILABILITY_TAG).assertIsDisplayed()
+        }
+
+    @Test
+    fun `displays header and labels (favorite state)`() =
+        runComposeUiTest {
+            setContent {
+                DestinationListContent(
+                    stationList = emptyList(),
+                    selectedStationId = "",
+                    isRefreshing = false,
                     isSystemInDarkTheme = false,
+                    isFavoriteDestination = true,
+                    getRowStyling = rowStylingLambda,
+                    onPullToRefresh = onPullToRefresh,
+                    onRowClick = onRowClick,
                 )
             }
 
@@ -86,10 +108,11 @@ class DestinationListContentTest {
                     stationList = emptyList(),
                     selectedStationId = "",
                     isRefreshing = false,
+                    isSystemInDarkTheme = false,
+                    isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
-                    isSystemInDarkTheme = false,
                 )
             }
 
@@ -111,10 +134,11 @@ class DestinationListContentTest {
                     stationList = stations,
                     selectedStationId = "id2",
                     isRefreshing = false,
+                    isSystemInDarkTheme = false,
+                    isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
-                    isSystemInDarkTheme = false,
                 )
             }
 
@@ -145,10 +169,11 @@ class DestinationListContentTest {
                     stationList = stations,
                     selectedStationId = "id2",
                     isRefreshing = false,
+                    isSystemInDarkTheme = true,
+                    isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
-                    isSystemInDarkTheme = true,
                 )
             }
 
@@ -180,10 +205,11 @@ class DestinationListContentTest {
                     stationList = stations,
                     selectedStationId = "",
                     isRefreshing = false,
+                    isSystemInDarkTheme = false,
+                    isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
-                    isSystemInDarkTheme = false,
                 )
             }
 
@@ -232,10 +258,11 @@ class DestinationListContentTest {
                     stationList = stations,
                     selectedStationId = "id2", // Station Two is selected
                     isRefreshing = false,
+                    isSystemInDarkTheme = false,
+                    isFavoriteDestination = false,
                     getRowStyling = trackingGetRowStyling,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
-                    isSystemInDarkTheme = false,
                 )
             }
 
@@ -295,10 +322,11 @@ class DestinationListContentTest {
                     stationList = stations,
                     selectedStationId = "",
                     isRefreshing = false,
+                    isSystemInDarkTheme = false,
+                    isFavoriteDestination = false,
                     getRowStyling = customGetRowStyling,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
-                    isSystemInDarkTheme = false,
                 )
             }
 
@@ -317,10 +345,11 @@ class DestinationListContentTest {
                     stationList = dummyListItemList(),
                     selectedStationId = "",
                     isRefreshing = true,
+                    isSystemInDarkTheme = false,
+                    isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
-                    isSystemInDarkTheme = false,
                 )
             }
 

@@ -92,7 +92,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 getMobilityNetworkStationListLastUpdatedInstantUseCase = getKoin().get(),
                 isCityBikEsRequestInFlightUseCase = getKoin().get(),
                 addFavoriteUseCase = getKoin().get(),
-                isFavoriteDestinationUseCase = getKoin().get(),
+                isFavoriteDestinationFlowUseCase = getKoin().get(),
                 getFavoriteListUseCase = getKoin().get(),
             )
         }

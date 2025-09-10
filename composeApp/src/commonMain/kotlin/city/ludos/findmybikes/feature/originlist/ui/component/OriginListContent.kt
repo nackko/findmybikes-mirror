@@ -32,6 +32,10 @@ import city.ludos.findmybikes.core.list.ui.component.ListHeaderRow
 import city.ludos.findmybikes.core.list.ui.component.ListLazyColumn
 import city.ludos.findmybikes.core.list.ui.component.ListPullRefreshBox
 import city.ludos.findmybikes.core.list.ui.component.StationId
+import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon
+import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.FAVORITE
+import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.SEARCH
+import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.WALK
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.vehicle_availability_count
 import findmybikes.composeapp.generated.resources.walk_duration_header_content_description
@@ -46,6 +50,7 @@ internal fun OriginListContent(
     selectedStationId: String,
     isRefreshing: Boolean,
     isSystemInDarkTheme: Boolean,
+    headerIcon: ListHeaderIcon,
     getRowStyling: (
         AvailabilityLevel,
         IsSelected,
@@ -68,7 +73,15 @@ internal fun OriginListContent(
             modifier = Modifier,
         ) {
             ListHeaderRow(
-                durationIconPainter = painterResource(resource = Icons.Action.walk),
+                durationIconPainter =
+                    painterResource(
+                        resource =
+                            when (headerIcon) {
+                                WALK -> Icons.Action.walk
+                                SEARCH -> Icons.Pin.Search.inverse
+                                FAVORITE -> Icons.Pin.Favorite.inverse
+                            },
+                    ),
                 durationIconContentDescription = stringResource(resource = Res.string.walk_duration_header_content_description),
                 availabilityText = stringResource(resource = Res.string.vehicle_availability_count),
                 modifier =
@@ -122,6 +135,7 @@ private fun StationListPreview() {
             isRefreshing = false,
             onPullToRefresh = { },
             isSystemInDarkTheme = false,
+            headerIcon = WALK,
         )
     }
 }

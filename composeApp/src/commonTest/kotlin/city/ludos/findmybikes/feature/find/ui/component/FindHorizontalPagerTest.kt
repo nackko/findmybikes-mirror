@@ -17,13 +17,18 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
+import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
+import city.ludos.findmybikes.core.favorite.data.datasource.FavoriteDataSource
+import city.ludos.findmybikes.core.favorite.data.repository.FavoriteRepository
+import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
 import city.ludos.findmybikes.core.list.data.DefaultRowStylingStrategy
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
@@ -33,6 +38,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
+import city.ludos.findmybikes.fake.core.favorite.data.datasource.FakeFavoriteDataSource
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
@@ -104,6 +110,22 @@ class FindHorizontalPagerTest {
                             getCurrentMobilityNetworkDetailsFlowUseCase = get(),
                             get20BestTripListUseCaseFlow = get(),
                             getTripDestinationUseCase = get(),
+                            isFavoriteDestinationFlowUseCase = get(),
+                        )
+                    }
+                    single<FavoriteDataSource> { FakeFavoriteDataSource() }
+                    single<FavoriteRepositoryInterface> {
+                        FavoriteRepository(
+                            favoriteDataSource = get(),
+                        )
+                    }
+                    single { IsFavoriteDestinationFlowUseCase(repository = get()) }
+                    single {
+                        GetTripFlowUseCase(
+                            getUserOriginFlowUseCase = get(),
+                            getTripOriginStationFlowUseCase = get(),
+                            getTripDestinationStationFlowUseCase = get(),
+                            getTripDestinationFlowUseCase = get(),
                         )
                     }
                 },

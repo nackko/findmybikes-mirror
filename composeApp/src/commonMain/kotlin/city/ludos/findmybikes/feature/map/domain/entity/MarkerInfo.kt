@@ -38,6 +38,7 @@ data class TripStepMarkerInfo(
         other as TripStepMarkerInfo
 
         if (coordinates != other.coordinates) return false
+        if (iconResourcePath != other.iconResourcePath) return false
         if (!iconData.contentEquals(other.iconData)) return false
 
         return true
@@ -45,6 +46,7 @@ data class TripStepMarkerInfo(
 
     override fun hashCode(): Int {
         var result = coordinates.hashCode()
+        result = 31 * result + iconResourcePath.hashCode()
         result = 31 * result + iconData.contentHashCode()
         return result
     }

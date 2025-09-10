@@ -9,6 +9,7 @@ package city.ludos.findmybikes.framework.database.favorite.data.datasource
 
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
+import app.cash.sqldelight.coroutines.mapToOne
 import city.ludos.findmybikes.core.data.database.FindmybikesDatabase
 import city.ludos.findmybikes.core.data.database.SelectAllFavorites
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
@@ -16,6 +17,7 @@ import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.favorite.data.datasource.FavoriteDataSource
 import city.ludos.findmybikes.framework.database.favorite.data.toDomain
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class SqlDelightFavoriteDataSource(
@@ -30,8 +32,11 @@ class SqlDelightFavoriteDataSource(
             block()
         }
 
-    override fun isFavoriteDestination(favoriteId: String): Boolean =
-        database.favoritesQueries.selectFavoriteById(id = favoriteId).executeAsOneOrNull() != null
+    override fun isFavoriteId(favoriteId: String): Flow<Boolean> =
+        database.favoritesQueries
+            .selectFavoriteExistsById(id = favoriteId)
+            .asFlow()
+            .mapToOne(context = scope.coroutineContext)
 
     override fun getFavoriteListByMobilityNetwork(mobilityNetworkId: String) =
         database.favoritesQueries

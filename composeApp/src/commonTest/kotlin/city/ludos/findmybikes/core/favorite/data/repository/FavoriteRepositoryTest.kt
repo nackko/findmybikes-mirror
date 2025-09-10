@@ -21,10 +21,10 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class FavoriteRepositoryTest {
-    // -------------------- addFavorite + isFavoriteDestination --------------------
+    // -------------------- addFavorite + isFavoriteDestination (Flow<Boolean>) --------------------
 
     @Test
-    fun `addFavorite Address stores base and data with coordinates+address and isFavoriteDestination returns true`() =
+    fun `addFavorite Address stores base and data and isFavoriteDestination emits true`() =
         runTest {
             val ds = FakeFavoriteDataSource()
             val repo = FavoriteRepository(ds)
@@ -40,12 +40,12 @@ class FavoriteRepositoryTest {
 
             repo.addFavorite(NET_ID, dest)
 
-            // Base written once with expected id/network
+            // Base written once
             assertEquals(1, ds.addressBases.size)
             assertEquals(expectedId, ds.addressBases.single().id)
             assertEquals(NET_ID, ds.addressBases.single().networkId)
 
-            // Data written once with expected baseId + geo + full address
+            // Data written once
             assertEquals(1, ds.addressDatas.size)
             val data = ds.addressDatas.single()
             assertEquals(expectedId, data.baseId)
@@ -53,12 +53,12 @@ class FavoriteRepositoryTest {
             assertEquals(dest.coordinates.longitude, data.longitude)
             assertEquals(dest.address, data.address)
 
-            // Presence check
-            assertTrue(repo.isFavoriteDestination(NET_ID, dest))
+            // Presence check (Flow<Boolean>)
+            assertTrue(repo.isFavoriteDestination(NET_ID, dest).first())
         }
 
     @Test
-    fun `addFavorite Place stores base and data with name+coords+None attributions and preserves nullable address`() =
+    fun `addFavorite Place stores base and data with name+coords and preserves nullable address`() =
         runTest {
             val ds = FakeFavoriteDataSource()
             val repo = FavoriteRepository(ds)
@@ -86,13 +86,13 @@ class FavoriteRepositoryTest {
             assertEquals("None", d1.attributions)
             assertEquals(placeWithAddress.address, d1.address)
 
-            assertTrue(repo.isFavoriteDestination(NET_ID, placeWithAddress))
+            assertTrue(repo.isFavoriteDestination(NET_ID, placeWithAddress).first())
 
             // Now add a place with null address and ensure it’s recorded as null
             val placeNoAddress =
                 TripStep.Destination.DestinationPlace(
                     coordinates = Coordinates(10.0, 11.0),
-                    name = "Café",
+                    name = "Cafe",
                     address = null,
                 )
             val expectedId2 = placeNoAddress.generateFavoriteId(NET_ID)
@@ -111,11 +111,11 @@ class FavoriteRepositoryTest {
             assertEquals("None", d2.attributions)
             assertEquals(null, d2.address)
 
-            assertTrue(repo.isFavoriteDestination(NET_ID, placeNoAddress))
+            assertTrue(repo.isFavoriteDestination(NET_ID, placeNoAddress).first())
         }
 
     @Test
-    fun `addFavorite Station stores base and ref and isFavoriteDestination returns true`() =
+    fun `addFavorite Station stores base and ref and isFavoriteDestination emits true`() =
         runTest {
             val ds = FakeFavoriteDataSource()
             val repo = FavoriteRepository(ds)
@@ -142,11 +142,11 @@ class FavoriteRepositoryTest {
             assertEquals(expectedId, ref.baseId)
             assertEquals(dest.stationId, ref.stationId)
 
-            assertTrue(repo.isFavoriteDestination(NET_ID, dest))
+            assertTrue(repo.isFavoriteDestination(NET_ID, dest).first())
         }
 
     @Test
-    fun `isFavoriteDestination returns false when nothing stored`() =
+    fun `isFavoriteDestination emits false when nothing stored`() =
         runTest {
             val repo = FavoriteRepository(FakeFavoriteDataSource())
 
@@ -157,13 +157,13 @@ class FavoriteRepositoryTest {
                     address = null,
                 )
 
-            assertFalse(repo.isFavoriteDestination(NET_ID, nowhere))
+            assertFalse(repo.isFavoriteDestination(NET_ID, nowhere).first())
         }
 
-    // -------------------- generateFavoriteId behavior --------------------
+    // -------------------- generateFavoriteId (new rules) --------------------
 
     @Test
-    fun `generateFavoriteId for Station has exact prefix and embeds network and station id`() {
+    fun `generateFavoriteId Station has exact prefix and embeds network and station id`() {
         val dest =
             TripStep.Destination.DestinationStation(
                 coordinates = Coordinates(1.0, 2.0),
@@ -175,9 +175,9 @@ class FavoriteRepositoryTest {
     }
 
     @Test
-    fun `generateFavoriteId for Address is stable and prefixed, case-insensitive on address fields`() {
+    fun `generateFavoriteId Address is prefixed and uses 16-char hex digest of normalized address`() {
         val addr1 = Address(houseNumber = "123", road = "Main St", city = "Ville", country = "Pays")
-        val addr2 = Address(houseNumber = "123", road = "MAIN ST", city = "VILLE", country = "PAYS") // different case
+        val addr2 = Address(houseNumber = "123", road = "MAIN ST", city = "VILLE", country = "PAYS") // case only
 
         val d1 =
             TripStep.Destination.DestinationAddress(
@@ -187,7 +187,7 @@ class FavoriteRepositoryTest {
             )
         val d2 =
             TripStep.Destination.DestinationAddress(
-                coordinates = Coordinates(9.9, 8.8), // coords do not affect ID
+                coordinates = Coordinates(9.9, 8.8),
                 name = "Home Again",
                 address = addr2,
             )
@@ -195,61 +195,63 @@ class FavoriteRepositoryTest {
         val id1 = d1.generateFavoriteId("net-42")
         val id2 = d2.generateFavoriteId("net-42")
 
-        // Prefix + network included
+        // Prefix + network
         assertTrue(id1.startsWith("ADDRESS_net-42_"), "Expected ADDRESS_ prefix with network in id: $id1")
 
-        // Case-insensitivity via lowercase() in generator
-        assertEquals(id1, id2, "Expected same favorite id for addresses differing only by case")
+        // Suffix must be exactly 16 hex chars (we truncated the hex string)
+        val suffix = id1.removePrefix("ADDRESS_net-42_")
+        assertEquals(16, suffix.length, "Expected 16-char hex digest for address id suffix")
+
+        // Case-insensitive & independent of coordinates/name
+        assertEquals(id1, id2, "Expected same id for addresses differing only by case")
     }
 
     @Test
-    fun `generateFavoriteId for Place includes name-hash and address-hash parts and is case-insensitive on name`() {
-        val addr = Address(houseNumber = "10", road = "Oak Ave", city = "Ville", country = "Pays")
-
-        val p1 =
+    fun `generateFavoriteId Place has prefix and three-part suffix (nameSanitized_latDigits_lonDigits)`() {
+        val place =
             TripStep.Destination.DestinationPlace(
-                coordinates = Coordinates(0.0, 0.0),
-                name = "Library",
-                address = addr,
-            )
-        val p2 =
-            TripStep.Destination.DestinationPlace(
-                coordinates = Coordinates(1.0, 1.0),
-                name = "library", // case change only
-                address = addr,
+                coordinates = Coordinates(12.345678, -98.7654321),
+                name = "The Big Office!!  ",
+                address = Address(road = "Market", city = "Ville", country = "Pays"),
             )
 
-        val id1 = p1.generateFavoriteId("mn-1")
-        val id2 = p2.generateFavoriteId("mn-1")
+        val id = place.generateFavoriteId("mn-1")
+        assertTrue(id.startsWith("PLACE_mn-1_"))
 
-        assertTrue(id1.startsWith("PLACE_mn-1_"), "Expected PLACE_ prefix with network in id: $id1")
-        // There should be two hashed segments separated by '_' after the prefix
-        val suffixParts = id1.removePrefix("PLACE_mn-1_").split("_")
-        assertEquals(2, suffixParts.size, "Expected two hash parts for place id: nameHash_addressHash")
+        val suffix = id.removePrefix("PLACE_mn-1_")
+        val parts = suffix.split("_")
+        // nameSanitized, latDigits(<=8), lonDigits(<=8)
+        assertEquals(3, parts.size, "Expected three suffix parts for place id")
 
-        // Name hashing is case-insensitive due to lowercase().trim()
-        assertEquals(id1, id2, "Expected same id for name case difference with same address")
+        val namePart = parts[0]
+        // lowercased, non [a-z0-9] removed, trimmed, and limited to 20 chars
+        // "The Big Office!!" -> "thebigoffice"
+        assertEquals("thebigoffice", namePart)
 
-        // Changing address should change the second hash
-        val p3 =
+        val latPart = parts[1]
+        val lonPart = parts[2]
+
+        // Only digits, max length 8 (we strip '.' and '-')
+        assertTrue(latPart.all { it.isDigit() } && latPart.length <= 8, "latPart should be digits, <= 8")
+        assertTrue(lonPart.all { it.isDigit() } && lonPart.length <= 8, "lonPart should be digits, <= 8")
+
+        // Changing coordinates should change the numeric parts
+        val place2 =
             TripStep.Destination.DestinationPlace(
-                coordinates = Coordinates(1.0, 1.0),
-                name = "Library",
-                address = Address(houseNumber = "11", road = "Oak Ave", city = "Ville", country = "Pays"),
+                coordinates = Coordinates(1.0, 2.0),
+                name = "The Big Office!!  ",
+                address = place.address,
             )
-        val id3 = p3.generateFavoriteId("mn-1")
-        assertNotEquals(id1, id3, "Expected id to change when the address changes")
+        val id2 = place2.generateFavoriteId("mn-1")
+        val parts2 = id2.removePrefix("PLACE_mn-1_").split("_")
+        assertEquals(namePart, parts2[0])
+        assertNotEquals(latPart, parts2[1])
+        assertNotEquals(lonPart, parts2[2])
 
-        // When address is null, we still get a two-part suffix; second part derived from empty string hash
-        val p4 =
-            TripStep.Destination.DestinationPlace(
-                coordinates = Coordinates(2.0, 2.0),
-                name = "Library",
-                address = null,
-            )
-        val id4 = p4.generateFavoriteId("mn-1")
-        val parts4 = id4.removePrefix("PLACE_mn-1_").split("_")
-        assertEquals(2, parts4.size)
+        // Name case-insensitivity test
+        val place3 = place.copy(name = "the big office!!")
+        val id3 = place3.generateFavoriteId("mn-1")
+        assertEquals(id, id3, "Name case changes should not change the id")
     }
 
     // -------------------- getFavoriteList passthrough & per-network isolation --------------------

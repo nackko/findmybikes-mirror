@@ -15,6 +15,7 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
+import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
 import city.ludos.findmybikes.core.list.ui.toOriginStationUiModel
 import city.ludos.findmybikes.core.location.domain.entity.Trip
@@ -27,6 +28,9 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.FAVORITE
+import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.SEARCH
+import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.WALK
 import city.ludos.findmybikes.feature.triprecap.ui.toOriginStationUiModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +40,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -44,6 +50,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.collections.emptyList
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class OriginListViewModel(
     private val getCurrentMobilityNetworkDetailsFlowUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
     private val getCurrentMobilityNetworkStationListFlowUseCase: GetCurrentMobilityNetworkStationListFlowUseCase,
@@ -54,6 +61,7 @@ internal class OriginListViewModel(
     private val getUserOriginFlowUseCase: GetUserOriginFlowUseCase,
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val getRowStylingUseCase: GetRowStylingUseCase,
+    private val isFavoriteDestinationFlowUseCase: IsFavoriteDestinationFlowUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = OriginListUiState())
     val uiState: StateFlow<OriginListUiState> = _uiState.asStateFlow()
@@ -62,6 +70,7 @@ internal class OriginListViewModel(
         combineStationListWithUserCoordinates()
         observeTripOrigin()
         observeBestTripList()
+        observeIsFavoriteDestination()
     }
 
     internal fun getRowStyling(
@@ -122,6 +131,26 @@ internal class OriginListViewModel(
                     )
                 }
             }.launchIn(viewModelScope)
+    }
+
+    private fun observeIsFavoriteDestination() {
+        combine(
+            getTripDestinationUseCase().filterNotNull(),
+            getCurrentMobilityNetworkDetailsFlowUseCase().filterNotNull(),
+        ) { destination, details ->
+            Pair(destination, details)
+        }.flatMapLatest { (destination, details) ->
+            isFavoriteDestinationFlowUseCase(
+                mobilityNetworkId = details.id,
+                destination = destination,
+            )
+        }.onEach { isFavorite ->
+            _uiState.update { previousUiState ->
+                previousUiState.copy(
+                    listHeaderIcon = if (isFavorite) FAVORITE else SEARCH,
+                )
+            }
+        }.launchIn(viewModelScope)
     }
 
     private fun observeBestTripList() {
@@ -188,10 +217,17 @@ fun <T, C> Flow<T>.filterOn(
 /** Shortcut when the control flow is a Boolean gate. */
 fun <T> Flow<T>.filterOn(control: Flow<Boolean>): Flow<T> = filterOn(control) { it }
 
+enum class ListHeaderIcon {
+    WALK,
+    SEARCH,
+    FAVORITE,
+}
+
 @KoverExclude
 internal data class OriginListUiState(
     val isRefreshing: Boolean = false,
     val selectedTripOriginId: String? = null,
     val selectedRowBackground: Color = Transparent,
     val mobilityNetworkStationList: List<ListItemUiModel> = emptyList(),
+    val listHeaderIcon: ListHeaderIcon = WALK,
 )

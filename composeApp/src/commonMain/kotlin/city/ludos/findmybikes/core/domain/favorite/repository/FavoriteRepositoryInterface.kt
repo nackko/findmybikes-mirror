@@ -17,10 +17,10 @@ interface FavoriteRepositoryInterface {
         favoriteDestination: TripStep.Destination,
     )
 
-    suspend fun isFavoriteDestination(
+    fun isFavoriteDestination(
         mobilityNetworkId: String,
         destination: TripStep.Destination,
-    ): Boolean
+    ): Flow<Boolean>
 
     fun getFavoriteList(mobilityNetworkId: String): Flow<List<Favorite>>
 }

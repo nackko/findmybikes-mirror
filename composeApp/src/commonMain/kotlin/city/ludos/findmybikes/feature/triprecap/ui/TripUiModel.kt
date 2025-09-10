@@ -29,6 +29,7 @@ data class TripUiModel(
     val firstLegStartIconContentDescriptionResource: StringResource? = null,
     val firstLegWalkDuration: String? = null,
     val isDestinationFirstLegEnd: Boolean? = null,
+    val isDestinationFavorite: Boolean = false,
     val firstLegEndIconContentDescriptionResource: StringResource? = null,
     val secondLegStartIconContentDescriptionResource: StringResource? = null,
     val secondLegBikeDuration: String? = null,
@@ -59,7 +60,7 @@ fun Trip.toDestinationStationUiModel(): ListItemUiModel {
     )
 }
 
-fun Trip.toUiModel(): TripUiModel {
+fun Trip.toUiModel(isDestinationFavorite: Boolean): TripUiModel {
     val firstLegDuration = firstLeg.durationOrNull
     val secondLegDuration = secondLeg.durationOrNull
     val thirdLegDuration = thirdLeg.durationOrNull
@@ -75,11 +76,10 @@ fun Trip.toUiModel(): TripUiModel {
 
     val totalDuration =
         listOfNotNull(
-            firstLegDuration, // ?.inWholeMinutes,
-            secondLegDuration, // ?.inWholeMinutes,
-            thirdLegDuration, // ?.inWholeMinutes,
+            firstLegDuration,
+            secondLegDuration,
+            thirdLegDuration,
         ).reduceOrNull { summedDuration, nextDuration -> summedDuration + nextDuration }
-            //    ?.toDuration(unit = DurationUnit.MINUTES)
             ?.toDisplayString()
 
     return TripUiModel(
@@ -87,6 +87,7 @@ fun Trip.toUiModel(): TripUiModel {
         firstLegWalkDuration = firstLegDuration?.toDisplayString(),
         firstLegEndIconContentDescriptionResource = firstLegEndIconContentDescription,
         isDestinationFirstLegEnd = isDestinationFirstLegEnd,
+        isDestinationFavorite = isDestinationFavorite,
         secondLegStartIconContentDescriptionResource = Res.string.trip_recap_second_leg_start,
         secondLegBikeDuration = secondLegDuration?.toDisplayString(),
         secondLegEndIconContentDescriptionResource = Res.string.trip_recap_second_leg_end,

@@ -12,7 +12,7 @@ import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepository
 import city.ludos.findmybikes.core.favorite.data.repository.FavoriteRepository
 import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
-import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
 import org.koin.dsl.module
 
 @KoverExclude
@@ -21,6 +21,6 @@ fun favoriteModule() =
         single<FavoriteRepositoryInterface> { FavoriteRepository(favoriteDataSource = get()) }
 
         single { AddFavoriteUseCase(repository = get()) }
-        single { IsFavoriteDestinationUseCase(repository = get()) }
+        single { IsFavoriteDestinationFlowUseCase(repository = get()) }
         single { GetFavoriteListFlowUseCase(repository = get()) }
     }

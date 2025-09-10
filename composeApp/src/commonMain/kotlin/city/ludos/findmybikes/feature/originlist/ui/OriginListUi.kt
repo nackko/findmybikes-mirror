@@ -30,6 +30,8 @@ import city.ludos.findmybikes.core.domain.list.usecase.Surface
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
 import city.ludos.findmybikes.core.list.ui.component.StationId
 import city.ludos.findmybikes.feature.originlist.ui.component.OriginListContent
+import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon
+import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.WALK
 import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -51,6 +53,7 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
                 getCurrentMobilityNetworkDetailsFlowUseCase = getKoin().get(),
                 get20BestTripListUseCaseFlow = getKoin().get(),
                 getTripDestinationUseCase = getKoin().get(),
+                isFavoriteDestinationFlowUseCase = getKoin().get(),
             )
         }
 
@@ -65,6 +68,7 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
             onRowClick = viewModel::onRowClick,
             getRowStyling = viewModel::getRowStyling,
             onPullToRefresh = viewModel::onPullToRefresh,
+            headerIcon = listHeaderIcon,
             modifier =
                 modifier
                     .fillMaxSize(),
@@ -77,6 +81,7 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
 internal fun OriginListUi(
     isSystemInDarkTheme: Boolean,
     isRefreshing: Boolean,
+    headerIcon: ListHeaderIcon,
     stationList: List<ListItemUiModel>,
     selectedStationId: String,
     getRowStyling: (
@@ -97,6 +102,7 @@ internal fun OriginListUi(
         getRowStyling = getRowStyling,
         onRowClick = onRowClick,
         isRefreshing = isRefreshing,
+        headerIcon = headerIcon,
         isSystemInDarkTheme = isSystemInDarkTheme,
         onPullToRefresh = onPullToRefresh,
         modifier =
@@ -118,6 +124,7 @@ private fun OriginListScreenPreview() {
             isRefreshing = false,
             onPullToRefresh = {},
             isSystemInDarkTheme = false,
+            headerIcon = WALK,
             getRowStyling = { _, _, _, _, _, _ ->
                 RowStyling(
                     backgroundColor = Colors.selectedRowBackgroundRed,

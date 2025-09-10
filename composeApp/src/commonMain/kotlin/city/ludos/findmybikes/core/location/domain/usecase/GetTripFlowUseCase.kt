@@ -10,26 +10,21 @@ package city.ludos.findmybikes.core.location.domain.usecase
 import city.ludos.findmybikes.core.domain.navigation.extension.durationTo
 import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType.Bike
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType.Legs
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.stateIn
 
 class GetTripFlowUseCase(
     private val getUserOriginFlowUseCase: GetUserOriginFlowUseCase,
     private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
     private val getTripDestinationStationFlowUseCase: GetTripDestinationStationFlowUseCase,
     private val getTripDestinationFlowUseCase: GetTripDestinationFlowUseCase,
-    scope: CoroutineScope,
 ) {
-    operator fun invoke(): StateFlow<Trip> = tripFlow
-
-    private val tripFlow by lazy {
+    operator fun invoke(): Flow<Trip> =
         combine(
             getUserOriginFlowUseCase()
                 .mapNotNull { it.getOrNull() },
@@ -97,7 +92,10 @@ class GetTripFlowUseCase(
                         TripLeg.Undefined
                     },
                 thirdLeg =
-                    if (destinationStation != null && destination != null) {
+                    if (destinationStation != null &&
+                        destination != null &&
+                        destination !is TripStep.Destination.DestinationStation
+                    ) {
                         TripLeg.Defined(
                             depart = destinationStation,
                             arrival = destination,
@@ -112,12 +110,5 @@ class GetTripFlowUseCase(
                         TripLeg.Undefined
                     },
             )
-        }.stateIn(
-            scope = scope,
-            started = WhileSubscribed(stopTimeoutMillis = FLOW_TIMEOUT_COLLECTION_MILLIS),
-            initialValue = Trip(),
-        )
-    }
+        }
 }
-
-private const val FLOW_TIMEOUT_COLLECTION_MILLIS = 5000L

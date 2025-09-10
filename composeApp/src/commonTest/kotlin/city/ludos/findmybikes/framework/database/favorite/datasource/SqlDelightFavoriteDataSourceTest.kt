@@ -18,58 +18,80 @@ import kotlin.test.assertTrue
 
 class SqlDelightFavoriteDataSourceTest {
     @Test
-    fun `isFavoriteDestination returns false when id not present`() =
+    fun `isFavoriteId emits false when id not present`() =
         runTest {
             val ds = SqlDelightFavoriteDataSource(database = newTestDatabase(), scope = this)
-            assertFalse(ds.isFavoriteDestination("missing-id"))
+
+            ds.isFavoriteId("missing-id").test {
+                assertFalse(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 
     @Test
-    fun `insertStationFavoriteBase plus ref makes isFavoriteDestination true`() =
+    fun `insertStationFavoriteBase plus ref flips isFavoriteId to true`() =
         runTest {
             val ds = SqlDelightFavoriteDataSource(database = newTestDatabase(), scope = this)
 
             val favId = "station-fav-1"
-            ds.insertStationFavoriteBase(id = favId, mobilityNetworkId = "net-A")
-            ds.insertStationFavoriteRef(baseId = favId, stationId = "st-001")
+            ds.isFavoriteId(favId).test {
+                // Initial value should be false
+                assertFalse(awaitItem())
 
-            assertTrue(ds.isFavoriteDestination(favId))
+                // Do inserts
+                ds.insertStationFavoriteBase(id = favId, mobilityNetworkId = "net-A")
+                ds.insertStationFavoriteRef(baseId = favId, stationId = "st-001")
+
+                // Next emission should be true
+                assertTrue(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 
     @Test
-    fun `insertAddressFavoriteBase plus data makes isFavoriteDestination true`() =
+    fun `insertAddressFavoriteBase plus data flips isFavoriteId to true`() =
         runTest {
             val ds = SqlDelightFavoriteDataSource(database = newTestDatabase(), scope = this)
 
             val favId = "address-fav-1"
-            ds.insertAddressFavoriteBase(id = favId, mobilityNetworkId = "net-A")
-            ds.insertAddressFavoriteData(
-                baseId = favId,
-                latitude = 45.0,
-                longitude = -73.0,
-                address = Address(houseNumber = "123 Main St"),
-            )
+            ds.isFavoriteId(favId).test {
+                assertFalse(awaitItem())
 
-            assertTrue(ds.isFavoriteDestination(favId))
+                ds.insertAddressFavoriteBase(id = favId, mobilityNetworkId = "net-A")
+                ds.insertAddressFavoriteData(
+                    baseId = favId,
+                    latitude = 45.0,
+                    longitude = -73.0,
+                    address = Address(houseNumber = "123 Main St"),
+                )
+
+                assertTrue(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 
     @Test
-    fun `insertPlaceFavoriteBase plus data makes isFavoriteDestination true`() =
+    fun `insertPlaceFavoriteBase plus data flips isFavoriteId to true`() =
         runTest {
             val ds = SqlDelightFavoriteDataSource(database = newTestDatabase(), scope = this)
 
             val favId = "place-fav-1"
-            ds.insertPlaceFavoriteBase(id = favId, mobilityNetworkId = "net-A")
-            ds.insertPlaceFavoriteData(
-                baseId = favId,
-                name = "Library",
-                latitude = 46.1,
-                longitude = -72.2,
-                attributions = "None",
-                address = null, // optional in new signature
-            )
+            ds.isFavoriteId(favId).test {
+                assertFalse(awaitItem())
 
-            assertTrue(ds.isFavoriteDestination(favId))
+                ds.insertPlaceFavoriteBase(id = favId, mobilityNetworkId = "net-A")
+                ds.insertPlaceFavoriteData(
+                    baseId = favId,
+                    name = "Library",
+                    latitude = 46.1,
+                    longitude = -72.2,
+                    attributions = "None",
+                    address = null, // nullable supported
+                )
+
+                assertTrue(awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 
     @Test
@@ -77,7 +99,6 @@ class SqlDelightFavoriteDataSourceTest {
         runTest {
             val ds = SqlDelightFavoriteDataSource(database = newTestDatabase(), scope = this)
 
-            // Nothing inserted for net-Z
             val list = ds.getFavoriteListByMobilityNetwork("net-Z").first()
             assertEquals(0, list.size)
         }
@@ -87,7 +108,7 @@ class SqlDelightFavoriteDataSourceTest {
         runTest {
             val ds = SqlDelightFavoriteDataSource(database = newTestDatabase(), scope = this)
 
-            // net-A: insert 3 favorites (station, place, address)
+            // net-A: station, place, address
             val a1 = "A-station-1"
             ds.insertStationFavoriteBase(id = a1, mobilityNetworkId = "net-A")
             ds.insertStationFavoriteRef(baseId = a1, stationId = "st-1")
@@ -112,7 +133,7 @@ class SqlDelightFavoriteDataSourceTest {
                 address = Address(houseNumber = "200 King"),
             )
 
-            // net-B: insert 1 favorite (station)
+            // net-B: station
             val b1 = "B-station-1"
             ds.insertStationFavoriteBase(id = b1, mobilityNetworkId = "net-B")
             ds.insertStationFavoriteRef(baseId = b1, stationId = "st-9")
@@ -120,7 +141,7 @@ class SqlDelightFavoriteDataSourceTest {
             val listA = ds.getFavoriteListByMobilityNetwork("net-A").first()
             val listB = ds.getFavoriteListByMobilityNetwork("net-B").first()
 
-            // We only assert counts; mapping to domain is tested elsewhere.
+            // We assert counts; the SelectAllFavorites -> Favorite mapping is validated elsewhere.
             assertEquals(3, listA.size, "Expected 3 favorites for net-A")
             assertEquals(1, listB.size, "Expected 1 favorite for net-B")
         }
@@ -131,14 +152,13 @@ class SqlDelightFavoriteDataSourceTest {
             val ds = SqlDelightFavoriteDataSource(database = newTestDatabase(), scope = this)
             val networkId = "net-live"
 
-            // Start observing first, then insert to verify an update emission.
             ds.getFavoriteListByMobilityNetwork(networkId).test {
-                // Initial emission (empty)
+                // Initial emission is empty
                 assertEquals(0, awaitItem().size)
 
-                // Insert one favorite (place)
-                val id = "live-place-1"
+                // Insert one favorite (place) within a "transaction"
                 ds.inTransaction {
+                    val id = "live-place-1"
                     ds.insertPlaceFavoriteBase(id = id, mobilityNetworkId = networkId)
                     ds.insertPlaceFavoriteData(
                         baseId = id,
@@ -158,7 +178,7 @@ class SqlDelightFavoriteDataSourceTest {
         }
 
     @Test
-    fun `inTransaction runs block and returns its value, committing inserts`() =
+    fun `inTransaction returns block value and commits inserts`() =
         runTest {
             val ds = SqlDelightFavoriteDataSource(database = newTestDatabase(), scope = this)
 
@@ -177,8 +197,8 @@ class SqlDelightFavoriteDataSourceTest {
 
             assertEquals("ok", ret, "inTransaction should return block's value")
 
-            // Insert should be committed
-            assertTrue(ds.isFavoriteDestination("tx-address-1"))
+            // Verify presence and list content via flows
+            assertTrue(ds.isFavoriteId("tx-address-1").first())
             val list = ds.getFavoriteListByMobilityNetwork("net-TX").first()
             assertEquals(1, list.size)
         }

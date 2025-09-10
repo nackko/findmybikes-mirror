@@ -17,6 +17,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import city.ludos.findmybikes.core.list.ui.component.StationId
 import city.ludos.findmybikes.fake.feature.originlist.ui.dummyListItemList
 import city.ludos.findmybikes.fake.feature.originlist.ui.rowStylingLambda
+import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,6 +39,7 @@ class OriginListUiTest {
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = {},
                     onRowClick = {},
+                    headerIcon = ListHeaderIcon.WALK,
                 )
             }
 
@@ -58,6 +60,7 @@ class OriginListUiTest {
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = {},
                     onRowClick = {},
+                    headerIcon = ListHeaderIcon.WALK,
                 )
             }
 
@@ -78,6 +81,7 @@ class OriginListUiTest {
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = {},
                     onRowClick = {},
+                    headerIcon = ListHeaderIcon.WALK,
                 )
             }
 
@@ -86,7 +90,6 @@ class OriginListUiTest {
             onNodeWithTag(ERROR_TAG).assertDoesNotExist()
         }
 
-    @OptIn(ExperimentalTestApi::class)
     @Test
     fun `swipe down invokes pullToRefresh`() =
         runComposeUiTest {
@@ -101,6 +104,7 @@ class OriginListUiTest {
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = { refreshCalled = true },
                     onRowClick = { },
+                    headerIcon = ListHeaderIcon.WALK,
                 )
             }
 
@@ -139,6 +143,7 @@ class OriginListUiTest {
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = { },
                     onRowClick = { clickedStationId = it },
+                    headerIcon = ListHeaderIcon.WALK,
                 )
             }
 

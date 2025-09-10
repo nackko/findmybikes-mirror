@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.domain.location.repository
 
 import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -21,7 +22,7 @@ interface LocationRepositoryInterface {
 
     fun setTripDestinationStation(destinationStationStep: TripStep.DestinationStationStep?)
 
-    val tripDestinationFlow: StateFlow<TripStep.Destination?>
+    val tripDestinationFlow: Flow<TripStep.Destination?>
 
     fun setTripDestination(destination: TripStep.Destination?)
 

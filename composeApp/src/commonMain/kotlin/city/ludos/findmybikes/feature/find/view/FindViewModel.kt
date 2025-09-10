@@ -34,7 +34,7 @@ import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Station
 import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadDisplayString
 import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
-import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
@@ -106,7 +106,7 @@ internal class FindViewModel(
     private val isMobilityNetworkStatusOutdatedUseCase: IsMobilityNetworkStatusOutdatedUseCase,
     private val isCityBikEsRequestInFlightUseCase: IsCityBikEsRequestInFlightUseCase,
     private val addFavoriteUseCase: AddFavoriteUseCase,
-    private val isFavoriteDestinationUseCase: IsFavoriteDestinationUseCase,
+    private val isFavoriteDestinationFlowUseCase: IsFavoriteDestinationFlowUseCase,
     private val getFavoriteListUseCase: GetFavoriteListFlowUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = FindUiState())
@@ -123,6 +123,14 @@ internal class FindViewModel(
                 scope = viewModelScope,
                 started = Eagerly,
                 initialValue = Idle,
+            )
+
+    private val tripDestinationFlow: StateFlow<TripStep.Destination?> =
+        getTripDestinationUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = null,
             )
 
     private val favoriteList: StateFlow<List<Favorite>> =
@@ -204,7 +212,7 @@ internal class FindViewModel(
             if (newPage == ORIGIN) {
                 _uiEventChannel.send(HideBottomSheet)
             } else {
-                if (getTripDestinationUseCase().value == null) {
+                if (tripDestinationFlow.value == null) {
                     _uiEventChannel.send(ExpandBottomSheet)
                 }
             }
@@ -250,6 +258,12 @@ internal class FindViewModel(
                                 destination,
                             )
                             viewModelScope.launch {
+                                val isFavorite =
+                                    isFavoriteDestinationFlowUseCase(
+                                        mobilityNetworkId = getCurrentMobilityNetworkId(),
+                                        destination = destination,
+                                    ).first()
+
                                 setOptimalTripUseCase()
                                 _uiEventChannel.send(HideBottomSheet)
 
@@ -257,10 +271,7 @@ internal class FindViewModel(
                                     previousUiState.copy(
                                         isClearFloatingActionButtonVisible = true,
                                         isAddFavoriteFloatingActionButtonVisible =
-                                            !isFavoriteDestinationUseCase(
-                                                mobilityNetworkId = getCurrentMobilityNetworkId(),
-                                                destination = destination,
-                                            ),
+                                            !isFavorite,
                                         isTripRecapVisible = true,
                                     )
                                 }
@@ -273,7 +284,7 @@ internal class FindViewModel(
 
     internal fun onFavoriteClick(favoriteId: FavoriteId) {
         favoriteList.value
-            .find { favorite -> favorite.id == favoriteId }
+            .find { favorite -> favorite.id == favoriteId } // could be replaced by a database query?
             ?.let { favorite ->
                 setTripDestinationUseCase(
                     destination = favorite.destination,
@@ -310,7 +321,7 @@ internal class FindViewModel(
 
     internal fun onAddFavoriteButtonClick() {
         viewModelScope.launch {
-            getTripDestinationUseCase().value?.let { destination ->
+            tripDestinationFlow.value?.let { destination ->
                 addFavoriteUseCase(
                     mobilityNetworkId = getCurrentMobilityNetworkId(),
                     favoriteDestination = destination,
@@ -328,16 +339,19 @@ internal class FindViewModel(
     private fun observeTabSelection() {
         getTabSelectionFlowUseCase()
             .onEach { selection ->
-                getTripDestinationUseCase().value?.let { destination ->
+                tripDestinationFlow.value?.let { destination ->
+                    val isFavorite =
+                        isFavoriteDestinationFlowUseCase(
+                            mobilityNetworkId = getCurrentMobilityNetworkId(),
+                            destination = destination,
+                        ).first()
+
                     _uiState.update { previousUiState ->
                         previousUiState.copy(
                             isClearFloatingActionButtonVisible = selection == DESTINATION,
                             isAddFavoriteFloatingActionButtonVisible =
                                 selection == DESTINATION &&
-                                    !isFavoriteDestinationUseCase(
-                                        mobilityNetworkId = getCurrentMobilityNetworkId(),
-                                        destination = destination,
-                                    ),
+                                    !isFavorite,
                         )
                     }
                 }
@@ -453,7 +467,7 @@ internal class FindViewModel(
         when (getTabSelectionFlowUseCase().value) {
             ORIGIN -> StatusText.Plain(Res.string.pull_to_refresh)
             DESTINATION -> {
-                if (getTripDestinationUseCase().value == null) {
+                if (tripDestinationFlow.value == null) {
                     ""
                 } else {
                     StatusText.Plain(Res.string.pull_to_refresh)

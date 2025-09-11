@@ -1,8 +1,14 @@
-// FakeEmptyAppStateRepository.kt
-// (only the diff-y parts shown; full class below is drop-in)
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Copyright (c) 2025
+ *
+ * Created on July 26, 2025 by nackko.
+ */
 
 package city.ludos.findmybikes.fake.core.appstate.data.repository
 
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.HIDDEN
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import kotlinx.coroutines.flow.Flow
@@ -15,33 +21,48 @@ import kotlin.time.Instant
 @OptIn(ExperimentalTime::class)
 internal class FakeEmptyAppStateRepository(
     initialTabSelection: TabSelection = TabSelection.DESTINATION,
+    initialDestinationSheetVisibility: DestinationSheetVisibility = HIDDEN,
     private val nowProvider: () -> Instant = { Instant.fromEpochMilliseconds(0) },
 ) : AppStateRepositoryInterface {
-    // --- Tab selection ---
+    // ---- CityBikEs network activity -------------------------------------------------------------
+
+    private val _isCityBikEsRequestInFlight = MutableStateFlow(false)
+    override val isCityBikEsRequestInFlight: Flow<Boolean> = _isCityBikEsRequestInFlight.asStateFlow()
+
+    /** Test helper to toggle the "busy" flag. */
+    fun setNetworkBusy(value: Boolean) {
+        _isCityBikEsRequestInFlight.value = value
+    }
+
+    // ---- Favorites edit mode --------------------------------------------------------------------
+
+    private val _isFavoriteListInEditMode = MutableStateFlow(false)
+    override val isFavoriteListInEditMode: Flow<Boolean> = _isFavoriteListInEditMode.asStateFlow()
+
+    override fun setIsFavoriteListInEditMode(isInEditMode: Boolean) {
+        _isFavoriteListInEditMode.value = isInEditMode
+    }
+
+    // ---- Destination sheet visibility -----------------------------------------------------------
+
+    private val _destinationSheetVisibility = MutableStateFlow(initialDestinationSheetVisibility)
+    override val destinationSheetVisibility: Flow<DestinationSheetVisibility> =
+        _destinationSheetVisibility.asStateFlow()
+
+    override fun setDestinationSheetVisibility(visibility: DestinationSheetVisibility) {
+        _destinationSheetVisibility.value = visibility
+    }
+
+    // ---- Tab selection --------------------------------------------------------------------------
+
     private val _tabSelection = MutableStateFlow(initialTabSelection)
-    override val tabSelection: StateFlow<TabSelection> = _tabSelection.asStateFlow()
+    override val tabSelection: Flow<TabSelection> = _tabSelection.asStateFlow()
 
     override fun setTabSelection(tabSelection: TabSelection) {
         _tabSelection.value = tabSelection
     }
 
-    // --- Network busy (new) ---
-    private val _isCityBikEsRequestInFlight = MutableStateFlow(false)
-    override val isCityBikEsRequestInFlight: Flow<Boolean> = _isCityBikEsRequestInFlight.asStateFlow()
-
-    /** Test helper to toggle busy state */
-    fun setNetworkBusy(value: Boolean) {
-        _isCityBikEsRequestInFlight.value = value
-    }
-
-    // --- “Last updated” values ---
-    private var mobilityNetworkListLastUpdated: Instant? = null
-
-    override suspend fun getMobilityNetworkListLastUpdated(): Instant? = mobilityNetworkListLastUpdated
-
-    override suspend fun setMobilityNetworkListLastUpdatedAsNow() {
-        mobilityNetworkListLastUpdated = nowProvider()
-    }
+    // ---- "Last updated" instants ----------------------------------------------------------------
 
     private val _mobilityNetworkStationListLastUpdated = MutableStateFlow<Instant?>(null)
     override val mobilityNetworkStationListLastUpdated: StateFlow<Instant?> =
@@ -49,5 +70,13 @@ internal class FakeEmptyAppStateRepository(
 
     override suspend fun setMobilityNetworkStationListLastUpdatedAsNow() {
         _mobilityNetworkStationListLastUpdated.value = nowProvider()
+    }
+
+    private var mobilityNetworkListLastUpdated: Instant? = null
+
+    override suspend fun getMobilityNetworkListLastUpdated(): Instant? = mobilityNetworkListLastUpdated
+
+    override suspend fun setMobilityNetworkListLastUpdatedAsNow() {
+        mobilityNetworkListLastUpdated = nowProvider()
     }
 }

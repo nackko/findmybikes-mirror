@@ -14,16 +14,24 @@ import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.CalculateMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.DestinationSheetVisibilityUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsCityBikEsRequestInFlightUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.SetIsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.UpdateDestinationSheetVisibilityUseCase
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDenied
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDeniedForever
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.EXPANDED
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.FULLSCREEN
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.HIDDEN
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
@@ -108,6 +116,10 @@ internal class FindViewModel(
     private val addFavoriteUseCase: AddFavoriteUseCase,
     private val isFavoriteDestinationFlowUseCase: IsFavoriteDestinationFlowUseCase,
     private val getFavoriteListUseCase: GetFavoriteListFlowUseCase,
+    private val destinationSheetVisibilityUseCase: DestinationSheetVisibilityUseCase,
+    private val updateDestinationSheetVisibilityUseCase: UpdateDestinationSheetVisibilityUseCase,
+    private val isFavoriteListInEditModeUseCase: IsFavoriteListInEditModeUseCase,
+    private val setIsFavoriteListInEditModeUseCase: SetIsFavoriteListInEditModeUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = FindUiState())
     val uiState: StateFlow<FindUiState> = _uiState.asStateFlow()
@@ -133,6 +145,22 @@ internal class FindViewModel(
                 initialValue = null,
             )
 
+    private val tabSelection: StateFlow<TabSelection> =
+        getTabSelectionFlowUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = DESTINATION,
+            )
+
+    private val destinationSheetVisibility: StateFlow<DestinationSheetVisibility> =
+        destinationSheetVisibilityUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = EXPANDED,
+            )
+
     private val favoriteList: StateFlow<List<Favorite>> =
         getCurrentMobilityNetworkDetailsFlowUseCase()
             .filterNotNull()
@@ -147,6 +175,9 @@ internal class FindViewModel(
     init {
         loadMobilityNetworkAndSelectTripOriginStation()
         observeTabSelection()
+        observeDestinationSheetVisibility()
+        observeFavoriteList()
+        observeFavoriteListEditionMode()
         observeTripDestination()
         observeCurrentMobilityNetworkDetails()
         observeMobilityNetworkStationUpdate()
@@ -304,6 +335,20 @@ internal class FindViewModel(
             }
     }
 
+    internal fun onDestinationSheetFullscreenChange(isFullscreen: Boolean) {
+        if (isFullscreen) {
+            updateDestinationSheetVisibilityUseCase(visibility = FULLSCREEN)
+        } else {
+            if (destinationSheetVisibility.value != HIDDEN) {
+                updateDestinationSheetVisibilityUseCase(visibility = EXPANDED)
+            }
+        }
+    }
+
+    internal fun onDestinationSheetDidExpand() = updateDestinationSheetVisibilityUseCase(visibility = EXPANDED)
+
+    internal fun onDestinationSheetDidHide() = updateDestinationSheetVisibilityUseCase(visibility = HIDDEN)
+
     internal fun onClearButtonClick() {
         viewModelScope.launch {
             clearTripUseCase()
@@ -334,6 +379,45 @@ internal class FindViewModel(
                 }
             }
         }
+    }
+
+    fun onEditFavoriteListButtonClick() = setIsFavoriteListInEditModeUseCase(isInEditMode = true)
+
+    fun onConfirmFavoriteListEditionButtonClick() = setIsFavoriteListInEditModeUseCase(isInEditMode = false)
+
+    private fun observeDestinationSheetVisibility() {
+        destinationSheetVisibilityUseCase()
+            .onEach { visibility ->
+                setIsFavoriteListInEditModeUseCase(isInEditMode = false)
+                _uiState.update { previousState ->
+                    previousState.copy(
+                        isEditFavoriteListFabVisible = visibility == EXPANDED && favoriteList.value.isNotEmpty(),
+                    )
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    private fun observeFavoriteList() {
+        favoriteList
+            .onEach { favoriteList ->
+                _uiState.update { previousState ->
+                    previousState.copy(
+                        isEditFavoriteListFabVisible = destinationSheetVisibility.value == EXPANDED,
+                    )
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    private fun observeFavoriteListEditionMode() {
+        isFavoriteListInEditModeUseCase()
+            .onEach { isInEditMode ->
+                _uiState.update { previousState ->
+                    previousState.copy(
+                        isEditFavoriteListFabVisible = destinationSheetVisibility.value == EXPANDED && !isInEditMode,
+                        isConfirmFavoriteListFabVisible = destinationSheetVisibility.value == EXPANDED && isInEditMode,
+                    )
+                }
+            }.launchIn(viewModelScope)
     }
 
     private fun observeTabSelection() {
@@ -464,7 +548,7 @@ internal class FindViewModel(
     }
 
     private fun getStatusBarPostfix() =
-        when (getTabSelectionFlowUseCase().value) {
+        when (tabSelection.value) {
             ORIGIN -> StatusText.Plain(Res.string.pull_to_refresh)
             DESTINATION -> {
                 if (tripDestinationFlow.value == null) {
@@ -539,6 +623,8 @@ internal data class FindUiState(
     val isErrorMessageVisible: Boolean = false,
     val isClearFloatingActionButtonVisible: Boolean = false,
     val isAddFavoriteFloatingActionButtonVisible: Boolean = false,
+    val isEditFavoriteListFabVisible: Boolean = false,
+    val isConfirmFavoriteListFabVisible: Boolean = false,
     val isTripOriginRecapVisible: Boolean = true,
     val isTripRecapVisible: Boolean = false,
     val tripRecap: TripUiModel? = null,

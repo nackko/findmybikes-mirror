@@ -3,10 +3,13 @@
   <string name="add_favorite_button_content_description">Add to favorites</string>
   <string name="app_name">#findmybikes</string>
   <string name="clear_button_content_description">Clear destination</string>
+  <string name="confirm_favorite_list_edition_button_content_description">Confirm favorite list edition</string>
   <!-- in the form of #[docks] -->
   <string name="dock_availability_count">#docks</string>
   <!-- in status bar -->
   <string name="downloading">#downloading data…</string>
+  <!-- Floating action button when the edit favorite list action is available -->
+  <string name="edit_favorite_list_button_content_description">Edit favorite list</string>
   <!-- Used to build the mobility betwork related hashtag -->
   <string name="hashtag_template">#findmy%1$sbikes</string>
   <!-- Prefix for time in status bar. -->

@@ -18,6 +18,8 @@ import city.ludos.findmybikes.CameraPaddingConstants.TOP
 import city.ludos.findmybikes.CameraPaddingConstants.TRIP_RECAP_PADDING
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
@@ -90,6 +92,14 @@ internal class MapViewModel(
                 initialValue = null,
             )
 
+    private val tabSelection: StateFlow<TabSelection> =
+        getTabSelectionFlowUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = DESTINATION,
+            )
+
     private var isInDarkTheme: Boolean? = null
 
     init {
@@ -121,7 +131,7 @@ internal class MapViewModel(
                             getMarkerStylingUseCase(
                                 isDarkTheme = isDarkTheme,
                                 availabilityLevel =
-                                    if (getTabSelectionFlowUseCase().value == ORIGIN) {
+                                    if (tabSelection.value == ORIGIN) {
                                         station.availability.freeBikeCount.toAvailabilityLevel()
                                     } else {
                                         station.availability.emptySlotCount.toAvailabilityLevel()
@@ -338,7 +348,7 @@ internal class MapViewModel(
 
     private suspend fun sendCameraFramingEvent() {
         tripFlow.value?.let { trip ->
-            if (getTabSelectionFlowUseCase().value == ORIGIN) {
+            if (tabSelection.value == ORIGIN) {
                 val firstLeg = trip.firstLeg
                 when (firstLeg) {
                     is TripLeg.Defined -> {
@@ -396,7 +406,7 @@ internal class MapViewModel(
 
     private fun getCameraPadding(): CameraPadding {
         val isTripActive = tripDestinationFlow.value != null
-        val isOriginTabSelected = getTabSelectionFlowUseCase().value == ORIGIN
+        val isOriginTabSelected = tabSelection.value == ORIGIN
 
         val top = TOP
         val start = if (isTripActive) TRIP_RECAP_PADDING else MIN_START_PADDING

@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment.Companion.CenterEnd
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.design.layout.Size.Medium
 import city.ludos.findmybikes.core.design.layout.Size.Small
@@ -31,6 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun DestinationSheetSearchField(
     searchFieldText: String,
+    attributionTextAlpha: Float,
     isProgressIndicatorVisible: Boolean,
     onSearchFieldValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -76,6 +78,7 @@ internal fun DestinationSheetSearchField(
             contentAlignment = CenterEnd,
             modifier =
                 Modifier
+                    .alpha(attributionTextAlpha)
                     .fillMaxWidth(),
         ) {
             Text(

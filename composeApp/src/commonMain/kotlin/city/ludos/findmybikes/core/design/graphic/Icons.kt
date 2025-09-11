@@ -12,6 +12,8 @@ import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.icon_action_add_favorite
 import findmybikes.composeapp.generated.resources.icon_action_biking_directions
 import findmybikes.composeapp.generated.resources.icon_action_clear
+import findmybikes.composeapp.generated.resources.icon_action_confirm
+import findmybikes.composeapp.generated.resources.icon_action_edit
 import findmybikes.composeapp.generated.resources.icon_action_walking_directions
 import findmybikes.composeapp.generated.resources.icon_inverse_pin_a
 import findmybikes.composeapp.generated.resources.icon_inverse_pin_b
@@ -28,6 +30,8 @@ import findmybikes.composeapp.generated.resources.icon_walk
 @KoverExclude
 object Icons {
     object Action {
+        val edit = Res.drawable.icon_action_edit
+        val confirm = Res.drawable.icon_action_confirm
         val walk = Res.drawable.icon_walk
         val clear = Res.drawable.icon_action_clear
         val addFavorite = Res.drawable.icon_action_add_favorite

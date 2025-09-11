@@ -272,6 +272,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -316,6 +321,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -361,6 +371,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -406,6 +421,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -451,6 +471,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -496,6 +521,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -541,6 +571,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -586,6 +621,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -632,6 +672,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -678,6 +723,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -724,6 +774,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -769,6 +824,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -814,6 +874,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -857,6 +922,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -900,6 +970,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -945,6 +1020,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -993,6 +1073,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -1039,6 +1124,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -1082,6 +1172,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -1125,6 +1220,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }
@@ -1168,6 +1268,11 @@ class FindUiTest : KoinTest {
                         onPageSelected = {},
                         onSearchResultClick = {},
                         onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
+                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        onSheetFullscreenChange = { },
                     )
                 }
             }

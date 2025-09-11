@@ -19,6 +19,7 @@ import androidx.compose.material3.BottomSheetScaffoldState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
@@ -45,7 +46,9 @@ import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.feature.destinationsheet.ui.DestinationSheetView
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.SearchResultId
+import city.ludos.findmybikes.feature.find.ui.component.FindConfirmFavoriteListEditionActionButton
 import city.ludos.findmybikes.feature.find.ui.component.FindContent
+import city.ludos.findmybikes.feature.find.ui.component.FindEditFavoriteListActionButton
 import city.ludos.findmybikes.feature.find.ui.component.FindErrorText
 import city.ludos.findmybikes.feature.find.ui.component.FindNaughtyButton
 import city.ludos.findmybikes.feature.find.ui.component.FindTopAppBar
@@ -94,6 +97,10 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 addFavoriteUseCase = getKoin().get(),
                 isFavoriteDestinationFlowUseCase = getKoin().get(),
                 getFavoriteListUseCase = getKoin().get(),
+                destinationSheetVisibilityUseCase = getKoin().get(),
+                updateDestinationSheetVisibilityUseCase = getKoin().get(),
+                isFavoriteListInEditModeUseCase = getKoin().get(),
+                setIsFavoriteListInEditModeUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()
@@ -127,9 +134,14 @@ internal fun FindView(modifier: Modifier = Modifier) {
         )
 
     LaunchedEffect(bottomSheetState.bottomSheetState.currentValue) {
-        if (bottomSheetState.bottomSheetState.currentValue == SheetValue.PartiallyExpanded) {
-            focusManager.clearFocus()
-            keyboardController?.hide()
+        when (bottomSheetState.bottomSheetState.currentValue) {
+            SheetValue.Expanded -> viewModel.onDestinationSheetDidExpand()
+            SheetValue.PartiallyExpanded -> {
+                focusManager.clearFocus()
+                keyboardController?.hide()
+                viewModel.onDestinationSheetDidHide()
+            }
+            SheetValue.Hidden -> { /* no op */ }
         }
     }
 
@@ -147,9 +159,13 @@ internal fun FindView(modifier: Modifier = Modifier) {
         onNaughtyButtonClick = viewModel::onNaughtyButtonClick,
         isClearFloatingActionButtonVisible = uiState.isClearFloatingActionButtonVisible,
         isAddToFavoriteFloatingActionButtonVisible = uiState.isAddFavoriteFloatingActionButtonVisible,
+        isEditFavoriteListFloatingActionButtonVisible = uiState.isEditFavoriteListFabVisible,
+        isConfirmFavoriteListEditionFloatingActionButtonVisible = uiState.isConfirmFavoriteListFabVisible,
         isTripRecapVisible = uiState.isTripRecapVisible,
         isTripOriginRecapVisible = uiState.isTripOriginRecapVisible,
         onClearButtonClick = viewModel::onClearButtonClick,
+        onEditFavoriteListFloatingActionButtonClick = viewModel::onEditFavoriteListButtonClick,
+        onConfirmFavoriteListEditionFloatingActionButtonVisible = viewModel::onConfirmFavoriteListEditionButtonClick,
         onAddFavoriteButtonClick = viewModel::onAddFavoriteButtonClick,
         onPermissionGranted = viewModel::onLocationPermissionGranted,
         onPermissionDenied = viewModel::onLocationPermissionDenied,
@@ -160,6 +176,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
         onPageSelected = viewModel::onPageSelected,
         onSearchResultClick = viewModel::onSearchResultClick,
         onFavoriteClick = viewModel::onFavoriteClick,
+        onSheetFullscreenChange = viewModel::onDestinationSheetFullscreenChange,
         bottomSheetState = bottomSheetState,
         hideBottomSheet = {
             focusManager.clearFocus()
@@ -182,6 +199,10 @@ internal fun FindUi(
     isProgressIndicatorVisible: Boolean,
     isClearFloatingActionButtonVisible: Boolean,
     isAddToFavoriteFloatingActionButtonVisible: Boolean,
+    isEditFavoriteListFloatingActionButtonVisible: Boolean,
+    onEditFavoriteListFloatingActionButtonClick: () -> Unit,
+    onConfirmFavoriteListEditionFloatingActionButtonVisible: () -> Unit,
+    isConfirmFavoriteListEditionFloatingActionButtonVisible: Boolean,
     onClearButtonClick: () -> Unit,
     onAddFavoriteButtonClick: () -> Unit,
     isErrorMessageVisible: Boolean,
@@ -203,6 +224,7 @@ internal fun FindUi(
     onPageSelected: (TabSelection) -> Unit,
     onSearchResultClick: (SearchResultId) -> Unit,
     onFavoriteClick: (FavoriteId) -> Unit,
+    onSheetFullscreenChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(permissionStatus) {
@@ -227,87 +249,106 @@ internal fun FindUi(
     val density = LocalDensity.current
     val isKeyboardOnScreen = WindowInsets.ime.getBottom(density) > 0
 
-    BottomSheetScaffold(
-        modifier =
-            modifier
-                .testTag(tag = SCAFFOLD_TAG),
-        scaffoldState = bottomSheetState,
-        topBar = {
-            FindTopAppBar(
-                titleMobilityNetworkName = titleMobilityNetworkName,
-                subtitleCity = subtitleCity,
-                subtitleCountry = subtitleCountry,
-                modifier =
-                    Modifier
-                        .testTag(tag = TOP_APP_BAR_TAG),
+    Scaffold(
+        floatingActionButton = {
+            FindConfirmFavoriteListEditionActionButton(
+                isVisible = isConfirmFavoriteListEditionFloatingActionButtonVisible,
+                onclick = onConfirmFavoriteListEditionFloatingActionButtonVisible,
+            )
+            FindEditFavoriteListActionButton(
+                isVisible = isEditFavoriteListFloatingActionButtonVisible,
+                onclick = onEditFavoriteListFloatingActionButtonClick,
             )
         },
-        sheetPeekHeight = 0.dp,
-        // sheetSwipeEnabled = false,
-        sheetContainerColor = MaterialTheme.colorScheme.inverseSurface,
-        sheetContent = {
-            DestinationSheetView(
-                onSearchResultClick = onSearchResultClick,
-                onFavoriteClick = onFavoriteClick,
-                isKeyboardOnScreen = isKeyboardOnScreen,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(
-                            fraction =
-                                if (isKeyboardOnScreen) {
-                                    SHEET_HEIGHT_SCREEN_PERCENTS_KEYBOARD_VISIBLE
-                                } else {
-                                    SHEET_HEIGHT_SCREEN_PERCENTS
-                                },
-                        ),
-            )
-        },
-    ) { paddingValues ->
-        Box(
+        modifier = modifier,
+    ) {
+        BottomSheetScaffold(
             modifier =
                 Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-            contentAlignment = TopCenter,
-        ) {
-            when {
-                isProgressIndicatorVisible -> // component -- unused for now see FMB-62
-                    CircularProgressIndicator(
-                        modifier =
-                            Modifier
-                                .testTag(tag = PROGRESS_TAG),
-                    )
-                isErrorMessageVisible ->
-                    FindErrorText(
-                        message = errorMessage,
-                        modifier =
-                            Modifier
-                                .testTag(tag = ERROR_TAG),
-                    )
-                isNaughtyButtonVisible -> {
-                    FindNaughtyButton(
-                        onClick = onNaughtyButtonClick,
-                        modifier =
-                            Modifier
-                                .testTag(tag = NAUGHTY_BUTTON_TAG),
-                    )
-                }
-                else -> {
-                    FindContent(
-                        onPageSelected = onPageSelected,
-                        onClearButtonClick = onClearButtonClick,
-                        onAddFavoriteButtonClick = onAddFavoriteButtonClick,
-                        isClearFloatingActionButtonVisible = isClearFloatingActionButtonVisible,
-                        isAddToFavoriteFloatingActionButtonVisible = isAddToFavoriteFloatingActionButtonVisible,
-                        isTripRecapVisible = isTripRecapVisible,
-                        isTripOriginRecapVisible = isTripOriginRecapVisible,
-                        statusBarText = statusBarText,
-                        statusBarBackgroundColor = statusBarBackgroundColor,
-                        modifier =
-                            Modifier
-                                .fillMaxSize(),
-                    )
+                    .testTag(tag = SCAFFOLD_TAG)
+                    .fillMaxSize(),
+            scaffoldState = bottomSheetState,
+            topBar = {
+                FindTopAppBar(
+                    titleMobilityNetworkName = titleMobilityNetworkName,
+                    subtitleCity = subtitleCity,
+                    subtitleCountry = subtitleCountry,
+                    modifier =
+                        Modifier
+                            .testTag(tag = TOP_APP_BAR_TAG),
+                )
+            },
+            sheetPeekHeight = 0.dp,
+            // sheetSwipeEnabled = false,
+            sheetContainerColor = MaterialTheme.colorScheme.inverseSurface,
+            sheetContent = {
+                DestinationSheetView(
+                    onSearchResultClick = onSearchResultClick,
+                    onFavoriteClick = onFavoriteClick,
+                    onSheetFullscreenChange = onSheetFullscreenChange,
+                    isKeyboardOnScreen = isKeyboardOnScreen,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(
+                                fraction =
+                                    if (isKeyboardOnScreen) {
+                                        SHEET_HEIGHT_SCREEN_PERCENTS_KEYBOARD_VISIBLE
+                                    } else {
+                                        SHEET_HEIGHT_SCREEN_PERCENTS
+                                    },
+                            ),
+                )
+            },
+        ) { paddingValues ->
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                contentAlignment = TopCenter,
+            ) {
+                when {
+                    isProgressIndicatorVisible -> // component -- unused for now see FMB-62
+                        CircularProgressIndicator(
+                            modifier =
+                                Modifier
+                                    .testTag(tag = PROGRESS_TAG),
+                        )
+
+                    isErrorMessageVisible ->
+                        FindErrorText(
+                            message = errorMessage,
+                            modifier =
+                                Modifier
+                                    .testTag(tag = ERROR_TAG),
+                        )
+
+                    isNaughtyButtonVisible -> {
+                        FindNaughtyButton(
+                            onClick = onNaughtyButtonClick,
+                            modifier =
+                                Modifier
+                                    .testTag(tag = NAUGHTY_BUTTON_TAG),
+                        )
+                    }
+
+                    else -> {
+                        FindContent(
+                            onPageSelected = onPageSelected,
+                            onClearButtonClick = onClearButtonClick,
+                            onAddFavoriteButtonClick = onAddFavoriteButtonClick,
+                            isClearFloatingActionButtonVisible = isClearFloatingActionButtonVisible,
+                            isAddToFavoriteFloatingActionButtonVisible = isAddToFavoriteFloatingActionButtonVisible,
+                            isTripRecapVisible = isTripRecapVisible,
+                            isTripOriginRecapVisible = isTripOriginRecapVisible,
+                            statusBarText = statusBarText,
+                            statusBarBackgroundColor = statusBarBackgroundColor,
+                            modifier =
+                                Modifier
+                                    .fillMaxSize(),
+                        )
+                    }
                 }
             }
         }

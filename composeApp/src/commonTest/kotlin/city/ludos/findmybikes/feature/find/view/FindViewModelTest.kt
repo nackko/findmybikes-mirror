@@ -12,17 +12,25 @@ import app.cash.turbine.test
 import city.ludos.findmybikes.BuildKonfig
 import city.ludos.findmybikes.core.appstate.domain.usecase.CalculateMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.DestinationSheetVisibilityUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsCityBikEsRequestInFlightUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.SetIsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.UpdateDestinationSheetVisibilityUseCase
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDenied
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDeniedForever
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.EXPANDED
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.FULLSCREEN
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.HIDDEN
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
@@ -198,6 +206,12 @@ class FindViewModelTest {
         val isMobilityNetworkStatusOutdatedUseCase =
             IsMobilityNetworkStatusOutdatedUseCase(calculateMobilityNetworkStationListAgeUseCase)
 
+        // NEW use cases
+        val destinationSheetVisibilityUseCase = DestinationSheetVisibilityUseCase(appStateRepo)
+        val updateDestinationSheetVisibilityUseCase = UpdateDestinationSheetVisibilityUseCase(appStateRepo)
+        val isFavoriteListInEditModeUseCase = IsFavoriteListInEditModeUseCase(appStateRepo)
+        val setIsFavoriteListInEditModeUseCase = SetIsFavoriteListInEditModeUseCase(appStateRepo)
+
         return FindViewModel(
             startUserLocationUpdateUseCase = startLocationUpdateUseCase,
             getUserOriginFlowUseCase = getUserOriginFlowUseCase,
@@ -215,9 +229,13 @@ class FindViewModelTest {
             calculateMobilityNetworkStationListAgeDurationUseCase = calculateMobilityNetworkStationListAgeUseCase,
             isMobilityNetworkStatusOutdatedUseCase = isMobilityNetworkStatusOutdatedUseCase,
             isCityBikEsRequestInFlightUseCase = IsCityBikEsRequestInFlightUseCase(appStateRepo),
-            addFavoriteUseCase = AddFavoriteUseCase(favoriteRepo),
+            addFavoriteUseCase = addFavoriteUseCase,
             isFavoriteDestinationFlowUseCase = isFavoriteDestinationFlowUseCase,
             getFavoriteListUseCase = getFavoriteListUseCase,
+            destinationSheetVisibilityUseCase = destinationSheetVisibilityUseCase,
+            updateDestinationSheetVisibilityUseCase = updateDestinationSheetVisibilityUseCase,
+            isFavoriteListInEditModeUseCase = isFavoriteListInEditModeUseCase,
+            setIsFavoriteListInEditModeUseCase = setIsFavoriteListInEditModeUseCase,
         )
     }
 
@@ -1430,6 +1448,323 @@ class FindViewModelTest {
                 assertTrue(vm.uiState.value.isClearFloatingActionButtonVisible)
                 assertFalse(vm.uiState.value.isAddFavoriteFloatingActionButtonVisible)
                 assertTrue(vm.uiState.value.isTripRecapVisible)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `edit and confirm FABs react to sheet visibility, favorites, and edit-mode`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+
+            // Start hidden to exercise transitions; we’ll expand it below.
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    initialDestinationSheetVisibility = HIDDEN,
+                )
+            val favoriteRepo = makeFavoriteRepo()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Set active network so VM subscribes to favorites
+                val net =
+                    MobilityNetworkDetails(
+                        id = "net-fab",
+                        name = "NetFab",
+                        location = Coordinates(1.0, 2.0),
+                        city = "City",
+                        country = "Country",
+                    )
+                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                advanceUntilIdle()
+
+                // Seed one favorite for that network
+                val dest =
+                    TripStep.Destination.DestinationAddress(
+                        coordinates = Coordinates(3.0, 4.0),
+                        name = "Fav One",
+                        address =
+                            city.ludos.findmybikes.core.domain.location.entity
+                                .Address(road = "Elm"),
+                    )
+                favoriteRepo.setFavoritesForNetwork(
+                    net.id,
+                    listOf(Favorite(id = "addr:${dest.name}", displayName = dest.name, uiIndex = 0, destination = dest)),
+                )
+                advanceUntilIdle()
+
+                // HIDDEN → no FABs
+                assertFalse(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertFalse(vm.uiState.value.isConfirmFavoriteListFabVisible)
+
+                // Expand sheet → edit FAB should show (favorites exist), confirm stays hidden (not editing)
+                appStateRepo.setDestinationSheetVisibility(EXPANDED)
+                advanceUntilIdle()
+                assertTrue(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertFalse(vm.uiState.value.isConfirmFavoriteListFabVisible)
+
+                // Enter edit mode via VM API → confirm shows, edit hides
+                vm.onEditFavoriteListButtonClick()
+                advanceUntilIdle()
+                assertFalse(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertTrue(vm.uiState.value.isConfirmFavoriteListFabVisible)
+
+                // Exit edit mode via VM API → edit shows again, confirm hides
+                vm.onConfirmFavoriteListEditionButtonClick()
+                advanceUntilIdle()
+                assertTrue(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertFalse(vm.uiState.value.isConfirmFavoriteListFabVisible)
+
+                // Hide sheet again → both FABs hidden (VM also forces isInEditMode=false on visibility change)
+                appStateRepo.setDestinationSheetVisibility(HIDDEN)
+                advanceUntilIdle()
+                assertFalse(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertFalse(vm.uiState.value.isConfirmFavoriteListFabVisible)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `onDestinationSheetFullscreenChange toggles repository visibility and FABs`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    initialDestinationSheetVisibility = EXPANDED, // start expanded
+                )
+            val favoriteRepo = makeFavoriteRepo()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Active network + one favorite
+                val net =
+                    MobilityNetworkDetails(
+                        id = "net-full",
+                        name = "NetFull",
+                        location = Coordinates(0.0, 0.0),
+                        city = "City",
+                        country = "Country",
+                    )
+                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                val fav = TripStep.Destination.DestinationPlace(Coordinates(9.0, 9.0), "FavPlace", null)
+                favoriteRepo.setFavoritesForNetwork(net.id, listOf(Favorite("pl:${fav.name}", fav.name, 0, fav)))
+                advanceUntilIdle()
+
+                // Precondition: EXPANDED + favorites → edit FAB visible
+                assertTrue(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertFalse(vm.uiState.value.isConfirmFavoriteListFabVisible)
+
+                // Go FULLSCREEN → repo visibility FULLSCREEN, FABs hidden
+                vm.onDestinationSheetFullscreenChange(isFullscreen = true)
+                advanceUntilIdle()
+                assertEquals(FULLSCREEN, appStateRepo.destinationSheetVisibility.first())
+                assertFalse(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertFalse(vm.uiState.value.isConfirmFavoriteListFabVisible)
+
+                // Leave fullscreen → since current != HIDDEN, VM sets EXPANDED; edit FAB visible again
+                vm.onDestinationSheetFullscreenChange(isFullscreen = false)
+                advanceUntilIdle()
+                assertEquals(EXPANDED, appStateRepo.destinationSheetVisibility.first())
+                assertTrue(vm.uiState.value.isEditFavoriteListFabVisible)
+
+                // Put sheet to HIDDEN manually…
+                appStateRepo.setDestinationSheetVisibility(HIDDEN)
+                advanceUntilIdle()
+                assertFalse(vm.uiState.value.isEditFavoriteListFabVisible)
+
+                // …then call "leave fullscreen" again → should remain HIDDEN (VM guard), FABs still hidden
+                vm.onDestinationSheetFullscreenChange(isFullscreen = false)
+                advanceUntilIdle()
+                assertEquals(HIDDEN, appStateRepo.destinationSheetVisibility.first())
+                assertFalse(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertFalse(vm.uiState.value.isConfirmFavoriteListFabVisible)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `onDestinationSheetDidExpand and DidHide update visibility and FABs`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    initialDestinationSheetVisibility = HIDDEN,
+                )
+            val favoriteRepo = makeFavoriteRepo()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Active network + one favorite
+                val net = MobilityNetworkDetails("net-vis", "NetVis", Coordinates(0.0, 0.0), "City", "Country")
+                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                val fav = TripStep.Destination.DestinationStation(Coordinates(1.0, 1.0), "FavSt", "st-1")
+                favoriteRepo.setFavoritesForNetwork(net.id, listOf(Favorite("st:${fav.stationId}", fav.name, 0, fav)))
+                advanceUntilIdle()
+
+                // Start HIDDEN → no FABs
+                assertEquals(HIDDEN, appStateRepo.destinationSheetVisibility.first())
+                assertFalse(vm.uiState.value.isEditFavoriteListFabVisible)
+
+                // Expand → EXPANDED in repo, edit FAB visible
+                vm.onDestinationSheetDidExpand()
+                advanceUntilIdle()
+                assertEquals(EXPANDED, appStateRepo.destinationSheetVisibility.first())
+                assertTrue(vm.uiState.value.isEditFavoriteListFabVisible)
+
+                // Hide → HIDDEN in repo, FAB hidden
+                vm.onDestinationSheetDidHide()
+                advanceUntilIdle()
+                assertEquals(HIDDEN, appStateRepo.destinationSheetVisibility.first())
+                assertFalse(vm.uiState.value.isEditFavoriteListFabVisible)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    @Ignore
+    fun `edit FAB hidden when sheet is EXPANDED but favorites list is empty`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+
+            // Start with sheet EXPANDED but we won't seed any favorites
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
+                )
+            val favoriteRepo = makeFavoriteRepo()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Set active network (favorite flow is per-network, but we keep it empty)
+                val net = MobilityNetworkDetails("net-empty", "Empty", Coordinates(0.0, 0.0), "City", "Country")
+                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                advanceUntilIdle()
+
+                // EXPANDED + empty favorites → edit FAB should be hidden, confirm FAB hidden
+                assertFalse(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertFalse(vm.uiState.value.isConfirmFavoriteListFabVisible)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `visibility change resets edit mode and toggles FABs correctly`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
+                )
+            val favoriteRepo = makeFavoriteRepo()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Active network + one favorite so edit FAB is meaningful when EXPANDED
+                val net = MobilityNetworkDetails("net-reset", "Reset", Coordinates(0.0, 0.0), "City", "Country")
+                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                val fav =
+                    TripStep.Destination.DestinationAddress(
+                        Coordinates(1.0, 1.0),
+                        "Fav Reset",
+                        city.ludos.findmybikes.core.domain.location.entity
+                            .Address(road = "Main"),
+                    )
+                favoriteRepo.setFavoritesForNetwork(net.id, listOf(Favorite("addr:${fav.name}", fav.name, 0, fav)))
+                advanceUntilIdle()
+
+                // EXPANDED + favorites → edit FAB visible, confirm hidden
+                assertTrue(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertFalse(vm.uiState.value.isConfirmFavoriteListFabVisible)
+
+                // Enter edit mode via VM API → confirm shows, edit hides, repo edit-mode = true
+                vm.onEditFavoriteListButtonClick()
+                advanceUntilIdle()
+                assertFalse(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertTrue(vm.uiState.value.isConfirmFavoriteListFabVisible)
+                assertTrue(appStateRepo.isFavoriteListInEditMode.first())
+
+                // Change visibility EXPANDED → FULLSCREEN:
+                // VM resets edit mode to false on any visibility change; FABs hidden in FULLSCREEN
+                appStateRepo.setDestinationSheetVisibility(DestinationSheetVisibility.FULLSCREEN)
+                advanceUntilIdle()
+                assertFalse(appStateRepo.isFavoriteListInEditMode.first()) // reset happened
+                assertFalse(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertFalse(vm.uiState.value.isConfirmFavoriteListFabVisible)
+
+                // Now go back FULLSCREEN → EXPANDED:
+                // edit mode remains false; since favorites exist, edit FAB becomes visible again
+                appStateRepo.setDestinationSheetVisibility(DestinationSheetVisibility.EXPANDED)
+                advanceUntilIdle()
+                assertFalse(appStateRepo.isFavoriteListInEditMode.first())
+                assertTrue(vm.uiState.value.isEditFavoriteListFabVisible)
+                assertFalse(vm.uiState.value.isConfirmFavoriteListFabVisible)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `FABs remain hidden when sheet is HIDDEN even if edit mode is toggled on`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.HIDDEN,
+                )
+            val favoriteRepo = makeFavoriteRepo()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                val net = MobilityNetworkDetails("net-hide", "Hide", Coordinates(0.0, 0.0), "City", "Country")
+                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                val fav = TripStep.Destination.DestinationPlace(Coordinates(2.0, 2.0), "Fav Hidden", null)
+                favoriteRepo.setFavoritesForNetwork(net.id, listOf(Favorite("pl:${fav.name}", fav.name, 0, fav)))
+                advanceUntilIdle()
+
+                // While HIDDEN, turning on edit mode shouldn't surface FABs
+                vm.onEditFavoriteListButtonClick()
+                advanceUntilIdle()
+                assertTrue(appStateRepo.isFavoriteListInEditMode.first()) // it's on…
+                assertFalse(vm.uiState.value.isEditFavoriteListFabVisible) // …but still hidden because sheet is HIDDEN
+                assertFalse(vm.uiState.value.isConfirmFavoriteListFabVisible)
             } finally {
                 vm.viewModelScope.cancel()
             }

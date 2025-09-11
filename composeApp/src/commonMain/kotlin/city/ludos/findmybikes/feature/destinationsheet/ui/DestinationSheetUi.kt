@@ -30,6 +30,7 @@ import org.koin.mp.KoinPlatform.getKoin
 internal fun DestinationSheetView(
     onSearchResultClick: (SearchResultId) -> Unit,
     onFavoriteClick: (FavoriteId) -> Unit,
+    onSheetFullscreenChange: (Boolean) -> Unit,
     isKeyboardOnScreen: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -56,6 +57,7 @@ internal fun DestinationSheetView(
             onSearchResultClick(searchResultId)
         },
         onFavoriteClick = onFavoriteClick,
+        onSheetFullscreenChange = onSheetFullscreenChange,
         isKeyboardOnScreen = isKeyboardOnScreen,
         uiEventFlow = viewModel.uiEventChannel,
         favoriteList = uiState.favoritesList,
@@ -74,9 +76,11 @@ internal fun DestinationSheetUi(
     onSearchFieldValueChange: (String) -> Unit,
     onSearchResultClick: (SearchResultId) -> Unit,
     onFavoriteClick: (FavoriteId) -> Unit,
+    onSheetFullscreenChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
+    val isFavoriteListVisible = searchFieldText.isEmpty() && !isKeyboardOnScreen
 
     LaunchedEffect(uiEventFlow) {
         uiEventFlow.collect { event ->
@@ -86,9 +90,19 @@ internal fun DestinationSheetUi(
         }
     }
 
+    LaunchedEffect(isKeyboardOnScreen) {
+        if (!isKeyboardOnScreen) {
+            focusManager.clearFocus(force = true)
+        }
+    }
+
+    LaunchedEffect(isFavoriteListVisible) {
+        onSheetFullscreenChange(!isFavoriteListVisible)
+    }
+
     DestinationSheetContent(
         searchFieldText = searchFieldText,
-        isFavoriteListVisible = searchFieldText.isEmpty() && !isKeyboardOnScreen,
+        isFavoriteListVisible = isFavoriteListVisible,
         isSearchProgressIndicatorVisible = isSearchProgressIndicatorVisible,
         searchResultList = searchResultList,
         onSearchFieldValueChange = onSearchFieldValueChange,

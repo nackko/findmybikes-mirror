@@ -7,6 +7,8 @@
 
 package city.ludos.findmybikes.core.appstate.data.repository
 
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.EXPANDED
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.HIDDEN
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.fake.core.appstate.data.datasource.FakeInMemoryAppStateDataSource
 import city.ludos.findmybikes.framework.network.ActiveNetworkRequestCounter
@@ -35,11 +37,13 @@ class AppStateRepositoryTest {
         scope = scope,
     )
 
+    // --------------------- Tab selection ---------------------
+
     @Test
     fun `tabSelection flow emits default DESTINATION value`() =
         runTest {
             val repository = newRepo(scope = this)
-            assertEquals(TabSelection.DESTINATION, repository.tabSelection.value)
+            assertEquals(TabSelection.DESTINATION, repository.tabSelection.first())
         }
 
     @Test
@@ -47,8 +51,57 @@ class AppStateRepositoryTest {
         runTest {
             val repository = newRepo(scope = this)
             repository.setTabSelection(TabSelection.ORIGIN)
-            assertEquals(TabSelection.ORIGIN, repository.tabSelection.value)
+            assertEquals(TabSelection.ORIGIN, repository.tabSelection.first())
         }
+
+    // --------------------- Destination sheet visibility ---------------------
+
+    @Test
+    fun `destinationSheetVisibility defaults to Expanded and updates to Expanded then back to Hidden`() =
+        runTest {
+            val repository = newRepo(scope = this)
+
+            // Default should be Exoanded
+            assertEquals(EXPANDED, repository.destinationSheetVisibility.first())
+
+            // Set to HIDDEN
+            repository.setDestinationSheetVisibility(HIDDEN)
+            assertEquals(HIDDEN, repository.destinationSheetVisibility.first())
+
+            // Back to EXPANDED
+            repository.setDestinationSheetVisibility(EXPANDED)
+            assertEquals(EXPANDED, repository.destinationSheetVisibility.first())
+        }
+
+    @Test
+    fun `destinationSheetVisibility persists across repository instances`() =
+        runTest {
+            val ds = FakeInMemoryAppStateDataSource()
+            val repo1 = newRepo(ds = ds, scope = this)
+            repo1.setDestinationSheetVisibility(EXPANDED)
+
+            val repo2 = newRepo(ds = ds, scope = this)
+            assertEquals(EXPANDED, repo2.destinationSheetVisibility.first())
+        }
+
+    // --------------------- Favorites edit mode ---------------------
+
+    @Test
+    fun `isFavoriteListInEditMode toggles via setter`() =
+        runTest {
+            val repository = newRepo(scope = this)
+
+            // default false
+            assertFalse(repository.isFavoriteListInEditMode.first())
+
+            repository.setIsFavoriteListInEditMode(true)
+            assertTrue(repository.isFavoriteListInEditMode.first())
+
+            repository.setIsFavoriteListInEditMode(false)
+            assertFalse(repository.isFavoriteListInEditMode.first())
+        }
+
+    // --------------------- Mobility network last updated (list) ---------------------
 
     @Test
     fun `getMobilityNetworkListLastUpdated returns null when datasource has no value`() =
@@ -72,6 +125,26 @@ class AppStateRepositoryTest {
             val actualInstant = repository.getMobilityNetworkListLastUpdated()
             assertEquals(expectedInstant, actualInstant)
         }
+
+    @Test
+    fun `setting MobilityNetworkListLastUpdated does not change StationListLastUpdated flow`() =
+        runTest {
+            val fake = FakeInMemoryAppStateDataSource()
+            val repository = newRepo(ds = fake, scope = this)
+
+            // StationListLastUpdated starts null
+            advanceUntilIdle()
+            assertEquals(null, repository.mobilityNetworkStationListLastUpdated.value)
+
+            // Update the list-level timestamp only
+            repository.setMobilityNetworkListLastUpdatedAsNow()
+
+            // StationListLastUpdated remains null
+            advanceUntilIdle()
+            assertEquals(null, repository.mobilityNetworkStationListLastUpdated.value)
+        }
+
+    // --------------------- Mobility network station list last updated (flow) ---------------------
 
     @Test
     fun `mobilityNetworkStationListLastUpdated is null by default`() =
@@ -111,6 +184,8 @@ class AppStateRepositoryTest {
             assertEquals(expected, repository.mobilityNetworkStationListLastUpdated.value)
         }
 
+    // --------------------- Active network request counter mirroring ---------------------
+
     @Test
     fun `isCityBikEsRequestInFlight mirrors ActiveNetworkRequestCounter`() =
         runTest {
@@ -126,6 +201,29 @@ class AppStateRepositoryTest {
             assertTrue(repository.isCityBikEsRequestInFlight.first())
 
             // finish it
+            counter.decrease()
+            advanceUntilIdle()
+            assertFalse(repository.isCityBikEsRequestInFlight.first())
+        }
+
+    @Test
+    fun `isCityBikEsRequestInFlight remains true while counter greater than zero`() =
+        runTest {
+            val counter = ActiveNetworkRequestCounter()
+            val repository = newRepo(counter = counter, scope = this)
+
+            // +2
+            counter.increase()
+            counter.increase()
+            advanceUntilIdle()
+            assertTrue(repository.isCityBikEsRequestInFlight.first())
+
+            // -1 (still > 0)
+            counter.decrease()
+            advanceUntilIdle()
+            assertTrue(repository.isCityBikEsRequestInFlight.first())
+
+            // -1 (back to 0)
             counter.decrease()
             advanceUntilIdle()
             assertFalse(repository.isCityBikEsRequestInFlight.first())

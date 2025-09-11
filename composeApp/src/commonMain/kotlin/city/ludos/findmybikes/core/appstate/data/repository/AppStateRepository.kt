@@ -8,6 +8,8 @@
 package city.ludos.findmybikes.core.appstate.data.repository
 
 import city.ludos.findmybikes.core.appstate.data.datasource.AppStateDataSource
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.EXPANDED
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
@@ -28,9 +30,29 @@ class AppStateRepository(
     scope: CoroutineScope,
 ) : AppStateRepositoryInterface {
     override val isCityBikEsRequestInFlight: Flow<Boolean> = cityBikEsRequestCounter.isNetworkBusy
+
+    private val _isFavoriteListInEditMode: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+    override val isFavoriteListInEditMode: Flow<Boolean> = _isFavoriteListInEditMode
+
+    override fun setIsFavoriteListInEditMode(isInEditMode: Boolean) {
+        _isFavoriteListInEditMode.value = isInEditMode
+    }
+
+    private val _destinationSheetVisibility: MutableStateFlow<DestinationSheetVisibility> =
+        MutableStateFlow(
+            EXPANDED,
+        )
+
+    override val destinationSheetVisibility: Flow<DestinationSheetVisibility> = _destinationSheetVisibility
+
+    override fun setDestinationSheetVisibility(visibility: DestinationSheetVisibility) {
+        _destinationSheetVisibility.value = visibility
+    }
+
     private val _tabSelection: MutableStateFlow<TabSelection> = MutableStateFlow(DESTINATION)
 
-    override val tabSelection: StateFlow<TabSelection> = _tabSelection
+    override val tabSelection: Flow<TabSelection> = _tabSelection
 
     override fun setTabSelection(tabSelection: TabSelection) {
         _tabSelection.value = tabSelection

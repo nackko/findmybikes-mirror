@@ -97,6 +97,7 @@ internal fun DestinationSheetContent(
                 searchFieldText = searchFieldText,
                 isProgressIndicatorVisible = isSearchProgressIndicatorVisible,
                 onSearchFieldValueChange = onSearchFieldValueChange,
+                attributionTextAlpha = 1 - animatedFavoriteAlpha,
                 modifier =
                     Modifier
                         .fillMaxWidth(),

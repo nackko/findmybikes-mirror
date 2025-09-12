@@ -8,10 +8,13 @@
 package city.ludos.findmybikes.feature.find.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomSheetScaffold
@@ -42,14 +45,16 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.design.layout.Padding.Small
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.feature.destinationsheet.ui.DestinationSheetView
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.SearchResultId
-import city.ludos.findmybikes.feature.find.ui.component.FindConfirmFavoriteListEditionActionButton
 import city.ludos.findmybikes.feature.find.ui.component.FindContent
-import city.ludos.findmybikes.feature.find.ui.component.FindEditFavoriteListActionButton
 import city.ludos.findmybikes.feature.find.ui.component.FindErrorText
+import city.ludos.findmybikes.feature.find.ui.component.FindFavoriteListEditButton
+import city.ludos.findmybikes.feature.find.ui.component.FindFavoriteListEditionCancelButton
+import city.ludos.findmybikes.feature.find.ui.component.FindFavoriteListEditionConfirmButton
 import city.ludos.findmybikes.feature.find.ui.component.FindNaughtyButton
 import city.ludos.findmybikes.feature.find.ui.component.FindTopAppBar
 import city.ludos.findmybikes.feature.find.ui.component.StatusText
@@ -157,6 +162,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
         errorMessage = uiState.errorMessage,
         isNaughtyButtonVisible = uiState.isNaughtyButtonVisible,
         onNaughtyButtonClick = viewModel::onNaughtyButtonClick,
+        isDestinationSheetSwipeEnabled = uiState.isDestinationSheetSwipeEnabled,
         isClearFloatingActionButtonVisible = uiState.isClearFloatingActionButtonVisible,
         isAddToFavoriteFloatingActionButtonVisible = uiState.isAddFavoriteFloatingActionButtonVisible,
         isEditFavoriteListFloatingActionButtonVisible = uiState.isEditFavoriteListFabVisible,
@@ -207,6 +213,7 @@ internal fun FindUi(
     onAddFavoriteButtonClick: () -> Unit,
     isErrorMessageVisible: Boolean,
     errorMessage: String?,
+    isDestinationSheetSwipeEnabled: Boolean,
     isNaughtyButtonVisible: Boolean,
     isTripRecapVisible: Boolean,
     isTripOriginRecapVisible: Boolean,
@@ -251,14 +258,27 @@ internal fun FindUi(
 
     Scaffold(
         floatingActionButton = {
-            FindConfirmFavoriteListEditionActionButton(
-                isVisible = isConfirmFavoriteListEditionFloatingActionButtonVisible,
-                onclick = onConfirmFavoriteListEditionFloatingActionButtonVisible,
-            )
-            FindEditFavoriteListActionButton(
-                isVisible = isEditFavoriteListFloatingActionButtonVisible,
-                onclick = onEditFavoriteListFloatingActionButtonClick,
-            )
+            Column {
+                FindFavoriteListEditionConfirmButton(
+                    isVisible = isConfirmFavoriteListEditionFloatingActionButtonVisible,
+                    onclick = {},
+                )
+                Spacer(
+                    modifier =
+                        Modifier
+                            .height(Small.L),
+                )
+                Box {
+                    FindFavoriteListEditionCancelButton(
+                        isVisible = isConfirmFavoriteListEditionFloatingActionButtonVisible,
+                        onclick = onConfirmFavoriteListEditionFloatingActionButtonVisible,
+                    )
+                    FindFavoriteListEditButton(
+                        isVisible = isEditFavoriteListFloatingActionButtonVisible,
+                        onclick = onEditFavoriteListFloatingActionButtonClick,
+                    )
+                }
+            }
         },
         modifier = modifier,
     ) {
@@ -279,7 +299,7 @@ internal fun FindUi(
                 )
             },
             sheetPeekHeight = 0.dp,
-            // sheetSwipeEnabled = false,
+            sheetSwipeEnabled = isDestinationSheetSwipeEnabled,
             sheetContainerColor = MaterialTheme.colorScheme.inverseSurface,
             sheetContent = {
                 DestinationSheetView(

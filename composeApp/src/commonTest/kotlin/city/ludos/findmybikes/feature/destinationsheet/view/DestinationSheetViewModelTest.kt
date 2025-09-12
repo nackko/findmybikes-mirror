@@ -2,13 +2,14 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city
  *
- * Created on July 26, 2025 by nackko. (updated)
+ * Created on July 26, 2025 by nackko. (updated for edit-mode + reordering)
  */
 
 package city.ludos.findmybikes.feature.destinationsheet.view
 
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.domain.LocationSearchException.NoResult
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
@@ -20,6 +21,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUs
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
 import city.ludos.findmybikes.fake.core.favorite.data.repository.FakeFavoriteRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.location.domain.usecase.FakeThrottledSearchUseCase
@@ -42,9 +44,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.ExperimentalTime
 import city.ludos.findmybikes.core.domain.location.entity.Address as DomainAddress
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class DestinationSheetViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
@@ -93,6 +96,7 @@ class DestinationSheetViewModelTest {
         mn: GetCurrentMobilityNetworkDetailsFlowUseCase = getCurrentMnUseCase(),
         throttled: FakeThrottledSearchUseCase = FakeThrottledSearchUseCase(),
         favoriteRepo: FakeFavoriteRepository = makeFavoriteRepo(),
+        appStateRepo: FakeEmptyAppStateRepository = FakeEmptyAppStateRepository(),
     ): DestinationSheetViewModel =
         DestinationSheetViewModel(
             getSearchResultFlowUseCase = GetSearchResultFlowUseCase(repo),
@@ -100,10 +104,11 @@ class DestinationSheetViewModelTest {
             getCurrentMobilityNetworkDetailsUseCase = mn,
             getFavoriteListFlowUseCase = GetFavoriteListFlowUseCase(favoriteRepo),
             throttledSearchUseCase = throttled,
+            isFavoriteListInEditModeUseCase = IsFavoriteListInEditModeUseCase(appStateRepo),
         )
 
     @Test
-    fun `initial uiState has defaults including empty favorites`() =
+    fun `initial uiState has defaults including empty favorites and edit-mode off`() =
         runTest {
             val vm = newVm()
             val state = vm.uiState.value
@@ -111,6 +116,7 @@ class DestinationSheetViewModelTest {
             assertFalse(state.isSearchProgressIndicatorVisible)
             assertTrue(state.searchResultList.isEmpty())
             assertTrue(state.favoritesList.isEmpty())
+            assertFalse(state.isFavoriteListInEditMode)
             vm.viewModelScope.cancel()
         }
 
@@ -409,12 +415,10 @@ class DestinationSheetViewModelTest {
     @Test
     fun `NoResult maps to NoResult UI model and hides spinner`() =
         runTest(dispatcher) {
+            // A VM to cancel later (kept from previous tests)
             val vm = newVm()
 
             // Force Error(NoResult) by emitting non-partial empty list
-            // The use case layer will translate to SearchState.Error(NoResult)
-            // Our FakeEmptyLocationRepository's observe path uses VM mapping that
-            // converts empty non-partial to NoResult.
             val repo = FakeEmptyLocationRepository()
             val vm2 = newVm(repo)
             repo.updateSearchResults(SearchResultList(emptyList(), isPartial = false))
@@ -475,6 +479,106 @@ class DestinationSheetViewModelTest {
             // And a quick sanity check that the use case/flow actually emits:
             val emitted = GetFavoriteListFlowUseCase(favoriteRepo)("mn-1").first()
             assertEquals(2, emitted.size)
+
+            vm.viewModelScope.cancel()
+        }
+
+    // ---- NEW BEHAVIOR: edit-mode flow wiring ----
+
+    @Test
+    fun `isFavoriteListInEditMode flows into uiState`() =
+        runTest {
+            val appStateRepo = FakeEmptyAppStateRepository()
+            val vm = newVm(appStateRepo = appStateRepo)
+
+            // default is false
+            assertFalse(vm.uiState.value.isFavoriteListInEditMode)
+
+            // toggle to true
+            appStateRepo.setIsFavoriteListInEditMode(true)
+            advanceUntilIdle()
+            assertTrue(vm.uiState.value.isFavoriteListInEditMode)
+
+            // back to false
+            appStateRepo.setIsFavoriteListInEditMode(false)
+            advanceUntilIdle()
+            assertFalse(vm.uiState.value.isFavoriteListInEditMode)
+
+            vm.viewModelScope.cancel()
+        }
+
+    // ---- NEW BEHAVIOR: local reordering ----
+
+    @Test
+    fun `onFavoriteListReorder moves item from index to index in current ui list`() =
+        runTest {
+            val favoriteRepo = makeFavoriteRepo()
+            val mnUseCase = getCurrentMnUseCase(id = "mn-1")
+            val vm = newVm(mn = mnUseCase, favoriteRepo = favoriteRepo)
+
+            val favA =
+                Favorite(
+                    id = "A",
+                    displayName = "A",
+                    uiIndex = 0,
+                    destination =
+                        TripStep.Destination.DestinationPlace(
+                            coordinates = Coordinates(0.0, 0.0),
+                            name = "A",
+                            address = null,
+                        ),
+                )
+            val favB =
+                Favorite(
+                    id = "B",
+                    displayName = "B",
+                    uiIndex = 1,
+                    destination =
+                        TripStep.Destination.DestinationPlace(
+                            coordinates = Coordinates(0.0, 0.0),
+                            name = "B",
+                            address = null,
+                        ),
+                )
+            val favC =
+                Favorite(
+                    id = "C",
+                    displayName = "C",
+                    uiIndex = 2,
+                    destination =
+                        TripStep.Destination.DestinationPlace(
+                            coordinates = Coordinates(0.0, 0.0),
+                            name = "C",
+                            address = null,
+                        ),
+                )
+
+            // Seed initial order: [A, B, C]
+            favoriteRepo.setFavoritesForNetwork("mn-1", listOf(favA, favB, favC))
+            advanceUntilIdle()
+            assertEquals(
+                listOf("A", "B", "C"),
+                vm.uiState.value.favoritesList
+                    .map { it.id },
+            )
+
+            // Move A (0) to position 2 -> [B, C, A]
+            vm.onFavoriteListReorder(fromIndex = 0, toIndex = 2)
+            advanceUntilIdle()
+            assertEquals(
+                listOf("B", "C", "A"),
+                vm.uiState.value.favoritesList
+                    .map { it.id },
+            )
+
+            // Move C (currently at 1) to position 0 -> [C, B, A]
+            vm.onFavoriteListReorder(fromIndex = 1, toIndex = 0)
+            advanceUntilIdle()
+            assertEquals(
+                listOf("C", "B", "A"),
+                vm.uiState.value.favoritesList
+                    .map { it.id },
+            )
 
             vm.viewModelScope.cancel()
         }

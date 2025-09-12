@@ -162,6 +162,7 @@ kotlin {
             implementation(libs.ktor.serialization.json)
             implementation(libs.navigation.compose)
             implementation(libs.viewmodel.compose)
+            implementation(libs.reorderable)
             implementation(libs.sqldelight.runtime)
             implementation(libs.sqldelight.coroutines.extensions)
             implementation(projects.shared)

@@ -20,7 +20,9 @@ import city.ludos.findmybikes.feature.destinationsheet.ui.FavoriteUiModel
 @Composable
 internal fun DestinationSheetFavoriteList(
     favoriteList: List<FavoriteUiModel>,
+    isInEditMode: Boolean,
     onFavoriteClick: (FavoriteId) -> Unit,
+    onReorderFavoriteList: (fromIndex: Int, toIndex: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -39,6 +41,8 @@ internal fun DestinationSheetFavoriteList(
         DestinationSheetFavoriteListContent(
             favoriteList = favoriteList,
             onFavoriteClick = onFavoriteClick,
+            isInEditMode = isInEditMode,
+            onReorderFavoriteList = onReorderFavoriteList,
             modifier =
                 Modifier
                     .fillMaxSize(),

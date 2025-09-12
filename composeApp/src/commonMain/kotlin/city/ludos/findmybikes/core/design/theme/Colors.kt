@@ -136,4 +136,7 @@ object Colors {
     val tripOriginRecapAvailabilityHigh = Color(0xFF00C853)
     val tripOriginRecapAvailabilityLow = Color(0xFFFFD600)
     val tripOriginRecapAvailabilityCritical = Color(0xFFD50000)
+
+    // actions
+    val negativeAction = Color(0xFFFF5252)
 }

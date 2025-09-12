@@ -399,7 +399,7 @@ internal class FindViewModel(
 
     private fun observeFavoriteList() {
         favoriteList
-            .onEach { favoriteList ->
+            .onEach { _ ->
                 _uiState.update { previousState ->
                     previousState.copy(
                         isEditFavoriteListFabVisible = destinationSheetVisibility.value == EXPANDED,
@@ -415,6 +415,7 @@ internal class FindViewModel(
                     previousState.copy(
                         isEditFavoriteListFabVisible = destinationSheetVisibility.value == EXPANDED && !isInEditMode,
                         isConfirmFavoriteListFabVisible = destinationSheetVisibility.value == EXPANDED && isInEditMode,
+                        isDestinationSheetSwipeEnabled = !isInEditMode,
                     )
                 }
             }.launchIn(viewModelScope)
@@ -621,6 +622,7 @@ internal data class FindUiState(
     val statusBarText: StatusText? = null,
     val statusBarBackgroundColor: Color = Colors.primaryDark,
     val isErrorMessageVisible: Boolean = false,
+    val isDestinationSheetSwipeEnabled: Boolean = true,
     val isClearFloatingActionButtonVisible: Boolean = false,
     val isAddFavoriteFloatingActionButtonVisible: Boolean = false,
     val isEditFavoriteListFabVisible: Boolean = false,

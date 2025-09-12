@@ -44,6 +44,10 @@ sonar {
                 "**/city/ludos/findmybikes/core/mobility/domain/usecase/OpenNavigationAppUseCase.ios.kt" + "," +
                 "**/city/ludos/findmybikes/core/mobility/domain/usecase/OpenNavigationAppUseCase.desktop.kt" + "," +
 
+                "**/city/ludos/findmybikes/framework/device/location/CompassGeolocator.desktop.kt" + "," +
+                "**/city/ludos/findmybikes/core/data/database/DatabaseBuilder.kt" + "," +
+                "**/city/ludos/findmybikes/framework/network/config/KtorHttpClientConfiguration.kt" + "," +
+
                 "**/di/**" + "," +
                 "**/city/ludos/findmybikes/core/map/AndroidMapLibreController.kt" + "," +
                 "**/city/ludos/findmybikes/core/map/IosMapLibreController.kt" + "," +

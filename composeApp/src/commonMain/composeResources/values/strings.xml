@@ -2,14 +2,17 @@
 <resources>
   <string name="add_favorite_button_content_description">Add to favorites</string>
   <string name="app_name">#findmybikes</string>
+  <string name="cancel_favorite_list_edition_button_content_description">Cancel favorite list edition changes</string>
   <string name="clear_button_content_description">Clear destination</string>
   <string name="confirm_favorite_list_edition_button_content_description">Confirm favorite list edition</string>
+  <string name="delete_favorite_list_item_button_content_description">Delete favorite</string>
   <!-- in the form of #[docks] -->
   <string name="dock_availability_count">#docks</string>
   <!-- in status bar -->
   <string name="downloading">#downloading data…</string>
   <!-- Floating action button when the edit favorite list action is available -->
   <string name="edit_favorite_list_button_content_description">Edit favorite list</string>
+  <string name="edit_favorite_list_item_button_content_description">edit favorite name</string>
   <!-- Used to build the mobility betwork related hashtag -->
   <string name="hashtag_template">#findmy%1$sbikes</string>
   <!-- Prefix for time in status bar. -->
@@ -29,6 +32,7 @@
   <string name="openstreetmap_power">powered by OpenStreetMap</string>
   <!-- for status bar -->
   <string name="pull_to_refresh">- Pull to refresh</string>
+  <string name="reorder_favorite_list_item_button_content_description">Reorder favorite</string>
   <!-- Displayed in the search field as a hint -->
   <string name="search_field_label">Search a place, station or address</string>
   <!-- Template to build the status bar content -->

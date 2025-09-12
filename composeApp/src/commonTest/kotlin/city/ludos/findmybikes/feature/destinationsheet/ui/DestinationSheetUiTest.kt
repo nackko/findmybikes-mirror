@@ -33,10 +33,12 @@ class DestinationSheetUiTest {
                     isKeyboardOnScreen = false,
                     uiEventFlow = emptyFlow(),
                     favoriteList = emptyList(),
+                    isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
                     onSearchFieldValueChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = {},
                 )
             }
@@ -56,10 +58,12 @@ class DestinationSheetUiTest {
                     isKeyboardOnScreen = false, // favorites visible
                     uiEventFlow = emptyFlow(),
                     favoriteList = emptyList(),
+                    isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
                     onSearchFieldValueChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = { received = it },
                 )
             }
@@ -80,10 +84,12 @@ class DestinationSheetUiTest {
                     isKeyboardOnScreen = false,
                     uiEventFlow = emptyFlow(),
                     favoriteList = emptyList(),
+                    isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
                     onSearchFieldValueChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = { received = it },
                 )
             }
@@ -104,10 +110,12 @@ class DestinationSheetUiTest {
                     isKeyboardOnScreen = true, // fullscreen due to keyboard
                     uiEventFlow = emptyFlow(),
                     favoriteList = emptyList(),
+                    isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
                     onSearchFieldValueChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = { received = it },
                 )
             }
@@ -128,10 +136,12 @@ class DestinationSheetUiTest {
                     isKeyboardOnScreen = false,
                     uiEventFlow = emptyFlow(),
                     favoriteList = emptyList(),
+                    isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
                     onSearchFieldValueChange = { lastText = it },
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = {},
                 )
             }
@@ -154,10 +164,12 @@ class DestinationSheetUiTest {
                     isKeyboardOnScreen = false,
                     uiEventFlow = flow,
                     favoriteList = emptyList(),
+                    isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
                     onSearchFieldValueChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = {},
                 )
             }
@@ -168,7 +180,7 @@ class DestinationSheetUiTest {
             assertTrue(true)
         }
 
-    // ---- Extra coverage test (as requested): verify toggling rules over time ----
+    // ---- Extra coverage test: verify toggling rules over time ----
 
     @Test
     fun `toggling search and keyboard flips fullscreen state across transitions`() =
@@ -184,10 +196,12 @@ class DestinationSheetUiTest {
                     isKeyboardOnScreen = keyboard.value,
                     uiEventFlow = emptyFlow(),
                     favoriteList = emptyList(),
+                    isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
                     onSearchFieldValueChange = { search.value = it },
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = { calls += it },
                 )
             }

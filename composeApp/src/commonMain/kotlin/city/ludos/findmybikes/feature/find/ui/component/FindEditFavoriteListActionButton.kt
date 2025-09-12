@@ -27,7 +27,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun FindEditFavoriteListActionButton(
+fun FindFavoriteListEditButton(
     isVisible: Boolean,
     onclick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -45,7 +45,7 @@ fun FindEditFavoriteListActionButton(
         exit = scaleOut() + fadeOut(),
     ) {
         FloatingActionButton(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            containerColor = MaterialTheme.colorScheme.primary,
             onClick = onclick,
             content = {
                 Icon(

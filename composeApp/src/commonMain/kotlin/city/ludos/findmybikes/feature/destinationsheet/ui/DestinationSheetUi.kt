@@ -42,6 +42,7 @@ internal fun DestinationSheetView(
                 submitSearchQueryUseCase = getKoin().get(),
                 getCurrentMobilityNetworkDetailsUseCase = getKoin().get(),
                 getFavoriteListFlowUseCase = getKoin().get(),
+                isFavoriteListInEditModeUseCase = getKoin().get(),
             )
         }
 
@@ -57,10 +58,12 @@ internal fun DestinationSheetView(
             onSearchResultClick(searchResultId)
         },
         onFavoriteClick = onFavoriteClick,
+        onReorderFavoriteList = viewModel::onFavoriteListReorder,
         onSheetFullscreenChange = onSheetFullscreenChange,
         isKeyboardOnScreen = isKeyboardOnScreen,
         uiEventFlow = viewModel.uiEventChannel,
         favoriteList = uiState.favoritesList,
+        isFavoriteListInEditMode = uiState.isFavoriteListInEditMode,
         modifier = modifier,
     )
 }
@@ -72,10 +75,12 @@ internal fun DestinationSheetUi(
     isKeyboardOnScreen: Boolean,
     uiEventFlow: Flow<DestinationSheetUiEvent>,
     favoriteList: List<FavoriteUiModel>,
+    isFavoriteListInEditMode: Boolean,
     searchResultList: List<SearchResultUiModel>,
     onSearchFieldValueChange: (String) -> Unit,
     onSearchResultClick: (SearchResultId) -> Unit,
     onFavoriteClick: (FavoriteId) -> Unit,
+    onReorderFavoriteList: (fromIndex: Int, toIndex: Int) -> Unit,
     onSheetFullscreenChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -108,7 +113,9 @@ internal fun DestinationSheetUi(
         onSearchFieldValueChange = onSearchFieldValueChange,
         onSearchResultClick = onSearchResultClick,
         onFavoriteClick = onFavoriteClick,
+        onReorderFavoriteList = onReorderFavoriteList,
         favoriteList = favoriteList,
+        isFavoriteListInEditMode = isFavoriteListInEditMode,
         modifier =
             modifier
                 .testTag(tag = DESTINATION_SHEET_CONTENT_TAG),

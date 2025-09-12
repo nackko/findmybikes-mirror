@@ -10,6 +10,7 @@ package city.ludos.findmybikes.feature.destinationsheet.view
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.domain.LocationSearchException
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
@@ -56,6 +57,7 @@ internal class DestinationSheetViewModel(
     private val getCurrentMobilityNetworkDetailsUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
     private val getFavoriteListFlowUseCase: GetFavoriteListFlowUseCase,
     throttledSearchUseCase: ThrottledSearchUseCaseInterface,
+    private val isFavoriteListInEditModeUseCase: IsFavoriteListInEditModeUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = DestinationSheetUiState())
     val uiState: StateFlow<DestinationSheetUiState> = _uiState.asStateFlow()
@@ -76,7 +78,8 @@ internal class DestinationSheetViewModel(
             .launchIn(viewModelScope)
 
         observeSearchResults()
-        observeFavorites()
+        observeFavoriteList()
+        observeFavoriteListEditMode()
     }
 
     internal fun onSearchFieldValueChange(text: String) {
@@ -101,6 +104,20 @@ internal class DestinationSheetViewModel(
             )
         }
         clearResults()
+    }
+
+    internal fun onFavoriteListReorder(
+        fromIndex: Int,
+        toIndex: Int,
+    ) {
+        _uiState.update { previousState ->
+            previousState.copy(
+                favoritesList =
+                    previousState.favoritesList.toMutableList().apply {
+                        add(index = toIndex, element = removeAt(fromIndex))
+                    },
+            )
+        }
     }
 
     private fun observeSearchResults() {
@@ -158,7 +175,16 @@ internal class DestinationSheetViewModel(
             }.launchIn(viewModelScope)
     }
 
-    private fun observeFavorites() {
+    private fun observeFavoriteListEditMode() {
+        isFavoriteListInEditModeUseCase()
+            .onEach { isFavoriteListInEditMode ->
+                _uiState.update { previousState ->
+                    previousState.copy(isFavoriteListInEditMode = isFavoriteListInEditMode)
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    private fun observeFavoriteList() {
         getCurrentMobilityNetworkDetailsUseCase()
             .filterNotNull()
             .flatMapLatest { mobilityNetworkDetails ->
@@ -216,6 +242,7 @@ internal data class DestinationSheetUiState(
     val isSearchProgressIndicatorVisible: Boolean = false,
     val searchResultList: List<SearchResultUiModel> = emptyList(),
     val favoritesList: List<FavoriteUiModel> = emptyList(),
+    val isFavoriteListInEditMode: Boolean = false,
 )
 
 @KoverExclude

@@ -11,15 +11,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 
 @Composable
 internal fun DestinationSheetFavoriteListItemName(
     text: String,
+    textAlign: TextAlign,
     modifier: Modifier = Modifier,
 ) {
     Text(
+        modifier =
+            modifier
+                .testTag(tag = DESTINATION_FAVORITE_ITEM_NAME_TAG),
         text = text,
-        style = MaterialTheme.typography.bodyLarge,
-        modifier = modifier,
+        style = MaterialTheme.typography.titleMedium,
+        textAlign = textAlign,
     )
 }
+
+internal const val DESTINATION_FAVORITE_ITEM_NAME_TAG = "DestinationSheetFavoriteListItem:Name"

@@ -52,9 +52,9 @@ import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.SearchResultId
 import city.ludos.findmybikes.feature.find.ui.component.FindContent
 import city.ludos.findmybikes.feature.find.ui.component.FindErrorText
+import city.ludos.findmybikes.feature.find.ui.component.FindFavoriteListDiscardButton
 import city.ludos.findmybikes.feature.find.ui.component.FindFavoriteListEditButton
-import city.ludos.findmybikes.feature.find.ui.component.FindFavoriteListEditionCancelButton
-import city.ludos.findmybikes.feature.find.ui.component.FindFavoriteListEditionConfirmButton
+import city.ludos.findmybikes.feature.find.ui.component.FindFavoriteListSaveButton
 import city.ludos.findmybikes.feature.find.ui.component.FindNaughtyButton
 import city.ludos.findmybikes.feature.find.ui.component.FindTopAppBar
 import city.ludos.findmybikes.feature.find.ui.component.StatusText
@@ -106,6 +106,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 updateDestinationSheetVisibilityUseCase = getKoin().get(),
                 isFavoriteListInEditModeUseCase = getKoin().get(),
                 setIsFavoriteListInEditModeUseCase = getKoin().get(),
+                getEditingFavoriteIdUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()
@@ -166,7 +167,8 @@ internal fun FindView(modifier: Modifier = Modifier) {
         isClearFloatingActionButtonVisible = uiState.isClearFloatingActionButtonVisible,
         isAddToFavoriteFloatingActionButtonVisible = uiState.isAddFavoriteFloatingActionButtonVisible,
         isEditFavoriteListFloatingActionButtonVisible = uiState.isEditFavoriteListFabVisible,
-        isConfirmFavoriteListEditionFloatingActionButtonVisible = uiState.isConfirmFavoriteListFabVisible,
+        isFavoriteListSaveFabVisible = uiState.isFavoriteListSaveFabVisible,
+        isFavoriteListDiscardFabVisible = uiState.isFavoriteListDiscardFabVisible,
         isTripRecapVisible = uiState.isTripRecapVisible,
         isTripOriginRecapVisible = uiState.isTripOriginRecapVisible,
         onClearButtonClick = viewModel::onClearButtonClick,
@@ -208,7 +210,8 @@ internal fun FindUi(
     isEditFavoriteListFloatingActionButtonVisible: Boolean,
     onEditFavoriteListFloatingActionButtonClick: () -> Unit,
     onConfirmFavoriteListEditionFloatingActionButtonVisible: () -> Unit,
-    isConfirmFavoriteListEditionFloatingActionButtonVisible: Boolean,
+    isFavoriteListSaveFabVisible: Boolean,
+    isFavoriteListDiscardFabVisible: Boolean,
     onClearButtonClick: () -> Unit,
     onAddFavoriteButtonClick: () -> Unit,
     isErrorMessageVisible: Boolean,
@@ -259,9 +262,9 @@ internal fun FindUi(
     Scaffold(
         floatingActionButton = {
             Column {
-                FindFavoriteListEditionConfirmButton(
-                    isVisible = isConfirmFavoriteListEditionFloatingActionButtonVisible,
-                    onclick = {},
+                FindFavoriteListSaveButton(
+                    isVisible = isFavoriteListSaveFabVisible,
+                    onclick = onConfirmFavoriteListEditionFloatingActionButtonVisible,
                 )
                 Spacer(
                     modifier =
@@ -269,9 +272,9 @@ internal fun FindUi(
                             .height(Small.L),
                 )
                 Box {
-                    FindFavoriteListEditionCancelButton(
-                        isVisible = isConfirmFavoriteListEditionFloatingActionButtonVisible,
-                        onclick = onConfirmFavoriteListEditionFloatingActionButtonVisible,
+                    FindFavoriteListDiscardButton(
+                        isVisible = isFavoriteListDiscardFabVisible,
+                        onclick = {},
                     )
                     FindFavoriteListEditButton(
                         isVisible = isEditFavoriteListFloatingActionButtonVisible,

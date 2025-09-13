@@ -15,6 +15,7 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.CalculateMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.DestinationSheetVisibilityUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsCityBikEsRequestInFlightUseCase
@@ -80,6 +81,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -120,6 +122,7 @@ internal class FindViewModel(
     private val updateDestinationSheetVisibilityUseCase: UpdateDestinationSheetVisibilityUseCase,
     private val isFavoriteListInEditModeUseCase: IsFavoriteListInEditModeUseCase,
     private val setIsFavoriteListInEditModeUseCase: SetIsFavoriteListInEditModeUseCase,
+    private val getEditingFavoriteIdUseCase: GetEditingFavoriteIdUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = FindUiState())
     val uiState: StateFlow<FindUiState> = _uiState.asStateFlow()
@@ -176,8 +179,7 @@ internal class FindViewModel(
         loadMobilityNetworkAndSelectTripOriginStation()
         observeTabSelection()
         observeDestinationSheetVisibility()
-        observeFavoriteList()
-        observeFavoriteListEditionMode()
+        observeEditingFavoriteId()
         observeTripDestination()
         observeCurrentMobilityNetworkDetails()
         observeMobilityNetworkStationUpdate()
@@ -381,44 +383,59 @@ internal class FindViewModel(
         }
     }
 
-    fun onEditFavoriteListButtonClick() = setIsFavoriteListInEditModeUseCase(isInEditMode = true)
+    fun onEditFavoriteListButtonClick() {
+        _uiState.update { previousState ->
+            previousState.copy(
+                isDestinationSheetSwipeEnabled = false,
+            )
+        }
 
-    fun onConfirmFavoriteListEditionButtonClick() = setIsFavoriteListInEditModeUseCase(isInEditMode = false)
+        setIsFavoriteListInEditModeUseCase(isInEditMode = true)
+    }
+
+    fun onConfirmFavoriteListEditionButtonClick() {
+        _uiState.update { previousState ->
+            previousState.copy(
+                isDestinationSheetSwipeEnabled = true,
+            )
+        }
+
+        setIsFavoriteListInEditModeUseCase(isInEditMode = false)
+    }
 
     private fun observeDestinationSheetVisibility() {
         destinationSheetVisibilityUseCase()
             .onEach { visibility ->
                 setIsFavoriteListInEditModeUseCase(isInEditMode = false)
-                _uiState.update { previousState ->
-                    previousState.copy(
-                        isEditFavoriteListFabVisible = visibility == EXPANDED && favoriteList.value.isNotEmpty(),
-                    )
-                }
             }.launchIn(viewModelScope)
     }
 
-    private fun observeFavoriteList() {
-        favoriteList
-            .onEach { _ ->
-                _uiState.update { previousState ->
-                    previousState.copy(
-                        isEditFavoriteListFabVisible = destinationSheetVisibility.value == EXPANDED,
-                    )
-                }
-            }.launchIn(viewModelScope)
-    }
-
-    private fun observeFavoriteListEditionMode() {
-        isFavoriteListInEditModeUseCase()
-            .onEach { isInEditMode ->
-                _uiState.update { previousState ->
-                    previousState.copy(
-                        isEditFavoriteListFabVisible = destinationSheetVisibility.value == EXPANDED && !isInEditMode,
-                        isConfirmFavoriteListFabVisible = destinationSheetVisibility.value == EXPANDED && isInEditMode,
-                        isDestinationSheetSwipeEnabled = !isInEditMode,
-                    )
-                }
-            }.launchIn(viewModelScope)
+    private fun observeEditingFavoriteId() {
+        combine(
+            isFavoriteListInEditModeUseCase(), // edit mode on/off
+            getEditingFavoriteIdUseCase(), // which item is being edited (null when none)
+            destinationSheetVisibilityUseCase(), // EXPANDED / FULLSCREEN / HIDDEN
+            favoriteList, // current favorites for active network
+        ) { isInEditMode, editingFavoriteId, visibility, favorites ->
+            val hasFavorites = favorites.isNotEmpty()
+            _uiState.update { prev ->
+                prev.copy(
+                    isFavoriteListSaveFabVisible =
+                        editingFavoriteId == null &&
+                            isInEditMode &&
+                            visibility == EXPANDED,
+                    isFavoriteListDiscardFabVisible =
+                        editingFavoriteId == null &&
+                            isInEditMode &&
+                            visibility == EXPANDED,
+                    isEditFavoriteListFabVisible =
+                        editingFavoriteId == null &&
+                            !isInEditMode &&
+                            visibility == EXPANDED &&
+                            hasFavorites,
+                )
+            }
+        }.launchIn(viewModelScope)
     }
 
     private fun observeTabSelection() {
@@ -626,7 +643,8 @@ internal data class FindUiState(
     val isClearFloatingActionButtonVisible: Boolean = false,
     val isAddFavoriteFloatingActionButtonVisible: Boolean = false,
     val isEditFavoriteListFabVisible: Boolean = false,
-    val isConfirmFavoriteListFabVisible: Boolean = false,
+    val isFavoriteListSaveFabVisible: Boolean = false,
+    val isFavoriteListDiscardFabVisible: Boolean = false,
     val isTripOriginRecapVisible: Boolean = true,
     val isTripRecapVisible: Boolean = false,
     val tripRecap: TripUiModel? = null,

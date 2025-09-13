@@ -43,6 +43,7 @@ internal fun DestinationSheetView(
                 getCurrentMobilityNetworkDetailsUseCase = getKoin().get(),
                 getFavoriteListFlowUseCase = getKoin().get(),
                 isFavoriteListInEditModeUseCase = getKoin().get(),
+                setEditingFavoriteIdUseCase = getKoin().get(),
             )
         }
 
@@ -58,6 +59,10 @@ internal fun DestinationSheetView(
             onSearchResultClick(searchResultId)
         },
         onFavoriteClick = onFavoriteClick,
+        onFavoriteEditClick = viewModel::onFavoriteEditClick,
+        onFavoriteDeleteClick = viewModel::onFavoriteDeleteClick,
+        onFavoriteConfirmClick = viewModel::onFavoriteConfirmClick,
+        onFavoriteDiscardClick = viewModel::onFavoriteDiscardClick,
         onReorderFavoriteList = viewModel::onFavoriteListReorder,
         onSheetFullscreenChange = onSheetFullscreenChange,
         isKeyboardOnScreen = isKeyboardOnScreen,
@@ -80,6 +85,10 @@ internal fun DestinationSheetUi(
     onSearchFieldValueChange: (String) -> Unit,
     onSearchResultClick: (SearchResultId) -> Unit,
     onFavoriteClick: (FavoriteId) -> Unit,
+    onFavoriteDeleteClick: (FavoriteId) -> Unit,
+    onFavoriteEditClick: (FavoriteId) -> Unit,
+    onFavoriteDiscardClick: () -> Unit,
+    onFavoriteConfirmClick: () -> Unit,
     onReorderFavoriteList: (fromIndex: Int, toIndex: Int) -> Unit,
     onSheetFullscreenChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -113,6 +122,10 @@ internal fun DestinationSheetUi(
         onSearchFieldValueChange = onSearchFieldValueChange,
         onSearchResultClick = onSearchResultClick,
         onFavoriteClick = onFavoriteClick,
+        onFavoriteDeleteClick = onFavoriteDeleteClick,
+        onFavoriteEditClick = onFavoriteEditClick,
+        onFavoriteDiscardClick = onFavoriteDiscardClick,
+        onFavoriteConfirmClick = onFavoriteConfirmClick,
         onReorderFavoriteList = onReorderFavoriteList,
         favoriteList = favoriteList,
         isFavoriteListInEditMode = isFavoriteListInEditMode,

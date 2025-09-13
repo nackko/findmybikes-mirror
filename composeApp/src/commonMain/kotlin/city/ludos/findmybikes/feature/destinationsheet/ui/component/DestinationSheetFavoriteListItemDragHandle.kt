@@ -7,6 +7,13 @@
 
 package city.ludos.findmybikes.feature.destinationsheet.ui.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -25,36 +32,49 @@ import sh.calvin.reorderable.ReorderableCollectionItemScope
 @Composable
 internal fun DestinationSheetFavoriteListItemDragHandle(
     modifier: Modifier = Modifier,
+    isVisible: Boolean,
     draggableScope: ReorderableCollectionItemScope,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
-
-    IconButton(
-        modifier =
-            modifier
-                .testTag(tag = DESTINATION_FAVORITE_ITEM_DRAG_HANDLE_TAG)
-                .then(
-                    with(draggableScope) {
-                        Modifier.draggableHandle(
-                            onDragStarted = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                            },
-                            onDragStopped = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                            },
-                        )
-                    },
-                ),
-        onClick = {},
+    AnimatedVisibility(
+        visible = isVisible,
+        enter =
+            scaleIn(
+                animationSpec =
+                    spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessLow,
+                    ),
+            ) + fadeIn(),
+        exit = scaleOut() + fadeOut(),
     ) {
-        Icon(
+        IconButton(
             modifier =
-                Modifier
-                    .testTag(tag = DESTINATION_FAVORITE_ITEM_DRAG_ICON_TAG),
-            painter = painterResource(resource = Icons.Action.drag),
-            contentDescription = stringResource(resource = Res.string.reorder_favorite_list_item_button_content_description),
-            tint = Color.Gray,
-        )
+                modifier
+                    .testTag(tag = DESTINATION_FAVORITE_ITEM_DRAG_HANDLE_TAG)
+                    .then(
+                        with(draggableScope) {
+                            Modifier.draggableHandle(
+                                onDragStarted = {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                },
+                                onDragStopped = {
+                                    hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                },
+                            )
+                        },
+                    ),
+            onClick = {},
+        ) {
+            Icon(
+                modifier =
+                    Modifier
+                        .testTag(tag = DESTINATION_FAVORITE_ITEM_DRAG_ICON_TAG),
+                painter = painterResource(resource = Icons.Action.drag),
+                contentDescription = stringResource(resource = Res.string.reorder_favorite_list_item_button_content_description),
+                tint = Color.Gray,
+            )
+        }
     }
 }
 

@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.design.graphic
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import findmybikes.composeapp.generated.resources.Res
+import findmybikes.composeapp.generated.resources.down_arrow_in_tray
 import findmybikes.composeapp.generated.resources.icon_action_add_favorite
 import findmybikes.composeapp.generated.resources.icon_action_biking_directions
 import findmybikes.composeapp.generated.resources.icon_action_clear
@@ -33,7 +34,8 @@ import findmybikes.composeapp.generated.resources.icon_walk
 object Icons {
     object Action {
         val edit = Res.drawable.icon_action_edit
-        val confirm = Res.drawable.icon_action_confirm
+        val done = Res.drawable.icon_action_confirm
+        val save = Res.drawable.down_arrow_in_tray
 
         val drag = Res.drawable.icon_drag_handle
         val delete = Res.drawable.icon_garbage_can

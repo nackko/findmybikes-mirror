@@ -27,7 +27,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun FindFavoriteListEditionConfirmButton(
+fun FindFavoriteListSaveButton(
     isVisible: Boolean,
     onclick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -49,7 +49,7 @@ fun FindFavoriteListEditionConfirmButton(
             onClick = onclick,
             content = {
                 Icon(
-                    painter = painterResource(resource = Icons.Action.confirm),
+                    painter = painterResource(resource = Icons.Action.save),
                     contentDescription = stringResource(resource = Res.string.confirm_favorite_list_edition_button_content_description),
                 )
             },

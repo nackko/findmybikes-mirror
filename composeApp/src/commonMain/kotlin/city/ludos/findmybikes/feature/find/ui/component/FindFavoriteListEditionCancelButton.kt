@@ -27,7 +27,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun FindFavoriteListEditionCancelButton(
+fun FindFavoriteListDiscardButton(
     isVisible: Boolean,
     onclick: () -> Unit,
     modifier: Modifier = Modifier,

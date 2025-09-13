@@ -11,6 +11,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
+import city.ludos.findmybikes.core.design.theme.Alpha.OPAQUE
+import city.ludos.findmybikes.core.design.theme.Alpha.TWENTY_FIVE_PERCENT
 import city.ludos.findmybikes.core.domain.LocationSearchException
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
@@ -32,6 +35,7 @@ import city.ludos.findmybikes.feature.destinationsheet.ui.FavoriteUiModel
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel.Error
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel.NoResult
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
@@ -58,6 +62,7 @@ internal class DestinationSheetViewModel(
     private val getFavoriteListFlowUseCase: GetFavoriteListFlowUseCase,
     throttledSearchUseCase: ThrottledSearchUseCaseInterface,
     private val isFavoriteListInEditModeUseCase: IsFavoriteListInEditModeUseCase,
+    private val setEditingFavoriteIdUseCase: SetEditingFavoriteIdUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = DestinationSheetUiState())
     val uiState: StateFlow<DestinationSheetUiState> = _uiState.asStateFlow()
@@ -105,6 +110,43 @@ internal class DestinationSheetViewModel(
         }
         clearResults()
     }
+
+    internal fun onFavoriteEditClick(favoriteId: FavoriteId) {
+        setEditingFavoriteIdUseCase(favoriteId = favoriteId)
+
+        _uiState.update { previousState ->
+            previousState.copy(
+                favoritesList =
+                    previousState.favoritesList.map { favoriteUiModel ->
+                        val isFavoriteClick = favoriteUiModel.id == favoriteId
+                        favoriteUiModel.copy(
+                            isEditButtonVisible = !isFavoriteClick,
+                            isEditButtonEnable = false,
+                            isDeleteButtonVisible = !isFavoriteClick,
+                            isDeleteButtonEnable = false,
+                            isDragHandleVisible = false,
+                            nameAlpha = if (isFavoriteClick) OPAQUE else TWENTY_FIVE_PERCENT,
+                            isConfirmButtonVisible = isFavoriteClick,
+                            isDiscardButtonVisible = isFavoriteClick,
+                        )
+                    },
+            )
+        }
+    }
+
+    internal fun onFavoriteDiscardClick() {
+        setEditingFavoriteIdUseCase(favoriteId = null)
+
+        reinitAllFavoriteEditUi()
+    }
+
+    internal fun onFavoriteConfirmClick() {
+        setEditingFavoriteIdUseCase(favoriteId = null)
+
+        reinitAllFavoriteEditUi()
+    }
+
+    internal fun onFavoriteDeleteClick(favoriteId: FavoriteId) {}
 
     internal fun onFavoriteListReorder(
         fromIndex: Int,
@@ -179,7 +221,18 @@ internal class DestinationSheetViewModel(
         isFavoriteListInEditModeUseCase()
             .onEach { isFavoriteListInEditMode ->
                 _uiState.update { previousState ->
-                    previousState.copy(isFavoriteListInEditMode = isFavoriteListInEditMode)
+                    previousState.copy(
+                        isFavoriteListInEditMode = isFavoriteListInEditMode,
+                        favoritesList =
+                            previousState.favoritesList
+                                .map { favoriteUiModel ->
+                                    favoriteUiModel.copy(
+                                        isEditButtonVisible = true,
+                                        isDeleteButtonVisible = true,
+                                        isDragHandleVisible = true,
+                                    )
+                                },
+                    )
                 }
             }.launchIn(viewModelScope)
     }
@@ -207,6 +260,26 @@ internal class DestinationSheetViewModel(
             previousUiState.copy(
                 isSearchProgressIndicatorVisible = false,
                 searchResultList = emptyList(),
+            )
+        }
+    }
+
+    private fun reinitAllFavoriteEditUi() {
+        _uiState.update { previousState ->
+            previousState.copy(
+                favoritesList =
+                    previousState.favoritesList.map { favoriteUiModel ->
+                        favoriteUiModel.copy(
+                            nameAlpha = OPAQUE,
+                            isEditButtonVisible = true,
+                            isEditButtonEnable = true,
+                            isDeleteButtonVisible = true,
+                            isDeleteButtonEnable = true,
+                            isDragHandleVisible = true,
+                            isConfirmButtonVisible = false,
+                            isDiscardButtonVisible = false,
+                        )
+                    },
             )
         }
     }

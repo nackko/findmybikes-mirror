@@ -11,6 +11,7 @@ import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibi
 import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.HIDDEN
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,6 +42,14 @@ internal class FakeEmptyAppStateRepository(
 
     override fun setIsFavoriteListInEditMode(isInEditMode: Boolean) {
         _isFavoriteListInEditMode.value = isInEditMode
+    }
+
+    // Currently edited favorite id (nullable when none)
+    private val _editingFavoriteId = MutableStateFlow<FavoriteId?>(null)
+    override val editingFavoriteId: Flow<FavoriteId?> = _editingFavoriteId.asStateFlow()
+
+    override fun setEditingFavoriteId(favoriteId: FavoriteId?) {
+        _editingFavoriteId.value = favoriteId
     }
 
     // ---- Destination sheet visibility -----------------------------------------------------------

@@ -13,6 +13,8 @@
   <!-- Floating action button when the edit favorite list action is available -->
   <string name="edit_favorite_list_button_content_description">Éditer la liste de favoris</string>
   <string name="edit_favorite_list_item_button_content_description">Éditer le nom du favori</string>
+  <string name="favorite_list_item_edition_cancel_button_content_description">Annuler les modification du nom du favori</string>
+  <string name="favorite_list_item_edition_confirm_button_content_description">Confirmer les changements au nom du favori</string>
   <!-- Used to build the mobility betwork related hashtag -->
   <string name="hashtag_template">#vélocalise%1$s</string>
   <!-- Prefix for time in status bar. -->

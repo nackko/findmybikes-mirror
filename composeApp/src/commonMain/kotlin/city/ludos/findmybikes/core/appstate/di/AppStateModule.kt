@@ -12,11 +12,13 @@ import city.ludos.findmybikes.core.appstate.data.repository.AppStateRepository
 import city.ludos.findmybikes.core.appstate.domain.usecase.CalculateMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.DestinationSheetVisibilityUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsCityBikEsRequestInFlightUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetIsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.UpdateDestinationSheetVisibilityUseCase
@@ -40,6 +42,8 @@ fun appStateModule() =
         single { UpdateDestinationSheetVisibilityUseCase(repository = get()) }
         single { IsFavoriteListInEditModeUseCase(repository = get()) }
         single { SetIsFavoriteListInEditModeUseCase(repository = get()) }
+        single { SetEditingFavoriteIdUseCase(repository = get()) }
+        single { GetEditingFavoriteIdUseCase(repository = get()) }
         single {
             GetMobilityNetworkStationListLastUpdatedInstantUseCase(
                 appStateRepository = get(),

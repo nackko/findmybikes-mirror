@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city
  *
- * Created on July 26, 2025 by nackko. (updated for edit-mode + reordering)
+ * Created on July 26, 2025 by nackko. (updated for edit-mode + reordering + item editing UI)
  */
 
 package city.ludos.findmybikes.feature.destinationsheet.view
@@ -10,6 +10,9 @@ package city.ludos.findmybikes.feature.destinationsheet.view
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
+import city.ludos.findmybikes.core.design.theme.Alpha.OPAQUE
+import city.ludos.findmybikes.core.design.theme.Alpha.TWENTY_FIVE_PERCENT
 import city.ludos.findmybikes.core.domain.LocationSearchException.NoResult
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
@@ -27,6 +30,7 @@ import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocati
 import city.ludos.findmybikes.fake.core.location.domain.usecase.FakeThrottledSearchUseCase
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -43,6 +47,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 import city.ludos.findmybikes.core.domain.location.entity.Address as DomainAddress
@@ -105,6 +110,7 @@ class DestinationSheetViewModelTest {
             getFavoriteListFlowUseCase = GetFavoriteListFlowUseCase(favoriteRepo),
             throttledSearchUseCase = throttled,
             isFavoriteListInEditModeUseCase = IsFavoriteListInEditModeUseCase(appStateRepo),
+            setEditingFavoriteIdUseCase = SetEditingFavoriteIdUseCase(appStateRepo),
         )
 
     @Test
@@ -394,7 +400,6 @@ class DestinationSheetViewModelTest {
             // Loading: partial result → spinner true (set by VM observe)
             repo.updateSearchResults(SearchResultList(emptyList(), isPartial = true))
             advanceUntilIdle()
-            // List is empty; spinner may be true due to timing—ensure list cleared at least
             assertTrue(
                 vm.uiState.value.searchResultList
                     .isEmpty(),
@@ -415,10 +420,8 @@ class DestinationSheetViewModelTest {
     @Test
     fun `NoResult maps to NoResult UI model and hides spinner`() =
         runTest(dispatcher) {
-            // A VM to cancel later (kept from previous tests)
             val vm = newVm()
 
-            // Force Error(NoResult) by emitting non-partial empty list
             val repo = FakeEmptyLocationRepository()
             val vm2 = newVm(repo)
             repo.updateSearchResults(SearchResultList(emptyList(), isPartial = false))
@@ -507,6 +510,45 @@ class DestinationSheetViewModelTest {
             vm.viewModelScope.cancel()
         }
 
+    @Test
+    fun `entering edit-mode makes per-item edit controls visible`() =
+        runTest {
+            val favoriteRepo = makeFavoriteRepo()
+            val appStateRepo = FakeEmptyAppStateRepository()
+            val vm = newVm(favoriteRepo = favoriteRepo, appStateRepo = appStateRepo)
+
+            // Seed one favorite so we can check flags
+            favoriteRepo.setFavoritesForNetwork(
+                "mn-1",
+                listOf(
+                    Favorite(
+                        id = "fav-1",
+                        displayName = "Home",
+                        uiIndex = 0,
+                        destination =
+                            TripStep.Destination.DestinationAddress(
+                                coordinates = Coordinates(0.0, 0.0),
+                                name = "Home",
+                                address = DomainAddress(road = "Main"),
+                            ),
+                    ),
+                ),
+            )
+            advanceUntilIdle()
+
+            appStateRepo.setIsFavoriteListInEditMode(true)
+            advanceUntilIdle()
+
+            val item =
+                vm.uiState.value.favoritesList
+                    .first()
+            assertTrue(item.isEditButtonVisible)
+            assertTrue(item.isDeleteButtonVisible)
+            assertTrue(item.isDragHandleVisible)
+
+            vm.viewModelScope.cancel()
+        }
+
     // ---- NEW BEHAVIOR: local reordering ----
 
     @Test
@@ -579,6 +621,142 @@ class DestinationSheetViewModelTest {
                 vm.uiState.value.favoritesList
                     .map { it.id },
             )
+
+            vm.viewModelScope.cancel()
+        }
+
+    // ---- NEW BEHAVIOR: per-item edit/confirm/discard interactions ----
+
+    @Test
+    fun `onFavoriteEditClick sets editing id and toggles per-item UI states`() =
+        runTest {
+            val favoriteRepo = makeFavoriteRepo()
+            val appStateRepo = FakeEmptyAppStateRepository()
+            val vm = newVm(favoriteRepo = favoriteRepo, appStateRepo = appStateRepo)
+
+            // Seed [A, B, C]
+            favoriteRepo.setFavoritesForNetwork(
+                "mn-1",
+                listOf(
+                    Favorite("A", "A", 0, TripStep.Destination.DestinationPlace(Coordinates(0.0, 0.0), "A", null)),
+                    Favorite("B", "B", 1, TripStep.Destination.DestinationPlace(Coordinates(0.0, 0.0), "B", null)),
+                    Favorite("C", "C", 2, TripStep.Destination.DestinationPlace(Coordinates(0.0, 0.0), "C", null)),
+                ),
+            )
+            advanceUntilIdle()
+
+            // Click edit on "B"
+            val target: FavoriteId = "B"
+            vm.onFavoriteEditClick(target)
+            advanceUntilIdle()
+
+            // repo editing id set
+            assertEquals(target, appStateRepo.editingFavoriteId.first())
+
+            val items =
+                vm.uiState.value.favoritesList
+                    .associateBy { it.id }
+
+            // Clicked item "B"
+            val b = items.getValue("B")
+            assertFalse(b.isEditButtonVisible)
+            assertFalse(b.isDeleteButtonVisible)
+            assertFalse(b.isDragHandleVisible)
+            assertTrue(b.isConfirmButtonVisible)
+            assertTrue(b.isDiscardButtonVisible)
+            assertEquals(OPAQUE, b.nameAlpha)
+            assertFalse(b.isEditButtonEnable)
+            assertFalse(b.isDeleteButtonEnable)
+
+            // Non-clicked items are dimmed, controls hidden/disabled as per VM logic
+            for (id in listOf("A", "C")) {
+                val it = items.getValue(id)
+                assertTrue(it.isEditButtonVisible)
+                assertTrue(it.isDeleteButtonVisible)
+                assertFalse(it.isDragHandleVisible)
+                assertFalse(it.isConfirmButtonVisible)
+                assertFalse(it.isDiscardButtonVisible)
+                assertEquals(TWENTY_FIVE_PERCENT, it.nameAlpha)
+                assertFalse(it.isEditButtonEnable)
+                assertFalse(it.isDeleteButtonEnable)
+            }
+
+            vm.viewModelScope.cancel()
+        }
+
+    @Test
+    fun `onFavoriteDiscardClick clears editing id and reinitializes per-item UI`() =
+        runTest {
+            val favoriteRepo = makeFavoriteRepo()
+            val appStateRepo = FakeEmptyAppStateRepository()
+            val vm = newVm(favoriteRepo = favoriteRepo, appStateRepo = appStateRepo)
+
+            // Seed
+            favoriteRepo.setFavoritesForNetwork(
+                "mn-1",
+                listOf(
+                    Favorite("X", "X", 0, TripStep.Destination.DestinationPlace(Coordinates(0.0, 0.0), "X", null)),
+                    Favorite("Y", "Y", 1, TripStep.Destination.DestinationPlace(Coordinates(0.0, 0.0), "Y", null)),
+                ),
+            )
+            advanceUntilIdle()
+
+            // Enter editing on X, then discard
+            vm.onFavoriteEditClick("X")
+            advanceUntilIdle()
+            vm.onFavoriteDiscardClick()
+            advanceUntilIdle()
+
+            assertNull(appStateRepo.editingFavoriteId.first())
+
+            // All items reset
+            vm.uiState.value.favoritesList.forEach { item ->
+                assertEquals(OPAQUE, item.nameAlpha)
+                assertTrue(item.isEditButtonVisible)
+                assertTrue(item.isEditButtonEnable)
+                assertTrue(item.isDeleteButtonVisible)
+                assertTrue(item.isDeleteButtonEnable)
+                assertTrue(item.isDragHandleVisible)
+                assertFalse(item.isConfirmButtonVisible)
+                assertFalse(item.isDiscardButtonVisible)
+            }
+
+            vm.viewModelScope.cancel()
+        }
+
+    @Test
+    fun `onFavoriteConfirmClick clears editing id and reinitializes per-item UI`() =
+        runTest {
+            val favoriteRepo = makeFavoriteRepo()
+            val appStateRepo = FakeEmptyAppStateRepository()
+            val vm = newVm(favoriteRepo = favoriteRepo, appStateRepo = appStateRepo)
+
+            favoriteRepo.setFavoritesForNetwork(
+                "mn-1",
+                listOf(
+                    Favorite("P", "P", 0, TripStep.Destination.DestinationPlace(Coordinates(0.0, 0.0), "P", null)),
+                    Favorite("Q", "Q", 1, TripStep.Destination.DestinationPlace(Coordinates(0.0, 0.0), "Q", null)),
+                ),
+            )
+            advanceUntilIdle()
+
+            vm.onFavoriteEditClick("Q")
+            advanceUntilIdle()
+            vm.onFavoriteConfirmClick()
+            advanceUntilIdle()
+
+            assertNull(appStateRepo.editingFavoriteId.first())
+
+            vm.uiState.value.favoritesList.forEach { item ->
+                assertEquals(OPAQUE, item.nameAlpha)
+                assertTrue(item.isEditButtonVisible)
+                assertTrue(item.isEditButtonEnable)
+                assertTrue(item.isDeleteButtonVisible)
+                assertTrue(item.isDeleteButtonEnable)
+                assertTrue(item.isDragHandleVisible)
+                assertFalse(item.isConfirmButtonVisible)
+                assertFalse(item.isDiscardButtonVisible)
+            }
 
             vm.viewModelScope.cancel()
         }

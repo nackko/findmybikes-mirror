@@ -13,6 +13,7 @@ import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibi
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import city.ludos.findmybikes.framework.network.ActiveNetworkRequestCounter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -35,8 +36,16 @@ class AppStateRepository(
 
     override val isFavoriteListInEditMode: Flow<Boolean> = _isFavoriteListInEditMode
 
+    private val _editingFavoriteId: MutableStateFlow<FavoriteId?> = MutableStateFlow(null)
+
+    override val editingFavoriteId: Flow<FavoriteId?> = _editingFavoriteId
+
     override fun setIsFavoriteListInEditMode(isInEditMode: Boolean) {
         _isFavoriteListInEditMode.value = isInEditMode
+    }
+
+    override fun setEditingFavoriteId(favoriteId: FavoriteId?) {
+        _editingFavoriteId.value = favoriteId
     }
 
     private val _destinationSheetVisibility: MutableStateFlow<DestinationSheetVisibility> =

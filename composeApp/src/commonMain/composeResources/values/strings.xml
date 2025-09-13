@@ -13,6 +13,8 @@
   <!-- Floating action button when the edit favorite list action is available -->
   <string name="edit_favorite_list_button_content_description">Edit favorite list</string>
   <string name="edit_favorite_list_item_button_content_description">edit favorite name</string>
+  <string name="favorite_list_item_edition_cancel_button_content_description">Cancel favorite name change</string>
+  <string name="favorite_list_item_edition_confirm_button_content_description">Confirm favorite name changes</string>
   <!-- Used to build the mobility betwork related hashtag -->
   <string name="hashtag_template">#findmy%1$sbikes</string>
   <!-- Prefix for time in status bar. -->

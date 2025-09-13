@@ -19,6 +19,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -41,6 +42,10 @@ internal fun DestinationSheetFavoriteListItem(
     isFavoriteListInEditMode: Boolean,
     draggableScope: ReorderableCollectionItemScope,
     onFavoriteClick: (FavoriteId) -> Unit,
+    onFavoriteDeleteClick: (FavoriteId) -> Unit,
+    onFavoriteEditClick: (FavoriteId) -> Unit,
+    onFavoriteDiscardClick: () -> Unit,
+    onFavoriteConfirmClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -63,8 +68,30 @@ internal fun DestinationSheetFavoriteListItem(
             label = "startSpacerWidth",
         ) {
             Row(verticalAlignment = CenterVertically) {
-                DestinationSheetFavoriteListItemDeleteButton()
-                DestinationSheetFavoriteListItemEditButton()
+                Box {
+                    DestinationSheetFavoriteListItemDeleteButton(
+                        isVisible = favorite.isDeleteButtonVisible,
+                        isEnable = favorite.isDeleteButtonEnable,
+                        onClick = { onFavoriteDeleteClick(favorite.id) },
+                    )
+                    DestinationSheetFavoriteListItemConfirmButton(
+                        isVisible = favorite.isConfirmButtonVisible,
+                        onClick = onFavoriteConfirmClick,
+                    )
+                }
+
+                Box {
+                    DestinationSheetFavoriteListItemEditButton(
+                        isVisible = favorite.isEditButtonVisible,
+                        isEnable = favorite.isEditButtonEnable,
+                        onClick = { onFavoriteEditClick(favorite.id) },
+                    )
+
+                    DestinationSheetFavoriteListItemDiscardButton(
+                        isVisible = favorite.isDiscardButtonVisible,
+                        onClick = onFavoriteDiscardClick,
+                    )
+                }
             }
         }
 
@@ -75,6 +102,7 @@ internal fun DestinationSheetFavoriteListItem(
                     .weight(1f)
                     .animateContentSize(animationSpec = CONTENT_SIZE_SPRING_SPEC),
             textAlign = TextAlign.Center,
+            textAlpha = favorite.nameAlpha,
         )
 
         FavoriteListItemSideControl(
@@ -87,7 +115,10 @@ internal fun DestinationSheetFavoriteListItem(
             exit = RIGHT_EXIT,
             label = "endSpacerWidth",
         ) {
-            DestinationSheetFavoriteListItemDragHandle(draggableScope = draggableScope)
+            DestinationSheetFavoriteListItemDragHandle(
+                isVisible = favorite.isDragHandleVisible,
+                draggableScope = draggableScope,
+            )
         }
     }
 }

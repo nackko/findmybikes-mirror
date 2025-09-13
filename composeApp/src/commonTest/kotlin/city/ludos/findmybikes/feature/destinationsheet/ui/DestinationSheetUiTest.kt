@@ -38,6 +38,10 @@ class DestinationSheetUiTest {
                     onSearchFieldValueChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onFavoriteDeleteClick = {},
+                    onFavoriteEditClick = {},
+                    onFavoriteDiscardClick = {},
+                    onFavoriteConfirmClick = {},
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = {},
                 )
@@ -63,6 +67,10 @@ class DestinationSheetUiTest {
                     onSearchFieldValueChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onFavoriteDeleteClick = {},
+                    onFavoriteEditClick = {},
+                    onFavoriteDiscardClick = {},
+                    onFavoriteConfirmClick = {},
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = { received = it },
                 )
@@ -89,6 +97,10 @@ class DestinationSheetUiTest {
                     onSearchFieldValueChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onFavoriteDeleteClick = {},
+                    onFavoriteEditClick = {},
+                    onFavoriteDiscardClick = {},
+                    onFavoriteConfirmClick = {},
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = { received = it },
                 )
@@ -115,6 +127,10 @@ class DestinationSheetUiTest {
                     onSearchFieldValueChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onFavoriteDeleteClick = {},
+                    onFavoriteEditClick = {},
+                    onFavoriteDiscardClick = {},
+                    onFavoriteConfirmClick = {},
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = { received = it },
                 )
@@ -141,12 +157,15 @@ class DestinationSheetUiTest {
                     onSearchFieldValueChange = { lastText = it },
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onFavoriteDeleteClick = {},
+                    onFavoriteEditClick = {},
+                    onFavoriteDiscardClick = {},
+                    onFavoriteConfirmClick = {},
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = {},
                 )
             }
 
-            // The TextField inside DestinationSheetContent should expose this tag.
             onNodeWithTag(SEARCH_FIELD_TAG).performTextInput("velo")
             waitForIdle()
             assertEquals("velo", lastText, "Expected onSearchFieldValueChange to receive typed value")
@@ -169,12 +188,15 @@ class DestinationSheetUiTest {
                     onSearchFieldValueChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onFavoriteDeleteClick = {},
+                    onFavoriteEditClick = {},
+                    onFavoriteDiscardClick = {},
+                    onFavoriteConfirmClick = {},
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = {},
                 )
             }
 
-            // Emit the ClearFocus event; "no crash" is the assertion.
             runOnIdle { flow.tryEmit(DestinationSheetUiEvent.ClearFocus) }
             waitForIdle()
             assertTrue(true)
@@ -201,6 +223,10 @@ class DestinationSheetUiTest {
                     onSearchFieldValueChange = { search.value = it },
                     onSearchResultClick = {},
                     onFavoriteClick = {},
+                    onFavoriteDeleteClick = {},
+                    onFavoriteEditClick = {},
+                    onFavoriteDiscardClick = {},
+                    onFavoriteConfirmClick = {},
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = { calls += it },
                 )

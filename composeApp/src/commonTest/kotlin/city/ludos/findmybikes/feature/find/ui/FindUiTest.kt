@@ -19,8 +19,10 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
@@ -126,11 +128,7 @@ class FindUiTest : KoinTest {
                                 uiIndex = 1,
                                 destination =
                                     TripStep.Destination.DestinationStation(
-                                        coordinates =
-                                            Coordinates(
-                                                latitude = 0.0,
-                                                longitude = 0.0,
-                                            ),
+                                        coordinates = Coordinates(0.0, 0.0),
                                         name = "name",
                                         stationId = "123",
                                     ),
@@ -138,27 +136,22 @@ class FindUiTest : KoinTest {
                         })
                     }
 
-                    // Favorites repo (only needed for GetFavoriteListFlowUseCase used in DestinationSheet)
-                    single {
-                        IsFavoriteListInEditModeUseCase(
-                            repository = get(),
-                        )
-                    }
+                    // AppState use cases required by DestinationSheetViewModel
+                    single { IsFavoriteListInEditModeUseCase(repository = get()) }
+                    single { SetEditingFavoriteIdUseCase(repository = get()) }
+                    single { GetEditingFavoriteIdUseCase(repository = get()) } // harmless (FindView uses it)
+
+                    // A repo instance some parts reference directly (kept from prior setup)
                     single {
                         FakeFavoriteRepository(
                             toFavorite = { dest ->
-                                // mapper won't be used in these tests, but repo needs one
                                 Favorite(
                                     id = "fav-${dest.hashCode()}",
                                     displayName = "Fav",
                                     uiIndex = 1,
                                     destination =
                                         TripStep.Destination.DestinationStation(
-                                            coordinates =
-                                                Coordinates(
-                                                    latitude = 0.0,
-                                                    longitude = 0.0,
-                                                ),
+                                            coordinates = Coordinates(0.0, 0.0),
                                             name = "name",
                                             stationId = "123",
                                         ),
@@ -281,7 +274,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -331,7 +325,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -382,7 +377,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -433,7 +429,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -484,7 +481,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -535,7 +533,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -586,7 +585,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -637,7 +637,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -689,7 +690,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -741,7 +743,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -793,7 +796,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -844,7 +848,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -895,7 +900,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -944,7 +950,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -993,7 +1000,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -1044,7 +1052,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -1098,7 +1107,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -1150,7 +1160,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -1199,7 +1210,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -1248,7 +1260,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )
@@ -1297,7 +1310,8 @@ class FindUiTest : KoinTest {
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onConfirmFavoriteListEditionFloatingActionButtonVisible = { },
-                        isConfirmFavoriteListEditionFloatingActionButtonVisible = false,
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         onSheetFullscreenChange = { },
                     )

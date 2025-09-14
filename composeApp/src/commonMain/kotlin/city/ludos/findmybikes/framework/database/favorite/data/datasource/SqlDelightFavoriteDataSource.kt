@@ -124,4 +124,31 @@ class SqlDelightFavoriteDataSource(
                 address = address,
             )
     }
+
+    override fun updateFavoriteUiIndex(
+        uiIndex: Int,
+        favoriteId: String,
+    ) {
+        database.favoritesQueries
+            .updateFavoriteUiOrderIndex(
+                ui_order_index = uiIndex.toLong(),
+                id = favoriteId,
+            )
+    }
+
+    override fun updateFavoriteDisplayName(
+        displayName: String,
+        favoriteId: String,
+    ) {
+        database.favoritesQueries
+            .updateFavoriteDisplayName(
+                display_name = displayName,
+                id = favoriteId,
+            )
+    }
+
+    override fun deleteFavorite(favoriteId: String) {
+        database.favoritesQueries
+            .deleteFavorite(id = favoriteId)
+    }
 }

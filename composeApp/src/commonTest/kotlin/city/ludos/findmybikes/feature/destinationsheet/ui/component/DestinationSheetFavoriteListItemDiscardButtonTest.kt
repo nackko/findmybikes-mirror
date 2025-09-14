@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (c) 2025 ludos.city Inc.
+ * Copyright (c) 2025 ludos.city
  *
  * Created on September 13, 2025 by nackko.
  */
@@ -8,10 +8,12 @@
 package city.ludos.findmybikes.feature.destinationsheet.ui.component
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
@@ -28,6 +30,8 @@ class DestinationSheetFavoriteListItemDiscardButtonTest {
             setContent {
                 DestinationSheetFavoriteListItemDiscardButton(
                     isVisible = true,
+                    isCountdownVisible = false,
+                    countdownProgressPercents = 0.0f,
                     onClick = { clicked = true },
                 )
             }
@@ -52,6 +56,8 @@ class DestinationSheetFavoriteListItemDiscardButtonTest {
             setContent {
                 DestinationSheetFavoriteListItemDiscardButton(
                     isVisible = false,
+                    isCountdownVisible = false,
+                    countdownProgressPercents = 0.0f,
                     onClick = {},
                 )
             }
@@ -68,6 +74,8 @@ class DestinationSheetFavoriteListItemDiscardButtonTest {
             setContent {
                 DestinationSheetFavoriteListItemDiscardButton(
                     isVisible = visible.value,
+                    isCountdownVisible = false,
+                    countdownProgressPercents = 0.0f,
                     onClick = {},
                 )
             }
@@ -90,5 +98,24 @@ class DestinationSheetFavoriteListItemDiscardButtonTest {
 
             onNodeWithTag(DESTINATION_FAVORITE_ITEM_EDIT_CONTROL_BUTTON_TAG, useUnmergedTree = true)
                 .assertDoesNotExist()
+        }
+
+    @Test
+    fun `countdown visible - shows determinate progress with given value`() =
+        runComposeUiTest {
+            val progress = 0.7f
+
+            setContent {
+                DestinationSheetFavoriteListItemDiscardButton(
+                    isVisible = true,
+                    isCountdownVisible = true,
+                    countdownProgressPercents = progress,
+                    onClick = {},
+                )
+            }
+
+            // Find any determinate progress indicator with our progress value
+            onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(progress, 0f..1f)))
+                .assertIsDisplayed()
         }
 }

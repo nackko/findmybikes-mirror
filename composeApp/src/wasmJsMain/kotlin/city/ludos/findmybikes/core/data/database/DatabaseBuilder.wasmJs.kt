@@ -14,4 +14,6 @@ actual fun buildPlatformDatabaseDriver(
     databaseName: String,
 ): SqlDriver {
     TODO("Not yet implemented")
+    // support added in 2.1.0
+    // for foreign key constraint, here is some guidance https://github.com/sqldelight/sqldelight/issues/3707#issuecomment-2634832294
 }

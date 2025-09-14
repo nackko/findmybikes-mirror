@@ -13,12 +13,14 @@ import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibi
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
+import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import city.ludos.findmybikes.framework.network.ActiveNetworkRequestCounter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -47,6 +49,20 @@ class AppStateRepository(
     override fun setEditingFavoriteId(favoriteId: FavoriteId?) {
         _editingFavoriteId.value = favoriteId
     }
+
+    private val _pendingFavoriteChanges = MutableStateFlow<List<Favorite>?>(null)
+
+    override fun getPendingFavoriteChanges(): Flow<List<Favorite>?> = _pendingFavoriteChanges
+
+    override suspend fun setPendingFavoriteChanges(favoriteList: List<Favorite>) {
+        _pendingFavoriteChanges.value = favoriteList
+    }
+
+    override suspend fun discardPendingFavoriteChanges() {
+        _pendingFavoriteChanges.value = null
+    }
+
+    override fun hasPendingFavoriteChanges(): Flow<Boolean> = _pendingFavoriteChanges.map { it != null }
 
     private val _destinationSheetVisibility: MutableStateFlow<DestinationSheetVisibility> =
         MutableStateFlow(

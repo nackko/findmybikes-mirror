@@ -84,8 +84,9 @@ class DestinationSheetFavoriteListItemTest {
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                     modifier = Modifier.testTag(DESTINATION_FAVORITE_ITEM_ROW_TAG),
                 )
             }
@@ -118,8 +119,9 @@ class DestinationSheetFavoriteListItemTest {
                     onFavoriteClick = { clicked = it },
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                 )
             }
 
@@ -141,8 +143,9 @@ class DestinationSheetFavoriteListItemTest {
                     onFavoriteClick = { clicked = it },
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                 )
             }
 
@@ -163,8 +166,9 @@ class DestinationSheetFavoriteListItemTest {
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                 )
             }
 
@@ -204,8 +208,9 @@ class DestinationSheetFavoriteListItemTest {
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                 )
             }
 
@@ -244,8 +249,9 @@ class DestinationSheetFavoriteListItemTest {
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                 )
             }
 

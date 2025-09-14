@@ -1,8 +1,8 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (c) 2025 ludos.city Inc.
+ * Copyright (c) 2025
  *
- * Created on September 06, 2025 by nackko.
+ * Created on July 26, 2025 by nackko.
  */
 
 package city.ludos.findmybikes.fake.core.favorite.data.datasource
@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * - Records all insert* calls so tests can verify what was written.
  * - Emits per-id presence via Flow<Boolean>.
  * - Emits per-network favorite lists via Flow<List<Favorite>>.
+ * - Supports update/delete ops and keeps flows in sync.
  * - No synchronization; just MutableStateFlow.
  */
 internal class FakeFavoriteDataSource : FavoriteDataSource {
@@ -74,6 +75,9 @@ internal class FakeFavoriteDataSource : FavoriteDataSource {
     // Per-network favorites list flow
     private val favoritesByNetwork: MutableMap<String, MutableStateFlow<List<Favorite>>> = mutableMapOf()
 
+    // Mapping to locate which network a favorite id belongs to (for updates/deletes)
+    private val favoriteIdToNetworkId: MutableMap<String, String> = mutableMapOf()
+
     private fun presenceFlowFor(id: String): MutableStateFlow<Boolean> = presenceById.getOrPut(id) { MutableStateFlow(false) }
 
     private fun favoritesFlowFor(networkId: String): MutableStateFlow<List<Favorite>> =
@@ -92,8 +96,9 @@ internal class FakeFavoriteDataSource : FavoriteDataSource {
         mobilityNetworkId: String,
     ) {
         stationBases += StationBase(id, mobilityNetworkId)
+        favoriteIdToNetworkId[id] = mobilityNetworkId
         presenceFlowFor(id).value = true
-        // Note: we don't synthesize a Favorite object here; tests can seed lists via setFavoritesForNetwork()
+        // We do not synthesize a Favorite object here; tests can seed via setFavoritesForNetwork()
     }
 
     override fun insertStationFavoriteRef(
@@ -108,6 +113,7 @@ internal class FakeFavoriteDataSource : FavoriteDataSource {
         mobilityNetworkId: String,
     ) {
         placeBases += PlaceBase(id, mobilityNetworkId)
+        favoriteIdToNetworkId[id] = mobilityNetworkId
         presenceFlowFor(id).value = true
     }
 
@@ -135,6 +141,7 @@ internal class FakeFavoriteDataSource : FavoriteDataSource {
         mobilityNetworkId: String,
     ) {
         addressBases += AddressBase(id, mobilityNetworkId)
+        favoriteIdToNetworkId[id] = mobilityNetworkId
         presenceFlowFor(id).value = true
     }
 
@@ -153,6 +160,50 @@ internal class FakeFavoriteDataSource : FavoriteDataSource {
             )
     }
 
+    // ---- NEW: update / delete ---------------------------------------------------------------
+
+    override fun updateFavoriteUiIndex(
+        uiIndex: Int,
+        favoriteId: String,
+    ) {
+        favoriteIdToNetworkId[favoriteId]?.let { networkId ->
+            val flow = favoritesFlowFor(networkId)
+            val list = flow.value
+            val idx = list.indexOfFirst { it.id == favoriteId }
+            if (idx >= 0) {
+                val updated = list[idx].copy(uiIndex = uiIndex)
+                flow.value = list.toMutableList().apply { this[idx] = updated }
+            }
+        }
+    }
+
+    override fun updateFavoriteDisplayName(
+        displayName: String,
+        favoriteId: String,
+    ) {
+        favoriteIdToNetworkId[favoriteId]?.let { networkId ->
+            val flow = favoritesFlowFor(networkId)
+            val list = flow.value
+            val idx = list.indexOfFirst { it.id == favoriteId }
+            if (idx >= 0) {
+                val updated = list[idx].copy(displayName = displayName)
+                flow.value = list.toMutableList().apply { this[idx] = updated }
+            }
+        }
+    }
+
+    override fun deleteFavorite(favoriteId: String) {
+        favoriteIdToNetworkId.remove(favoriteId)?.let { networkId ->
+            val flow = favoritesFlowFor(networkId)
+            val list = flow.value
+            val newList = list.filterNot { it.id == favoriteId }
+            if (newList.size != list.size) {
+                flow.value = newList
+            }
+        }
+        presenceFlowFor(favoriteId).value = false
+    }
+
     // ---- Test helpers ----
 
     /** Replace (or seed) the emitted favorites list for a given network. */
@@ -161,6 +212,11 @@ internal class FakeFavoriteDataSource : FavoriteDataSource {
         favorites: List<Favorite>,
     ) {
         favoritesFlowFor(mobilityNetworkId).value = favorites
+        // Seed presence & mapping so update/delete can find them
+        favorites.forEach { fav ->
+            favoriteIdToNetworkId[fav.id] = mobilityNetworkId
+            presenceFlowFor(fav.id).value = true
+        }
     }
 
     /** Force presence for a given favorite id (useful when you don't call insert*Base). */
@@ -183,5 +239,6 @@ internal class FakeFavoriteDataSource : FavoriteDataSource {
         favoritesByNetwork.values.forEach { it.value = emptyList() }
         presenceById.clear()
         favoritesByNetwork.clear()
+        favoriteIdToNetworkId.clear()
     }
 }

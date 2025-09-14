@@ -90,6 +90,18 @@ class FavoriteRepository(
         favoriteDataSource.getFavoriteListByMobilityNetwork(
             mobilityNetworkId = mobilityNetworkId,
         )
+
+    override suspend fun deleteFavorite(favoriteId: String) = favoriteDataSource.deleteFavorite(favoriteId = favoriteId)
+
+    override suspend fun updateFavoriteDisplayName(
+        displayName: String,
+        favoriteId: String,
+    ) = favoriteDataSource.updateFavoriteDisplayName(displayName = displayName, favoriteId = favoriteId)
+
+    override suspend fun updateFavoriteUiIndex(
+        uiIndex: Int,
+        favoriteId: String,
+    ) = favoriteDataSource.updateFavoriteUiIndex(uiIndex = uiIndex, favoriteId = favoriteId)
 }
 
 fun TripStep.Destination.generateFavoriteId(mobilityNetworkId: String) =

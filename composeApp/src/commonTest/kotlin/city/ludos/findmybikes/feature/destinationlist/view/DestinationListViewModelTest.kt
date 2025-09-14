@@ -25,6 +25,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
+import city.ludos.findmybikes.fake.core.favorite.data.repository.FakeFavoriteRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeFailureMobilityRepository
@@ -35,8 +36,6 @@ import city.ludos.findmybikes.fake.feature.originlist.data.FakeRowStylingStrateg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -50,27 +49,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 
+// Helper to construct a Favorite from a TripStep.Destination for the FakeFavoriteRepository.
+private fun asFavorite(dest: TripStep.Destination): Favorite =
+    Favorite(
+        id = "fav:${dest.name}", // any stable id is fine for tests
+        displayName = dest.name,
+        uiIndex = 0,
+        destination = dest,
+    )
+
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class DestinationListViewModelTest {
-    // Minimal fake FavoriteRepositoryInterface backing the flow used by IsFavoriteDestinationFlowUseCase
-    private class FavRepoFlowFake : city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface {
-        private val favFlow = MutableStateFlow(false)
-
-        override suspend fun addFavorite(
-            mobilityNetworkId: String,
-            favoriteDestination: TripStep.Destination,
-        ) {
-            favFlow.value = true
-        }
-
-        override fun isFavoriteDestination(
-            mobilityNetworkId: String,
-            destination: TripStep.Destination,
-        ): Flow<Boolean> = favFlow
-
-        override fun getFavoriteList(mobilityNetworkId: String): Flow<List<Favorite>> = MutableStateFlow(emptyList())
-    }
-
     @AfterTest
     fun tearDown() {
         Dispatchers.resetMain()
@@ -120,7 +109,8 @@ class DestinationListViewModelTest {
 
             val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
 
-            val isFavoriteDestinationFlowUseCase = IsFavoriteDestinationFlowUseCase(FavRepoFlowFake())
+            val isFavoriteDestinationFlowUseCase =
+                IsFavoriteDestinationFlowUseCase(FakeFavoriteRepository(::asFavorite))
 
             val vm =
                 DestinationListViewModel(
@@ -186,7 +176,8 @@ class DestinationListViewModelTest {
                 )
 
             val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
-            val isFavoriteDestinationFlowUseCase = IsFavoriteDestinationFlowUseCase(FavRepoFlowFake())
+            val isFavoriteDestinationFlowUseCase =
+                IsFavoriteDestinationFlowUseCase(FakeFavoriteRepository(::asFavorite))
 
             val vm =
                 DestinationListViewModel(
@@ -261,7 +252,8 @@ class DestinationListViewModelTest {
                 )
 
             val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
-            val isFavoriteDestinationFlowUseCase = IsFavoriteDestinationFlowUseCase(FavRepoFlowFake())
+            val isFavoriteDestinationFlowUseCase =
+                IsFavoriteDestinationFlowUseCase(FakeFavoriteRepository(::asFavorite))
 
             val vm =
                 DestinationListViewModel(
@@ -330,7 +322,8 @@ class DestinationListViewModelTest {
                 )
 
             val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
-            val isFavoriteDestinationFlowUseCase = IsFavoriteDestinationFlowUseCase(FavRepoFlowFake())
+            val isFavoriteDestinationFlowUseCase =
+                IsFavoriteDestinationFlowUseCase(FakeFavoriteRepository(::asFavorite))
 
             val vm =
                 DestinationListViewModel(
@@ -368,7 +361,6 @@ class DestinationListViewModelTest {
             val getStations = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
             val appStateRepo = FakeEmptyAppStateRepository()
 
-            // Set a current mobility network so the combine(...) in the VM gets a non-null details value
             val details =
                 city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails(
                     id = "net-1",
@@ -380,10 +372,8 @@ class DestinationListViewModelTest {
             city.ludos.findmybikes.core.mobility.domain.usecase
                 .SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(details)
 
-            // Use ONE shared location repository for all trip-related flows so tripFlow can be non-null
             val locRepo = FakeEmptyLocationRepository()
 
-            // Seed destination
             val destination =
                 TripStep.Destination.DestinationAddress(
                     coordinates = Coordinates(10.0, 11.0),
@@ -393,7 +383,6 @@ class DestinationListViewModelTest {
             city.ludos.findmybikes.core.location.domain.usecase
                 .SetTripDestinationUseCase(locRepo)(destination)
 
-            // Seed an origin station so GetTripFlowUseCase emits a non-null Trip
             city.ludos.findmybikes.core.location.domain.usecase
                 .SetTripOriginStationUseCase(locRepo)(
                 TripStep.OriginStationStep(
@@ -408,7 +397,6 @@ class DestinationListViewModelTest {
             val getDestStationFlow = GetTripDestinationStationFlowUseCase(locRepo)
             val getOriginStationFlow = GetTripOriginStationFlowUseCase(locRepo)
 
-            // User origin coordinates, required by GetTripFlowUseCase
             val getUserOrigin =
                 GetUserOriginFlowUseCase(
                     FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0))),
@@ -430,11 +418,10 @@ class DestinationListViewModelTest {
                     scope = backgroundScope,
                 )
 
-            // Favorite flow starts as true BEFORE VM is created
-            val favRepo =
-                FavRepoFlowFake().also {
-                    it.addFavorite(details.id, destination)
-                }
+            // Seed favorite BEFORE VM creation
+            val favRepo = FakeFavoriteRepository(::asFavorite)
+            favRepo.addFavorite(details.id, destination)
+
             val isFavorite = IsFavoriteDestinationFlowUseCase(favRepo)
 
             val vm =
@@ -463,7 +450,6 @@ class DestinationListViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            // Mobility repo + set a current network so the ViewModel's combine(...) gets a non-null details value
             val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val getDetails = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
             val getStations = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
@@ -478,10 +464,8 @@ class DestinationListViewModelTest {
             city.ludos.findmybikes.core.mobility.domain.usecase
                 .SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(details)
 
-            // Use ONE shared location repo for all trip-related flows so tripFlow can become non-null
             val locRepo = FakeEmptyLocationRepository()
 
-            // Seed destination
             val destination =
                 TripStep.Destination.DestinationAddress(
                     coordinates = Coordinates(10.0, 11.0),
@@ -491,7 +475,6 @@ class DestinationListViewModelTest {
             city.ludos.findmybikes.core.location.domain.usecase
                 .SetTripDestinationUseCase(locRepo)(destination)
 
-            // Seed an origin station so GetTripFlowUseCase can emit a non-null Trip
             city.ludos.findmybikes.core.location.domain.usecase
                 .SetTripOriginStationUseCase(locRepo)(
                 TripStep.OriginStationStep(
@@ -506,7 +489,6 @@ class DestinationListViewModelTest {
             val getDestStationFlow = GetTripDestinationStationFlowUseCase(locRepo)
             val getOriginStationFlow = GetTripOriginStationFlowUseCase(locRepo)
 
-            // User origin stream (coords), required by GetTripFlowUseCase / trip computation
             val getUserOrigin = GetUserOriginFlowUseCase(FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0))))
 
             val getTripFlowUseCase =
@@ -525,8 +507,7 @@ class DestinationListViewModelTest {
                     scope = backgroundScope,
                 )
 
-            // Favorite flow starts false, we'll flip it later
-            val favRepo = FavRepoFlowFake()
+            val favRepo = FakeFavoriteRepository(::asFavorite)
             val isFavorite = IsFavoriteDestinationFlowUseCase(favRepo)
 
             val vm =

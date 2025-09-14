@@ -11,11 +11,13 @@ import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibi
 import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.HIDDEN
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
+import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -26,7 +28,6 @@ internal class FakeEmptyAppStateRepository(
     private val nowProvider: () -> Instant = { Instant.fromEpochMilliseconds(0) },
 ) : AppStateRepositoryInterface {
     // ---- CityBikEs network activity -------------------------------------------------------------
-
     private val _isCityBikEsRequestInFlight = MutableStateFlow(false)
     override val isCityBikEsRequestInFlight: Flow<Boolean> = _isCityBikEsRequestInFlight.asStateFlow()
 
@@ -36,7 +37,6 @@ internal class FakeEmptyAppStateRepository(
     }
 
     // ---- Favorites edit mode --------------------------------------------------------------------
-
     private val _isFavoriteListInEditMode = MutableStateFlow(false)
     override val isFavoriteListInEditMode: Flow<Boolean> = _isFavoriteListInEditMode.asStateFlow()
 
@@ -52,18 +52,30 @@ internal class FakeEmptyAppStateRepository(
         _editingFavoriteId.value = favoriteId
     }
 
-    // ---- Destination sheet visibility -----------------------------------------------------------
+    // ---- Pending favorite changes ---------------------------------------------------------------
+    private val _pendingFavoriteChanges = MutableStateFlow<List<Favorite>?>(null)
 
+    override fun getPendingFavoriteChanges(): Flow<List<Favorite>?> = _pendingFavoriteChanges.asStateFlow()
+
+    override suspend fun setPendingFavoriteChanges(favoriteList: List<Favorite>) {
+        _pendingFavoriteChanges.value = favoriteList
+    }
+
+    override suspend fun discardPendingFavoriteChanges() {
+        _pendingFavoriteChanges.value = null
+    }
+
+    override fun hasPendingFavoriteChanges(): Flow<Boolean> = _pendingFavoriteChanges.map { it != null }
+
+    // ---- Destination sheet visibility -----------------------------------------------------------
     private val _destinationSheetVisibility = MutableStateFlow(initialDestinationSheetVisibility)
-    override val destinationSheetVisibility: Flow<DestinationSheetVisibility> =
-        _destinationSheetVisibility.asStateFlow()
+    override val destinationSheetVisibility: Flow<DestinationSheetVisibility> = _destinationSheetVisibility.asStateFlow()
 
     override fun setDestinationSheetVisibility(visibility: DestinationSheetVisibility) {
         _destinationSheetVisibility.value = visibility
     }
 
     // ---- Tab selection --------------------------------------------------------------------------
-
     private val _tabSelection = MutableStateFlow(initialTabSelection)
     override val tabSelection: Flow<TabSelection> = _tabSelection.asStateFlow()
 
@@ -72,7 +84,6 @@ internal class FakeEmptyAppStateRepository(
     }
 
     // ---- "Last updated" instants ----------------------------------------------------------------
-
     private val _mobilityNetworkStationListLastUpdated = MutableStateFlow<Instant?>(null)
     override val mobilityNetworkStationListLastUpdated: StateFlow<Instant?> =
         _mobilityNetworkStationListLastUpdated.asStateFlow()

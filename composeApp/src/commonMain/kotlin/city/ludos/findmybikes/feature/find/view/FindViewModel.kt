@@ -42,8 +42,11 @@ import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Place
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Station
 import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadDisplayString
 import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.DiscardPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.SavePendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
@@ -123,6 +126,9 @@ internal class FindViewModel(
     private val isFavoriteListInEditModeUseCase: IsFavoriteListInEditModeUseCase,
     private val setIsFavoriteListInEditModeUseCase: SetIsFavoriteListInEditModeUseCase,
     private val getEditingFavoriteIdUseCase: GetEditingFavoriteIdUseCase,
+    private val hasPendingFavoriteChangesUseCase: HasPendingFavoriteChangesUseCase,
+    private val savePendingFavoriteChangesUseCase: SavePendingFavoriteChangesUseCase,
+    private val discardPendingFavoriteChangesUseCase: DiscardPendingFavoriteChangesUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = FindUiState())
     val uiState: StateFlow<FindUiState> = _uiState.asStateFlow()
@@ -393,7 +399,19 @@ internal class FindViewModel(
         setIsFavoriteListInEditModeUseCase(isInEditMode = true)
     }
 
-    fun onConfirmFavoriteListEditionButtonClick() {
+    fun onDiscardFavoriteListPendingChangesClick() {
+        _uiState.update { previousState ->
+            previousState.copy(
+                isDestinationSheetSwipeEnabled = true,
+            )
+        }
+        setIsFavoriteListInEditModeUseCase(isInEditMode = false)
+        viewModelScope.launch {
+            discardPendingFavoriteChangesUseCase()
+        }
+    }
+
+    fun onSaveFavoriteListPendingChangesClick() {
         _uiState.update { previousState ->
             previousState.copy(
                 isDestinationSheetSwipeEnabled = true,
@@ -401,11 +419,15 @@ internal class FindViewModel(
         }
 
         setIsFavoriteListInEditModeUseCase(isInEditMode = false)
+
+        viewModelScope.launch {
+            savePendingFavoriteChangesUseCase()
+        }
     }
 
     private fun observeDestinationSheetVisibility() {
         destinationSheetVisibilityUseCase()
-            .onEach { visibility ->
+            .onEach { _ ->
                 setIsFavoriteListInEditModeUseCase(isInEditMode = false)
             }.launchIn(viewModelScope)
     }
@@ -416,13 +438,15 @@ internal class FindViewModel(
             getEditingFavoriteIdUseCase(), // which item is being edited (null when none)
             destinationSheetVisibilityUseCase(), // EXPANDED / FULLSCREEN / HIDDEN
             favoriteList, // current favorites for active network
-        ) { isInEditMode, editingFavoriteId, visibility, favorites ->
+            hasPendingFavoriteChangesUseCase(),
+        ) { isInEditMode, editingFavoriteId, visibility, favorites, hasPending ->
             val hasFavorites = favorites.isNotEmpty()
             _uiState.update { prev ->
                 prev.copy(
                     isFavoriteListSaveFabVisible =
                         editingFavoriteId == null &&
                             isInEditMode &&
+                            hasPending &&
                             visibility == EXPANDED,
                     isFavoriteListDiscardFabVisible =
                         editingFavoriteId == null &&

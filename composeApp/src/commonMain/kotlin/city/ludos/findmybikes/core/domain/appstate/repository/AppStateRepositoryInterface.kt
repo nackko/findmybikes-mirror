@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.domain.appstate.repository
 
 import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +27,14 @@ interface AppStateRepositoryInterface {
     val editingFavoriteId: Flow<FavoriteId?>
 
     fun setEditingFavoriteId(favoriteId: FavoriteId?)
+
+    fun getPendingFavoriteChanges(): Flow<List<Favorite>?>
+
+    suspend fun setPendingFavoriteChanges(favoriteList: List<Favorite>)
+
+    suspend fun discardPendingFavoriteChanges()
+
+    fun hasPendingFavoriteChanges(): Flow<Boolean>
 
     val destinationSheetVisibility: Flow<DestinationSheetVisibility>
 

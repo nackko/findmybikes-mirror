@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (c) 2025 ludos.city Inc.
+ * Copyright (c) 2025 ludos.city
  *
  * Created on July 23, 2025 by nackko.
  */
@@ -11,8 +11,6 @@ import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
-import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
-import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
 import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
@@ -30,6 +28,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.SetCurrentMobilityNetworkDetailsUseCase
 import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
+import city.ludos.findmybikes.fake.core.favorite.data.repository.FakeFavoriteRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
@@ -41,8 +40,6 @@ import city.ludos.findmybikes.feature.map.domain.usecase.MarkerStylingStrategy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -54,6 +51,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
+
+// Helper to build a Favorite from a TripStep.Destination for the shared fake repo
+private fun asFavorite(dest: TripStep.Destination) =
+    city.ludos.findmybikes.core.domain.favorite.entity.Favorite(
+        id = "fav:${dest.name}",
+        displayName = dest.name,
+        uiIndex = 0,
+        destination = dest,
+    )
 
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class MapViewModelTest {
@@ -67,25 +73,6 @@ class MapViewModelTest {
     @AfterTest
     fun tearDown() {
         Dispatchers.resetMain()
-    }
-
-    // --- Simple test-local favorite repo that exposes a single, toggleable flow ---
-    private class FavRepoFlowFake : FavoriteRepositoryInterface {
-        private val fav = MutableStateFlow(false)
-
-        override suspend fun addFavorite(
-            mobilityNetworkId: String,
-            favoriteDestination: TripStep.Destination,
-        ) {
-            fav.value = true
-        }
-
-        override fun isFavoriteDestination(
-            mobilityNetworkId: String,
-            destination: TripStep.Destination,
-        ): Flow<Boolean> = fav
-
-        override fun getFavoriteList(mobilityNetworkId: String): Flow<List<Favorite>> = MutableStateFlow(emptyList())
     }
 
     @Test
@@ -119,7 +106,7 @@ class MapViewModelTest {
             val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
             val getTabSelection = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN))
 
-            val favRepo = FavRepoFlowFake()
+            val favRepo = FakeFavoriteRepository(::asFavorite)
             val isFavorite = IsFavoriteDestinationFlowUseCase(favRepo)
 
             val vm =
@@ -181,7 +168,7 @@ class MapViewModelTest {
             val getMarkerStyling = GetMarkerStylingUseCase(fakeStrategy)
             val getTabSelection = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.DESTINATION))
 
-            val favRepo = FavRepoFlowFake()
+            val favRepo = FakeFavoriteRepository(::asFavorite)
             val isFavorite = IsFavoriteDestinationFlowUseCase(favRepo)
 
             val vm =
@@ -247,7 +234,7 @@ class MapViewModelTest {
             val getMarkerStyling = GetMarkerStylingUseCase(MarkerStylingStrategy { _, _ -> MarkerStyling("X", "Y") })
             val getTabSelection = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN))
 
-            val favRepo = FavRepoFlowFake()
+            val favRepo = FakeFavoriteRepository(::asFavorite)
             val isFavorite = IsFavoriteDestinationFlowUseCase(favRepo)
 
             val vm =
@@ -314,7 +301,7 @@ class MapViewModelTest {
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = GetMarkerStylingUseCase { _, _ -> MarkerStyling("X", "Y") },
                     getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN)),
-                    isFavoriteDestinationFlowUseCase = IsFavoriteDestinationFlowUseCase(FavRepoFlowFake()),
+                    isFavoriteDestinationFlowUseCase = IsFavoriteDestinationFlowUseCase(FakeFavoriteRepository(::asFavorite)),
                     getCurrentMobilityNetworkDetailsFlowUseCase = getDetails,
                 )
 
@@ -349,13 +336,17 @@ class MapViewModelTest {
             val getDestFlow = GetTripDestinationFlowUseCase(tripRepo)
 
             val repoMobility = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            // Ensure an active network for the favorite lookup
+            val activeNet = MobilityNetworkDetails("net-1", "Net 1", Coordinates(0.0, 0.0), "City", "Country")
+            SetCurrentMobilityNetworkDetailsUseCase(repoMobility)(activeNet)
+
             val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
             val getDetails = GetCurrentMobilityNetworkDetailsFlowUseCase(repoMobility)
 
             val favRepo =
-                FavRepoFlowFake().also {
-                    // Make it favorite BEFORE building the VM so init path (first{...}) also sees it
-                    it.addFavorite("any", destination)
+                FakeFavoriteRepository(::asFavorite).also {
+                    // Make it favorite BEFORE building the VM so init path sees it
+                    it.addFavorite(activeNet.id, destination)
                 }
             val isFavorite = IsFavoriteDestinationFlowUseCase(favRepo)
 
@@ -421,7 +412,7 @@ class MapViewModelTest {
             val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
             val getDetails = GetCurrentMobilityNetworkDetailsFlowUseCase(repoMobility)
 
-            val favRepo = FavRepoFlowFake() // starts false
+            val favRepo = FakeFavoriteRepository(::asFavorite) // starts empty/false
             val isFavorite = IsFavoriteDestinationFlowUseCase(favRepo)
 
             val getTripFlow =

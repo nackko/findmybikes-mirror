@@ -40,8 +40,9 @@ class DestinationSheetUiTest {
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = {},
                 )
@@ -69,8 +70,9 @@ class DestinationSheetUiTest {
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = { received = it },
                 )
@@ -99,8 +101,9 @@ class DestinationSheetUiTest {
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = { received = it },
                 )
@@ -129,8 +132,9 @@ class DestinationSheetUiTest {
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = { received = it },
                 )
@@ -159,8 +163,9 @@ class DestinationSheetUiTest {
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = {},
                 )
@@ -190,8 +195,9 @@ class DestinationSheetUiTest {
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = {},
                 )
@@ -225,8 +231,9 @@ class DestinationSheetUiTest {
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = {},
+                    onFavoriteDiscardClick = { _ -> },
                     onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
                     onReorderFavoriteList = { _, _ -> },
                     onSheetFullscreenChange = { calls += it },
                 )
@@ -254,5 +261,36 @@ class DestinationSheetUiTest {
             runOnIdle { keyboard.value = false }
             waitForIdle()
             assertEquals(false, calls.last(), "Expected fullscreen=false again when empty & keyboard off")
+        }
+
+    @Test
+    fun `edit mode forces favorites visible resulting in onSheetFullscreenChange(false)`() =
+        runComposeUiTest {
+            var received: Boolean? = null
+
+            setContent {
+                DestinationSheetUi(
+                    searchFieldText = "not empty", // would normally make fullscreen=true
+                    isSearchProgressIndicatorVisible = false,
+                    isKeyboardOnScreen = false,
+                    uiEventFlow = emptyFlow(),
+                    favoriteList = emptyList(),
+                    isFavoriteListInEditMode = true, // <- forces visible
+                    searchResultList = emptyList(),
+                    onSearchFieldValueChange = {},
+                    onSearchResultClick = {},
+                    onFavoriteClick = {},
+                    onFavoriteDeleteClick = {},
+                    onFavoriteEditClick = {},
+                    onFavoriteDiscardClick = { _ -> },
+                    onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
+                    onReorderFavoriteList = { _, _ -> },
+                    onSheetFullscreenChange = { received = it },
+                )
+            }
+
+            waitForIdle()
+            assertEquals(false, received)
         }
 }

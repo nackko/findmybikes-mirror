@@ -11,4 +11,4 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 
 @KoverExclude
 actual val SHEET_HEIGHT_SCREEN_PERCENTS_KEYBOARD_VISIBLE: Float
-    get() = 0.675f
+    get() = 0.72f

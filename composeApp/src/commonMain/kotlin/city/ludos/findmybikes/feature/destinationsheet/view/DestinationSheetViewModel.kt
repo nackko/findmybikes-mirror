@@ -23,6 +23,9 @@ import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Station
 import city.ludos.findmybikes.core.domain.location.entity.toCompleteDisplayString
 import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadDisplayString
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.SetPendingFavoriteChangesUseCase
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState
@@ -38,10 +41,13 @@ import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel.No
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
@@ -51,10 +57,15 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.max
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.ExperimentalTime
+import kotlin.time.TimeSource
 
-@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 internal class DestinationSheetViewModel(
     private val getSearchResultFlowUseCase: GetSearchResultFlowUseCase,
     private val submitSearchQueryUseCase: SubmitSearchQueryUseCase,
@@ -63,6 +74,8 @@ internal class DestinationSheetViewModel(
     throttledSearchUseCase: ThrottledSearchUseCaseInterface,
     private val isFavoriteListInEditModeUseCase: IsFavoriteListInEditModeUseCase,
     private val setEditingFavoriteIdUseCase: SetEditingFavoriteIdUseCase,
+    private val setPendingFavoriteChangesUseCase: SetPendingFavoriteChangesUseCase,
+    private val hasPendingFavoriteChangesUseCase: HasPendingFavoriteChangesUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = DestinationSheetUiState())
     val uiState: StateFlow<DestinationSheetUiState> = _uiState.asStateFlow()
@@ -70,7 +83,20 @@ internal class DestinationSheetViewModel(
     private val _uiEventChannel = Channel<DestinationSheetUiEvent>(capacity = BUFFERED)
     val uiEventChannel: Flow<DestinationSheetUiEvent> = _uiEventChannel.receiveAsFlow()
 
+    private var favoriteDeleteCountdownJob: Job? = null
+
     private val latestQuery = MutableStateFlow("")
+
+    private val favoriteList: StateFlow<List<Favorite>> =
+        getCurrentMobilityNetworkDetailsUseCase() // todo: FMB-171 -- combine
+            .filterNotNull()
+            .flatMapLatest { mobilityNetworkDetails ->
+                getFavoriteListFlowUseCase(mobilityNetworkId = mobilityNetworkDetails.id)
+            }.stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = emptyList(),
+            )
 
     init {
         latestQuery
@@ -85,6 +111,7 @@ internal class DestinationSheetViewModel(
         observeSearchResults()
         observeFavoriteList()
         observeFavoriteListEditMode()
+        observeFavoriteListPendingChanges()
     }
 
     internal fun onSearchFieldValueChange(text: String) {
@@ -134,19 +161,82 @@ internal class DestinationSheetViewModel(
         }
     }
 
-    internal fun onFavoriteDiscardClick() {
+    internal fun onFavoriteDiscardClick(favoriteId: FavoriteId) {
         setEditingFavoriteIdUseCase(favoriteId = null)
-
+        cancelFavoriteDeleteCountdown()
+        _uiState.update { previousState ->
+            previousState.copy(
+                favoritesList =
+                    previousState.favoritesList.map { favoriteUiModel ->
+                        favoriteUiModel.copy(
+                            name =
+                                if (favoriteUiModel.id ==
+                                    favoriteId
+                                ) {
+                                    favoriteList.value
+                                        .find { favorite -> favorite.id == favoriteId }
+                                        ?.displayName
+                                        .orEmpty()
+                                } else {
+                                    favoriteUiModel.name
+                                },
+                        )
+                    },
+            )
+        }
         reinitAllFavoriteEditUi()
     }
 
     internal fun onFavoriteConfirmClick() {
         setEditingFavoriteIdUseCase(favoriteId = null)
-
         reinitAllFavoriteEditUi()
+
+        setPendingFavoriteChanges()
     }
 
-    internal fun onFavoriteDeleteClick(favoriteId: FavoriteId) {}
+    internal fun onFavoriteDeleteClick(favoriteId: FavoriteId) {
+        setEditingFavoriteIdUseCase(favoriteId = favoriteId)
+
+        cancelFavoriteDeleteCountdown()
+
+        _uiState.update { previousState ->
+            previousState.copy(
+                favoritesList =
+                    previousState.favoritesList.map { favorite ->
+                        val isTargetFavorite = favorite.id == favoriteId
+
+                        favorite.copy(
+                            isDragHandleVisible = false,
+                            isDeleteButtonEnable = false,
+                            isEditButtonVisible = !isTargetFavorite,
+                            isEditButtonEnable = false,
+                            isDiscardButtonVisible = isTargetFavorite,
+                            nameAlpha = if (isTargetFavorite) OPAQUE else TWENTY_FIVE_PERCENT,
+                            isDeleteCountdownVisible = isTargetFavorite,
+                            deleteCountdownProgressPercents = if (isTargetFavorite) 1f else 0f,
+                        )
+                    },
+            )
+        }
+
+        startFavoriteDeleteCountdown(favoriteId = favoriteId)
+    }
+
+    internal fun onFavoriteNameChange(
+        favoriteId: FavoriteId,
+        newText: String,
+    ) {
+        _uiState.update { previousState ->
+            previousState.copy(
+                favoritesList =
+                    previousState.favoritesList.map { favorite ->
+                        favorite.copy(
+                            name = if (favorite.id == favoriteId) newText else favorite.name,
+                        )
+                    },
+            )
+        }
+    }
 
     internal fun onFavoriteListReorder(
         fromIndex: Int,
@@ -160,6 +250,7 @@ internal class DestinationSheetViewModel(
                     },
             )
         }
+        setPendingFavoriteChanges()
     }
 
     private fun observeSearchResults() {
@@ -237,12 +328,24 @@ internal class DestinationSheetViewModel(
             }.launchIn(viewModelScope)
     }
 
+    private fun observeFavoriteListPendingChanges() =
+        hasPendingFavoriteChangesUseCase()
+            .onEach { hasPendingFavoriteChanges ->
+                if (!hasPendingFavoriteChanges) {
+                    _uiState.update { previousUiState ->
+                        previousUiState.copy(
+                            favoritesList =
+                                favoriteList.value.map { favorite ->
+                                    favorite.toUiModel()
+                                },
+                        )
+                    }
+                }
+            }.launchIn(viewModelScope)
+
     private fun observeFavoriteList() {
-        getCurrentMobilityNetworkDetailsUseCase()
-            .filterNotNull()
-            .flatMapLatest { mobilityNetworkDetails ->
-                getFavoriteListFlowUseCase(mobilityNetworkId = mobilityNetworkDetails.id)
-            }.map { favoriteList ->
+        favoriteList
+            .map { favoriteList ->
                 favoriteList.map { favorite ->
                     favorite.toUiModel()
                 }
@@ -253,6 +356,97 @@ internal class DestinationSheetViewModel(
                     )
                 }
             }.launchIn(viewModelScope)
+    }
+
+    private fun setPendingFavoriteChanges() =
+        viewModelScope.launch {
+            setPendingFavoriteChangesUseCase(
+                favoriteList =
+                    _uiState.value.favoritesList
+                        .mapIndexedNotNull { index, favoriteUiModel ->
+                            favoriteList.value
+                                .find { favorite ->
+                                    favorite.id == favoriteUiModel.id
+                                }?.destination
+                                ?.let { destination ->
+                                    favoriteUiModel.toDomain(
+                                        uiIndex = index,
+                                        destination = destination,
+                                    )
+                                }
+                        },
+            )
+        }
+
+    private fun cancelFavoriteDeleteCountdown() {
+        favoriteDeleteCountdownJob?.cancel()
+        favoriteDeleteCountdownJob = null
+    }
+
+    private fun startFavoriteDeleteCountdown(favoriteId: FavoriteId) {
+        favoriteDeleteCountdownJob =
+            viewModelScope.launch {
+                val startTime = TimeSource.Monotonic.markNow()
+                val countdownDuration = COUNTDOWN_DURATION_MILLIS.milliseconds
+                val frameDuration = FRAME_DURATION_MILLIS.milliseconds
+                val totalFrames = (countdownDuration / frameDuration).toInt()
+                var currentFrame = 0
+
+                while (currentFrame <= totalFrames) {
+                    val elapsed = startTime.elapsedNow()
+
+                    // Calculate which frame we should be at based on elapsed time
+                    val expectedFrame = (elapsed / frameDuration).toInt()
+
+                    // Skip frames if we're behind schedule
+                    currentFrame = maxOf(currentFrame, expectedFrame)
+
+                    val progress = max(0f, 1f - (currentFrame.toFloat() / totalFrames.toFloat()))
+
+                    _uiState.update { previousState ->
+                        previousState.copy(
+                            favoritesList =
+                                previousState.favoritesList
+                                    .map { favoriteUiModel ->
+                                        favoriteUiModel.copy(
+                                            deleteCountdownProgressPercents = if (favoriteUiModel.id == favoriteId) progress else 0f,
+                                            nameAlpha =
+                                                if (favoriteUiModel.id == favoriteId) {
+                                                    (progress - 0.20f).coerceAtLeast(
+                                                        minimumValue = 0f,
+                                                    )
+                                                } else {
+                                                    TWENTY_FIVE_PERCENT
+                                                },
+                                        )
+                                    },
+                        )
+                    }
+
+                    if (progress <= 0f) {
+                        _uiState.update { previousState ->
+                            previousState.copy(
+                                favoritesList =
+                                    previousState.favoritesList.toMutableList().apply {
+                                        removeAll { favoriteUiModel -> favoriteUiModel.id == favoriteId }
+                                    },
+                            )
+                        }
+                        setEditingFavoriteIdUseCase(favoriteId = null)
+                        reinitAllFavoriteEditUi()
+                        setPendingFavoriteChanges()
+                        break
+                    }
+
+                    currentFrame++
+
+                    // Calculate how long to delay to stay on schedule
+                    val nextFrameTime = frameDuration * currentFrame
+                    val delayDuration = maxOf(1.milliseconds, nextFrameTime - elapsed)
+
+                    delay(delayDuration)
+                }
+            }
     }
 
     private fun clearResults() {
@@ -353,3 +547,17 @@ private fun Favorite.toUiModel() =
         id = id,
         name = displayName,
     )
+
+private fun FavoriteUiModel.toDomain(
+    uiIndex: Int,
+    destination: TripStep.Destination,
+) = Favorite(
+    id = id,
+    displayName = name,
+    uiIndex = uiIndex,
+    destination = destination,
+)
+
+private const val COUNTDOWN_DURATION_MILLIS = 3000L
+private const val TARGET_FPS = 60
+private const val FRAME_DURATION_MILLIS = 1000L / TARGET_FPS

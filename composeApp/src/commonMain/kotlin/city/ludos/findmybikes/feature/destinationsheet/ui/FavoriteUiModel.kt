@@ -18,6 +18,8 @@ internal data class FavoriteUiModel(
     val isEditButtonVisible: Boolean = false,
     val isEditButtonEnable: Boolean = true,
     val isDeleteButtonVisible: Boolean = false,
+    val isDeleteCountdownVisible: Boolean = false,
+    val deleteCountdownProgressPercents: Float = 0f,
     val isDeleteButtonEnable: Boolean = true,
     val isConfirmButtonVisible: Boolean = false,
     val isDiscardButtonVisible: Boolean = false,

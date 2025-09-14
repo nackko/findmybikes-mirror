@@ -11,8 +11,13 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
 import city.ludos.findmybikes.core.favorite.data.repository.FavoriteRepository
 import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.DiscardPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.GetPendingFavoriteChangesUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.SavePendingFavoriteChangesUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.SetPendingFavoriteChangesUseCase
 import org.koin.dsl.module
 
 @KoverExclude
@@ -23,4 +28,16 @@ fun favoriteModule() =
         single { AddFavoriteUseCase(repository = get()) }
         single { IsFavoriteDestinationFlowUseCase(repository = get()) }
         single { GetFavoriteListFlowUseCase(repository = get()) }
+        single { SetPendingFavoriteChangesUseCase(repository = get()) }
+        single { GetPendingFavoriteChangesUseCase(repository = get()) }
+        single { HasPendingFavoriteChangesUseCase(repository = get()) }
+        single { DiscardPendingFavoriteChangesUseCase(repository = get()) }
+        single {
+            SavePendingFavoriteChangesUseCase(
+                repository = get(),
+                getFavoriteListFlowUseCase = get(),
+                getCurrentMobilityNetworkDetailsFlowUseCase = get(),
+                getPendingFavoriteChangesUseCase = get(),
+            )
+        }
     }

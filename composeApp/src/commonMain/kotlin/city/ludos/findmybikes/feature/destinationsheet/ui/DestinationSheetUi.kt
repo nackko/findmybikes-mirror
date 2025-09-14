@@ -44,6 +44,8 @@ internal fun DestinationSheetView(
                 getFavoriteListFlowUseCase = getKoin().get(),
                 isFavoriteListInEditModeUseCase = getKoin().get(),
                 setEditingFavoriteIdUseCase = getKoin().get(),
+                setPendingFavoriteChangesUseCase = getKoin().get(),
+                hasPendingFavoriteChangesUseCase = getKoin().get(),
             )
         }
 
@@ -63,6 +65,7 @@ internal fun DestinationSheetView(
         onFavoriteDeleteClick = viewModel::onFavoriteDeleteClick,
         onFavoriteConfirmClick = viewModel::onFavoriteConfirmClick,
         onFavoriteDiscardClick = viewModel::onFavoriteDiscardClick,
+        onFavoriteNameChange = viewModel::onFavoriteNameChange,
         onReorderFavoriteList = viewModel::onFavoriteListReorder,
         onSheetFullscreenChange = onSheetFullscreenChange,
         isKeyboardOnScreen = isKeyboardOnScreen,
@@ -87,14 +90,15 @@ internal fun DestinationSheetUi(
     onFavoriteClick: (FavoriteId) -> Unit,
     onFavoriteDeleteClick: (FavoriteId) -> Unit,
     onFavoriteEditClick: (FavoriteId) -> Unit,
-    onFavoriteDiscardClick: () -> Unit,
+    onFavoriteDiscardClick: (FavoriteId) -> Unit,
     onFavoriteConfirmClick: () -> Unit,
+    onFavoriteNameChange: (FavoriteId, String) -> Unit,
     onReorderFavoriteList: (fromIndex: Int, toIndex: Int) -> Unit,
     onSheetFullscreenChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
-    val isFavoriteListVisible = searchFieldText.isEmpty() && !isKeyboardOnScreen
+    val isFavoriteListVisible = isFavoriteListInEditMode || (searchFieldText.isEmpty() && !isKeyboardOnScreen) // come from model
 
     LaunchedEffect(uiEventFlow) {
         uiEventFlow.collect { event ->
@@ -126,6 +130,7 @@ internal fun DestinationSheetUi(
         onFavoriteEditClick = onFavoriteEditClick,
         onFavoriteDiscardClick = onFavoriteDiscardClick,
         onFavoriteConfirmClick = onFavoriteConfirmClick,
+        onFavoriteNameChange = onFavoriteNameChange,
         onReorderFavoriteList = onReorderFavoriteList,
         favoriteList = favoriteList,
         isFavoriteListInEditMode = isFavoriteListInEditMode,

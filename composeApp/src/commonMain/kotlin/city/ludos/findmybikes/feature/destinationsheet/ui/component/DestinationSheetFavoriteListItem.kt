@@ -44,8 +44,9 @@ internal fun DestinationSheetFavoriteListItem(
     onFavoriteClick: (FavoriteId) -> Unit,
     onFavoriteDeleteClick: (FavoriteId) -> Unit,
     onFavoriteEditClick: (FavoriteId) -> Unit,
-    onFavoriteDiscardClick: () -> Unit,
+    onFavoriteDiscardClick: (FavoriteId) -> Unit,
     onFavoriteConfirmClick: () -> Unit,
+    onFavoriteNameChange: (FavoriteId, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -89,7 +90,9 @@ internal fun DestinationSheetFavoriteListItem(
 
                     DestinationSheetFavoriteListItemDiscardButton(
                         isVisible = favorite.isDiscardButtonVisible,
-                        onClick = onFavoriteDiscardClick,
+                        isCountdownVisible = favorite.isDeleteButtonVisible,
+                        countdownProgressPercents = favorite.deleteCountdownProgressPercents,
+                        onClick = { onFavoriteDiscardClick(favorite.id) },
                     )
                 }
             }
@@ -97,12 +100,18 @@ internal fun DestinationSheetFavoriteListItem(
 
         DestinationSheetFavoriteListItemName(
             text = favorite.name,
+            isEditMode = favorite.isConfirmButtonVisible,
+            onTextChange = { text ->
+                onFavoriteNameChange(favorite.id, text)
+            },
+            onEditDone = onFavoriteConfirmClick,
             modifier =
                 Modifier
                     .weight(1f)
                     .animateContentSize(animationSpec = CONTENT_SIZE_SPRING_SPEC),
             textAlign = TextAlign.Center,
             textAlpha = favorite.nameAlpha,
+            staticTextAlpha = favorite.isDeleteCountdownVisible,
         )
 
         FavoriteListItemSideControl(

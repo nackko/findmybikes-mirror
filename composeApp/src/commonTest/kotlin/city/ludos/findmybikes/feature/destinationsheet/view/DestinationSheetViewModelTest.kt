@@ -19,6 +19,8 @@ import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.SetPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
@@ -111,6 +113,8 @@ class DestinationSheetViewModelTest {
             throttledSearchUseCase = throttled,
             isFavoriteListInEditModeUseCase = IsFavoriteListInEditModeUseCase(appStateRepo),
             setEditingFavoriteIdUseCase = SetEditingFavoriteIdUseCase(appStateRepo),
+            setPendingFavoriteChangesUseCase = SetPendingFavoriteChangesUseCase(appStateRepo),
+            hasPendingFavoriteChangesUseCase = HasPendingFavoriteChangesUseCase(appStateRepo),
         )
 
     @Test
@@ -704,7 +708,7 @@ class DestinationSheetViewModelTest {
             // Enter editing on X, then discard
             vm.onFavoriteEditClick("X")
             advanceUntilIdle()
-            vm.onFavoriteDiscardClick()
+            vm.onFavoriteDiscardClick("X")
             advanceUntilIdle()
 
             assertNull(appStateRepo.editingFavoriteId.first())
@@ -757,6 +761,74 @@ class DestinationSheetViewModelTest {
                 assertFalse(item.isConfirmButtonVisible)
                 assertFalse(item.isDiscardButtonVisible)
             }
+
+            vm.viewModelScope.cancel()
+        }
+
+    @Test
+    fun `reorder sets pending favorite changes to new UI order`() =
+        runTest {
+            val favoriteRepo = makeFavoriteRepo()
+            val appStateRepo = FakeEmptyAppStateRepository()
+            val vm = newVm(favoriteRepo = favoriteRepo, appStateRepo = appStateRepo)
+
+            // Seed [A, B, C]
+            favoriteRepo.setFavoritesForNetwork(
+                "mn-1",
+                listOf(
+                    Favorite("A", "A", 0, TripStep.Destination.DestinationPlace(Coordinates(0.0, 0.0), "A", null)),
+                    Favorite("B", "B", 1, TripStep.Destination.DestinationPlace(Coordinates(0.0, 0.0), "B", null)),
+                    Favorite("C", "C", 2, TripStep.Destination.DestinationPlace(Coordinates(0.0, 0.0), "C", null)),
+                ),
+            )
+            advanceUntilIdle()
+
+            // Move A (0) to 2 => [B, C, A]
+            vm.onFavoriteListReorder(fromIndex = 0, toIndex = 2)
+            advanceUntilIdle()
+
+            // Pending must exist and reflect [B, C, A] with uiIndex 0,1,2
+            assertTrue(HasPendingFavoriteChangesUseCase(appStateRepo)().first())
+            val pending = appStateRepo.getPendingFavoriteChanges().first()
+            assertNotNull(pending)
+            assertEquals(listOf("B", "C", "A"), pending.map { it.id })
+            assertEquals(listOf(0, 1, 2), pending.map { it.uiIndex })
+
+            vm.viewModelScope.cancel()
+        }
+
+    @Test
+    fun `confirm sets pending favorite changes from edited names`() =
+        runTest {
+            val favoriteRepo = makeFavoriteRepo()
+            val appStateRepo = FakeEmptyAppStateRepository()
+            val vm = newVm(favoriteRepo = favoriteRepo, appStateRepo = appStateRepo)
+
+            // Seed [P, Q]
+            favoriteRepo.setFavoritesForNetwork(
+                "mn-1",
+                listOf(
+                    Favorite("P", "P", 0, TripStep.Destination.DestinationPlace(Coordinates(0.0, 0.0), "P", null)),
+                    Favorite("Q", "Q", 1, TripStep.Destination.DestinationPlace(Coordinates(0.0, 0.0), "Q", null)),
+                ),
+            )
+            advanceUntilIdle()
+
+            // Edit Q's name, then confirm
+            vm.onFavoriteEditClick("Q")
+            vm.onFavoriteNameChange("Q", "Q2")
+            advanceUntilIdle()
+
+            vm.onFavoriteConfirmClick()
+            advanceUntilIdle()
+
+            assertTrue(HasPendingFavoriteChangesUseCase(appStateRepo)().first())
+            val pending = appStateRepo.getPendingFavoriteChanges().first()
+            assertNotNull(pending)
+            val q2 = pending.first { it.id == "Q" }
+            assertEquals("Q2", q2.displayName)
+            // order unchanged -> uiIndex should still be [0,1]
+            assertEquals(listOf(0, 1), pending.sortedBy { it.uiIndex }.map { it.uiIndex })
 
             vm.viewModelScope.cancel()
         }

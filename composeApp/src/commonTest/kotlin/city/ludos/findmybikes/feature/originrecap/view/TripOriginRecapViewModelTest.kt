@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (c) 2025 ludos.city Inc.
+ * Copyright (c) 2025 ludos.city
  *
  * Created on July 28, 2025 by nackko.
  */
@@ -9,7 +9,6 @@ package city.ludos.findmybikes.feature.originrecap.view
 
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
-import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
 import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
@@ -26,6 +25,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.OpenNavigationAppUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.SetCurrentMobilityNetworkDetailsUseCase
+import city.ludos.findmybikes.fake.core.favorite.data.repository.FakeFavoriteRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
@@ -34,8 +34,6 @@ import city.ludos.findmybikes.feature.triprecap.view.TripRecapViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -45,42 +43,23 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
+// Helper to build a Favorite from a Destination for the shared fake repo
+private fun asFavorite(dest: TripStep.Destination) =
+    Favorite(
+        id = "fav:${dest.name}",
+        displayName = dest.name,
+        uiIndex = 0,
+        destination = dest,
+    )
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class TripRecapViewModelTest {
-    /**
-     * Minimal repo that backs IsFavoriteDestinationFlowUseCase with a MutableStateFlow<Boolean>.
-     * Args are ignored; tests control emission explicitly.
-     */
-    private class FavRepoFlowFake(
-        initial: Boolean = false,
-    ) : FavoriteRepositoryInterface {
-        private val flow = MutableStateFlow(initial)
-
-        fun emit(v: Boolean) {
-            flow.value = v
-        }
-
-        override suspend fun addFavorite(
-            mobilityNetworkId: String,
-            favoriteDestination: TripStep.Destination,
-        ) {
-            flow.value = true
-        }
-
-        override fun isFavoriteDestination(
-            mobilityNetworkId: String,
-            destination: TripStep.Destination,
-        ): Flow<Boolean> = flow
-
-        override fun getFavoriteList(mobilityNetworkId: String): Flow<List<Favorite>> = MutableStateFlow(emptyList())
-    }
-
     private data class Env(
         val vm: TripRecapViewModel,
         val tripRepo: FakeEmptyLocationRepository,
         val userRepo: FakeSuccessLocationRepository,
         val mobilityRepo: FakeSuccessMobilityRepository,
-        val favRepo: FavRepoFlowFake,
+        val favRepo: FakeFavoriteRepository,
     )
 
     /**
@@ -88,10 +67,9 @@ class TripRecapViewModelTest {
      *  - user location present
      *  - active mobility network details set
      *  - origin station + destination station + destination set BEFORE creating VM
-     *  - favorite flow seeded per parameter
+     *  - favorite list seeded per parameter
      */
     private fun buildEnv(favoriteInitially: Boolean): Env {
-        // Main dispatcher for Compose/flows
         val dispatcher = StandardTestDispatcher()
         Dispatchers.setMain(dispatcher)
 
@@ -101,7 +79,7 @@ class TripRecapViewModelTest {
 
         val tripRepo = FakeEmptyLocationRepository()
 
-        // Seed a full trip before the VM exists (so combine() gets non-null immediately)
+        // Seed a full trip before the VM exists
         SetTripOriginStationUseCase(tripRepo)(
             TripStep.OriginStationStep(
                 coordinates = user,
@@ -130,7 +108,8 @@ class TripRecapViewModelTest {
             FakeSuccessMobilityRepository(
                 stationList = dummyMobilityNetworkMultipleStations().stationList,
             )
-        // Ensure there is an active network details emission
+
+        // Ensure an active network
         val details =
             MobilityNetworkDetails(
                 id = "net-1",
@@ -141,10 +120,9 @@ class TripRecapViewModelTest {
             )
         SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(details)
 
-        // Flow use cases composed from fakes
+        // Flow use cases
         val getTripOriginStation = GetTripOriginStationFlowUseCase(tripRepo)
-        val getTripDestinationStation =
-            GetTripDestinationStationFlowUseCase(tripRepo)
+        val getTripDestinationStation = GetTripDestinationStationFlowUseCase(tripRepo)
         val getTripDestination = GetTripDestinationFlowUseCase(tripRepo)
         val getTripFlow =
             GetTripFlowUseCase(
@@ -155,10 +133,16 @@ class TripRecapViewModelTest {
             )
         val getDetails = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
 
-        val favRepo = FavRepoFlowFake(initial = favoriteInitially)
+        // Shared fake favorite repo
+        val favRepo =
+            FakeFavoriteRepository(::asFavorite).also {
+                if (favoriteInitially) {
+                    // seed initial state without suspend
+                    it.setFavoritesForNetwork(details.id, listOf(asFavorite(destination)))
+                }
+            }
         val isFavorite = IsFavoriteDestinationFlowUseCase(favRepo)
 
-        // We don't need to verify the navigation call; executing the path is enough for coverage.
         val openNav = OpenNavigationAppUseCase()
 
         val vm =
@@ -178,7 +162,7 @@ class TripRecapViewModelTest {
         Dispatchers.resetMain()
     }
 
-    // -------- Coverage for the three click handlers (lines 61–84 in your screenshot) ----------
+    // -------- Coverage for the three click handlers ----------
 
     @Test
     fun `click handlers execute when trip legs are defined`() =
@@ -187,13 +171,12 @@ class TripRecapViewModelTest {
             try {
                 advanceUntilIdle()
 
-                // We just invoke them; no assertions about side-effects (final use case).
                 env.vm.onFirstLegDirectionsClick()
                 env.vm.onTripSecondLegDirectionsClick()
                 env.vm.onTripThirdLegDirectionsClick()
 
-                // If legs were undefined, these would no-op; either way we exercised the lines.
-                assertTrue(true) // placeholder to keep the test green while ensuring execution
+                // Execution reached without exceptions; lines exercised.
+                assertTrue(true)
             } finally {
                 env.vm.viewModelScope.cancel()
             }

@@ -52,8 +52,9 @@ internal fun DestinationSheetContent(
     onFavoriteClick: (FavoriteId) -> Unit,
     onFavoriteDeleteClick: (FavoriteId) -> Unit,
     onFavoriteEditClick: (FavoriteId) -> Unit,
-    onFavoriteDiscardClick: () -> Unit,
+    onFavoriteDiscardClick: (FavoriteId) -> Unit,
     onFavoriteConfirmClick: () -> Unit,
+    onFavoriteNameChange: (FavoriteId, String) -> Unit,
     onReorderFavoriteList: (fromIndex: Int, toIndex: Int) -> Unit,
     isFavoriteListInEditMode: Boolean,
     modifier: Modifier = Modifier,
@@ -118,6 +119,7 @@ internal fun DestinationSheetContent(
                     onFavoriteEditClick = onFavoriteEditClick,
                     onFavoriteDiscardClick = onFavoriteDiscardClick,
                     onFavoriteConfirmClick = onFavoriteConfirmClick,
+                    onFavoriteNameChange = onFavoriteNameChange,
                     isInEditMode = isFavoriteListInEditMode,
                     onReorderFavoriteList = onReorderFavoriteList,
                     modifier =

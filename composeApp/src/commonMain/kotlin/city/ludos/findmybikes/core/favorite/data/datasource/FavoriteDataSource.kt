@@ -53,4 +53,16 @@ interface FavoriteDataSource {
         longitude: Double,
         address: Address,
     )
+
+    fun updateFavoriteUiIndex(
+        uiIndex: Int,
+        favoriteId: String,
+    )
+
+    fun updateFavoriteDisplayName(
+        displayName: String,
+        favoriteId: String,
+    )
+
+    fun deleteFavorite(favoriteId: String)
 }

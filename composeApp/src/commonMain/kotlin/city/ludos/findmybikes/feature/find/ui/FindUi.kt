@@ -107,6 +107,9 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 isFavoriteListInEditModeUseCase = getKoin().get(),
                 setIsFavoriteListInEditModeUseCase = getKoin().get(),
                 getEditingFavoriteIdUseCase = getKoin().get(),
+                hasPendingFavoriteChangesUseCase = getKoin().get(),
+                savePendingFavoriteChangesUseCase = getKoin().get(),
+                discardPendingFavoriteChangesUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()
@@ -173,7 +176,8 @@ internal fun FindView(modifier: Modifier = Modifier) {
         isTripOriginRecapVisible = uiState.isTripOriginRecapVisible,
         onClearButtonClick = viewModel::onClearButtonClick,
         onEditFavoriteListFloatingActionButtonClick = viewModel::onEditFavoriteListButtonClick,
-        onConfirmFavoriteListEditionFloatingActionButtonVisible = viewModel::onConfirmFavoriteListEditionButtonClick,
+        onSavePendingFavoriteChangesClick = viewModel::onSaveFavoriteListPendingChangesClick,
+        onDiscardPendingFavoriteChangesClick = viewModel::onDiscardFavoriteListPendingChangesClick,
         onAddFavoriteButtonClick = viewModel::onAddFavoriteButtonClick,
         onPermissionGranted = viewModel::onLocationPermissionGranted,
         onPermissionDenied = viewModel::onLocationPermissionDenied,
@@ -209,7 +213,8 @@ internal fun FindUi(
     isAddToFavoriteFloatingActionButtonVisible: Boolean,
     isEditFavoriteListFloatingActionButtonVisible: Boolean,
     onEditFavoriteListFloatingActionButtonClick: () -> Unit,
-    onConfirmFavoriteListEditionFloatingActionButtonVisible: () -> Unit,
+    onSavePendingFavoriteChangesClick: () -> Unit,
+    onDiscardPendingFavoriteChangesClick: () -> Unit,
     isFavoriteListSaveFabVisible: Boolean,
     isFavoriteListDiscardFabVisible: Boolean,
     onClearButtonClick: () -> Unit,
@@ -264,7 +269,7 @@ internal fun FindUi(
             Column {
                 FindFavoriteListSaveButton(
                     isVisible = isFavoriteListSaveFabVisible,
-                    onclick = onConfirmFavoriteListEditionFloatingActionButtonVisible,
+                    onclick = onSavePendingFavoriteChangesClick,
                 )
                 Spacer(
                     modifier =
@@ -274,7 +279,7 @@ internal fun FindUi(
                 Box {
                     FindFavoriteListDiscardButton(
                         isVisible = isFavoriteListDiscardFabVisible,
-                        onclick = {},
+                        onclick = onDiscardPendingFavoriteChangesClick,
                     )
                     FindFavoriteListEditButton(
                         isVisible = isEditFavoriteListFloatingActionButtonVisible,

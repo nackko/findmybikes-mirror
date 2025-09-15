@@ -48,15 +48,30 @@ internal fun DestinationSheetFavoriteListItemName(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    // Only maintain selection state locally, text comes from ViewModel
-    var selection by remember { mutableStateOf(TextRange.Zero) }
+    var textFieldValue by remember {
+        mutableStateOf(
+            TextFieldValue(
+                text = text,
+                selection = TextRange(index = text.length),
+            ),
+        )
+    }
 
-    // Create TextFieldValue from ViewModel text + local selection
-    val textFieldValue = TextFieldValue(text = text, selection = selection)
+    LaunchedEffect(text) {
+        if (text != textFieldValue.text) {
+            val newSelection =
+                if (textFieldValue.selection.end <= text.length) {
+                    textFieldValue.selection
+                } else {
+                    TextRange(text.length)
+                }
+            textFieldValue = TextFieldValue(text = text, selection = newSelection)
+        }
+    }
 
     LaunchedEffect(isEditMode) {
         if (isEditMode) {
-            selection = TextRange(0, text.length)
+            textFieldValue = textFieldValue.copy(selection = TextRange(0, textFieldValue.text.length))
             focusRequester.requestFocus()
             keyboardController?.show()
         } else {
@@ -78,10 +93,10 @@ internal fun DestinationSheetFavoriteListItemName(
         BasicTextField(
             value = textFieldValue,
             onValueChange = { newValue ->
-                // Update local selection state
-                selection = newValue.selection
-                // Send text changes to ViewModel
-                onTextChange(newValue.text)
+                textFieldValue = newValue
+                if (newValue.text != text) {
+                    onTextChange(newValue.text)
+                }
             },
             modifier =
                 modifier

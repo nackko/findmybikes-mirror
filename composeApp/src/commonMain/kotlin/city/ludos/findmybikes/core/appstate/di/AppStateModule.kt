@@ -9,10 +9,10 @@ package city.ludos.findmybikes.core.appstate.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.data.repository.AppStateRepository
-import city.ludos.findmybikes.core.appstate.domain.usecase.CalculateMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.DestinationSheetVisibilityUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsCityBikEsRequestInFlightUseCase
@@ -49,7 +49,11 @@ fun appStateModule() =
                 appStateRepository = get(),
             )
         }
-        single { CalculateMobilityNetworkStationListAgeDurationUseCase() }
+        single {
+            GetMobilityNetworkStationListAgeDurationUseCase(
+                appStateRepository = get(),
+            )
+        }
         single {
             IsCityBikEsRequestInFlightUseCase(
                 appStateRepository = get(),
@@ -57,7 +61,7 @@ fun appStateModule() =
         }
         single {
             IsMobilityNetworkStatusOutdatedUseCase(
-                calculateMobilityNetworkStationListAgeDurationUseCase = get(),
+                getMobilityNetworkStationListAgeDurationUseCase = get(),
             )
         }
         single { SetTabSelectionUseCase(repository = get()) }

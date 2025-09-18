@@ -95,7 +95,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 setTripDestinationUseCase = getKoin().get(),
                 getSearchResultFlowUseCase = getKoin().get(),
                 getCurrentMobilityNetworkDetailsFlowUseCase = getKoin().get(),
-                calculateMobilityNetworkStationListAgeDurationUseCase = getKoin().get(),
+                getMobilityNetworkStationListAgeDurationUseCase = getKoin().get(),
                 isMobilityNetworkStatusOutdatedUseCase = getKoin().get(),
                 getMobilityNetworkStationListLastUpdatedInstantUseCase = getKoin().get(),
                 isCityBikEsRequestInFlightUseCase = getKoin().get(),
@@ -110,6 +110,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 hasPendingFavoriteChangesUseCase = getKoin().get(),
                 savePendingFavoriteChangesUseCase = getKoin().get(),
                 discardPendingFavoriteChangesUseCase = getKoin().get(),
+                refreshMobilityNetworkStatusUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()
@@ -123,7 +124,8 @@ internal fun FindView(modifier: Modifier = Modifier) {
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
-                    permissionState.launchPermissionRequest()
+                    permissionState.launchPermissionRequest() // todo: FMB-191 -- via viewmodel call
+                    viewModel.onResume()
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)

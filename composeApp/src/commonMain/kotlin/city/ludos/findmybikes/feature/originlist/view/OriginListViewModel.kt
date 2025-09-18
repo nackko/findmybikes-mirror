@@ -112,7 +112,6 @@ internal class OriginListViewModel(
             try {
                 refreshMobilityNetworkStatusUseCase(
                     allowLocalData = false,
-                    mobilityNetworkId = getCurrentMobilityNetworkDetailsFlowUseCase().value?.id,
                 )
             } catch (_: Throwable) {
                 // swallow / log if desired -- status bar see FMB-127

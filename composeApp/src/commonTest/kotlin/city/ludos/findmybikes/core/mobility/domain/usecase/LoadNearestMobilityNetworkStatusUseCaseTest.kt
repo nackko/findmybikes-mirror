@@ -67,7 +67,14 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                     appStateRepository = appStateRepo,
                 )
             val setDetailsUseCase = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)
-            val refreshUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo)
+
+            val refreshUseCase =
+                RefreshMobilityNetworkStatusUseCase(
+                    mobilityRepository = mobilityRepo,
+                    appStateRepository = appStateRepo,
+                    getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo),
+                )
+
             val useCase =
                 makeUseCase(
                     locationUseCase,
@@ -87,6 +94,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
 
             assertTrue(mobilityRepo.currentMobilityNetworkStationListFlow.value.isSuccess)
 
+            // This checks the NETWORK LIST lastUpdated timestamp (set by GetMobilityNetworkListUseCase).
             val lastUpdated = appStateRepo.getMobilityNetworkListLastUpdated()
             assertEquals(Instant.fromEpochMilliseconds(0), lastUpdated)
         }
@@ -109,12 +117,20 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                     mobilityRepository = mobilityRepo,
                     appStateRepository = appStateRepo,
                 )
+
+            val refreshUseCase =
+                RefreshMobilityNetworkStatusUseCase(
+                    mobilityRepository = mobilityRepo,
+                    appStateRepository = appStateRepo,
+                    getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo),
+                )
+
             val useCase =
                 makeUseCase(
                     locationUseCase,
                     listUseCase,
                     setDetails = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo),
-                    refresh = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo),
+                    refresh = refreshUseCase,
                 )
 
             val result = useCase()
@@ -149,12 +165,20 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                     mobilityRepository = mobilityRepo,
                     appStateRepository = appStateRepo,
                 )
+
+            val refreshUseCase =
+                RefreshMobilityNetworkStatusUseCase(
+                    mobilityRepository = mobilityRepo,
+                    appStateRepository = appStateRepo,
+                    getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo),
+                )
+
             val useCase =
                 makeUseCase(
                     locationUseCase,
                     listUseCase,
                     setDetails = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo),
-                    refresh = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo),
+                    refresh = refreshUseCase,
                 )
 
             val result = useCase()

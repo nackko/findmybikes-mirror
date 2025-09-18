@@ -107,7 +107,6 @@ internal class DestinationListViewModel(
         viewModelScope.launch {
             refreshMobilityNetworkStatusUseCase(
                 allowLocalData = false,
-                mobilityNetworkId = getCurrentMobilityNetworkDetailsFlowUseCase().value?.id,
             )
             _uiState.update { prev ->
                 prev.copy(

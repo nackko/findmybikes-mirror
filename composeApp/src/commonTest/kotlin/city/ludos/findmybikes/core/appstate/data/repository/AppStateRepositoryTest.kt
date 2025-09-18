@@ -42,14 +42,14 @@ class AppStateRepositoryTest {
     @Test
     fun `tabSelection flow emits default DESTINATION value`() =
         runTest {
-            val repository = newRepo(scope = this)
+            val repository = newRepo(scope = backgroundScope)
             assertEquals(TabSelection.DESTINATION, repository.tabSelection.first())
         }
 
     @Test
     fun `tabSelection flow updates value when set`() =
         runTest {
-            val repository = newRepo(scope = this)
+            val repository = newRepo(scope = backgroundScope)
             repository.setTabSelection(TabSelection.ORIGIN)
             assertEquals(TabSelection.ORIGIN, repository.tabSelection.first())
         }
@@ -59,9 +59,9 @@ class AppStateRepositoryTest {
     @Test
     fun `destinationSheetVisibility defaults to Expanded and updates to Expanded then back to Hidden`() =
         runTest {
-            val repository = newRepo(scope = this)
+            val repository = newRepo(scope = backgroundScope)
 
-            // Default should be Exoanded
+            // Default should be Expanded
             assertEquals(EXPANDED, repository.destinationSheetVisibility.first())
 
             // Set to HIDDEN
@@ -77,10 +77,10 @@ class AppStateRepositoryTest {
     fun `destinationSheetVisibility persists across repository instances`() =
         runTest {
             val ds = FakeInMemoryAppStateDataSource()
-            val repo1 = newRepo(ds = ds, scope = this)
+            val repo1 = newRepo(ds = ds, scope = backgroundScope)
             repo1.setDestinationSheetVisibility(EXPANDED)
 
-            val repo2 = newRepo(ds = ds, scope = this)
+            val repo2 = newRepo(ds = ds, scope = backgroundScope)
             assertEquals(EXPANDED, repo2.destinationSheetVisibility.first())
         }
 
@@ -89,7 +89,7 @@ class AppStateRepositoryTest {
     @Test
     fun `isFavoriteListInEditMode toggles via setter`() =
         runTest {
-            val repository = newRepo(scope = this)
+            val repository = newRepo(scope = backgroundScope)
 
             // default false
             assertFalse(repository.isFavoriteListInEditMode.first())
@@ -106,7 +106,7 @@ class AppStateRepositoryTest {
     @Test
     fun `getMobilityNetworkListLastUpdated returns null when datasource has no value`() =
         runTest {
-            val repository = newRepo(FakeInMemoryAppStateDataSource(initialValue = null), scope = this)
+            val repository = newRepo(FakeInMemoryAppStateDataSource(initialValue = null), scope = backgroundScope)
             val actual: Instant? = repository.getMobilityNetworkListLastUpdated()
             assertEquals(null, actual)
         }
@@ -115,7 +115,7 @@ class AppStateRepositoryTest {
     fun `setMobilityNetworkListLastUpdatedAsNow stores epoch millis and get returns matching Instant`() =
         runTest {
             val fake = FakeInMemoryAppStateDataSource()
-            val repository = newRepo(ds = fake, scope = this)
+            val repository = newRepo(ds = fake, scope = backgroundScope)
 
             repository.setMobilityNetworkListLastUpdatedAsNow()
 
@@ -130,7 +130,7 @@ class AppStateRepositoryTest {
     fun `setting MobilityNetworkListLastUpdated does not change StationListLastUpdated flow`() =
         runTest {
             val fake = FakeInMemoryAppStateDataSource()
-            val repository = newRepo(ds = fake, scope = this)
+            val repository = newRepo(ds = fake, scope = backgroundScope)
 
             // StationListLastUpdated starts null
             advanceUntilIdle()
@@ -149,7 +149,7 @@ class AppStateRepositoryTest {
     @Test
     fun `mobilityNetworkStationListLastUpdated is null by default`() =
         runTest {
-            val repository = newRepo(scope = this)
+            val repository = newRepo(scope = backgroundScope)
             advanceUntilIdle()
             assertEquals(null, repository.mobilityNetworkStationListLastUpdated.value)
         }
@@ -158,30 +158,36 @@ class AppStateRepositoryTest {
     fun `setMobilityNetworkStationListLastUpdatedAsNow stores in datasource and updates flow`() =
         runTest {
             val fake = FakeInMemoryAppStateDataSource()
-            val repository = newRepo(ds = fake, scope = this)
+            val repository = newRepo(ds = fake, scope = backgroundScope)
 
-            advanceUntilIdle()
+            // Write to the datasource via the repository
             repository.setMobilityNetworkStationListLastUpdatedAsNow()
 
-            val storedMillis = fake.getMobilityNetworkStationListLastUpdated()
+            // Read the raw stored millis from the fake (truth source)
+            val storedMillis = fake.getMobilityNetworkStationListLastUpdated().first()
             assertNotNull(storedMillis)
             val expectedInstant = Instant.fromEpochMilliseconds(storedMillis)
-            val flowInstant = repository.mobilityNetworkStationListLastUpdated.value
-            assertEquals(expectedInstant.toEpochMilliseconds(), flowInstant?.toEpochMilliseconds())
+
+            // Await the first non-null emission from the repo's StateFlow
+            val flowInstant = repository.mobilityNetworkStationListLastUpdated.first { it != null }!!
+
+            assertEquals(expectedInstant.toEpochMilliseconds(), flowInstant.toEpochMilliseconds())
         }
 
     @Test
     fun `mobilityNetworkStationListLastUpdated initializes from datasource on repository creation`() =
         runTest {
             val fake = FakeInMemoryAppStateDataSource()
-            val presetMillis = 1_725_000_000_000L
+            val presetMillis = 1_725_000_000_000L // 2024-08-30T06:40:00Z
             fake.setMobilityNetworkStationListLastUpdated(presetMillis)
 
-            val repository = newRepo(ds = fake, scope = this)
-            advanceUntilIdle()
+            val repository = newRepo(ds = fake, scope = backgroundScope)
 
             val expected = Instant.fromEpochMilliseconds(presetMillis)
-            assertEquals(expected, repository.mobilityNetworkStationListLastUpdated.value)
+            // Await the first non-null emission instead of reading .value immediately
+            val actual = repository.mobilityNetworkStationListLastUpdated.first { it != null }!!
+
+            assertEquals(expected, actual)
         }
 
     // --------------------- Active network request counter mirroring ---------------------
@@ -190,7 +196,7 @@ class AppStateRepositoryTest {
     fun `isCityBikEsRequestInFlight mirrors ActiveNetworkRequestCounter`() =
         runTest {
             val counter = ActiveNetworkRequestCounter()
-            val repository = newRepo(counter = counter, scope = this)
+            val repository = newRepo(counter = counter, scope = backgroundScope)
 
             // initial false
             assertFalse(repository.isCityBikEsRequestInFlight.first())
@@ -210,7 +216,7 @@ class AppStateRepositoryTest {
     fun `isCityBikEsRequestInFlight remains true while counter greater than zero`() =
         runTest {
             val counter = ActiveNetworkRequestCounter()
-            val repository = newRepo(counter = counter, scope = this)
+            val repository = newRepo(counter = counter, scope = backgroundScope)
 
             // +2
             counter.increase()

@@ -10,14 +10,13 @@ package city.ludos.findmybikes.core.appstate.domain.usecase
 import city.ludos.findmybikes.BuildKonfig
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
 class IsMobilityNetworkStatusOutdatedUseCase(
-    private val calculateMobilityNetworkStationListAgeDurationUseCase: CalculateMobilityNetworkStationListAgeDurationUseCase,
+    private val getMobilityNetworkStationListAgeDurationUseCase: GetMobilityNetworkStationListAgeDurationUseCase,
 ) {
     @OptIn(ExperimentalTime::class)
-    operator fun invoke(updatedAt: Instant?): Boolean {
-        val age = calculateMobilityNetworkStationListAgeDurationUseCase(updatedAt)
-        return age?.let { it >= BuildKonfig.MOBILITY_NETWORK_STATUS_TTL_MINUTES.minutes } ?: false
-    }
+    suspend operator fun invoke(): Boolean =
+        getMobilityNetworkStationListAgeDurationUseCase()?.let { age ->
+            age >= BuildKonfig.MOBILITY_NETWORK_STATUS_TTL_MINUTES.minutes
+        } ?: true
 }

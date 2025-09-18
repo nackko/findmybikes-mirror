@@ -7,11 +7,17 @@
 
 package city.ludos.findmybikes.framework.database.appstate.datasource
 
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import city.ludos.findmybikes.core.appstate.data.datasource.AppStateDataSource
 import city.ludos.findmybikes.core.data.database.FindmybikesDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class SqlDelightAppStateDataSource(
     private val database: FindmybikesDatabase,
+    private val scope: CoroutineScope,
 ) : AppStateDataSource {
     override suspend fun getMobilityNetworkListLastUpdated(): Long? =
         database.appStateQueries
@@ -24,11 +30,14 @@ class SqlDelightAppStateDataSource(
             .upsertMobilityNetworksLastUpdated(mobility_networks_last_updated = mobilityNetworkListLastUpdated)
     }
 
-    override suspend fun getMobilityNetworkStationListLastUpdated(): Long? =
+    override fun getMobilityNetworkStationListLastUpdated(): Flow<Long?> =
         database.appStateQueries
             .selectStationsLastUpdated()
-            .executeAsOneOrNull()
-            ?.stations_last_updated
+            .asFlow()
+            .mapToOneOrNull(scope.coroutineContext)
+            .map { queryResult ->
+                queryResult?.stations_last_updated
+            }
 
     override suspend fun setMobilityNetworkStationListLastUpdated(mobilityNetworkStationListLastUpdated: Long) {
         database.appStateQueries

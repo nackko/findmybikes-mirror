@@ -10,10 +10,10 @@ package city.ludos.findmybikes.feature.find.view
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import city.ludos.findmybikes.BuildKonfig
-import city.ludos.findmybikes.core.appstate.domain.usecase.CalculateMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.DestinationSheetVisibilityUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsCityBikEsRequestInFlightUseCase
@@ -85,6 +85,7 @@ import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.downloading
 import findmybikes.composeapp.generated.resources.il_y_a
 import findmybikes.composeapp.generated.resources.moments
+import findmybikes.composeapp.generated.resources.no_favorite
 import findmybikes.composeapp.generated.resources.pull_to_refresh
 import findmybikes.composeapp.generated.resources.wait_location_fix
 import kotlinx.coroutines.CoroutineScope
@@ -132,8 +133,9 @@ class FindViewModelTest {
             setCurrentMobilityNetworkDetailsUseCase = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepository),
             refreshMobilityNetworkStatusUseCase =
                 RefreshMobilityNetworkStatusUseCase(
-                    mobilityRepository,
+                    mobilityRepository = mobilityRepository,
                     appStateRepository = appStateRepository,
+                    getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepository),
                 ),
         )
 
@@ -206,7 +208,7 @@ class FindViewModelTest {
             GetMobilityNetworkStationListLastUpdatedInstantUseCase(appStateRepo)
 
         val calculateMobilityNetworkStationListAgeUseCase =
-            CalculateMobilityNetworkStationListAgeDurationUseCase(testClock)
+            GetMobilityNetworkStationListAgeDurationUseCase(testClock, appStateRepo)
 
         val isMobilityNetworkStatusOutdatedUseCase =
             IsMobilityNetworkStatusOutdatedUseCase(calculateMobilityNetworkStationListAgeUseCase)
@@ -229,6 +231,14 @@ class FindViewModelTest {
             )
         val discardPendingFavoriteChangesUseCase = DiscardPendingFavoriteChangesUseCase(appStateRepo)
 
+        // UPDATED: Refresh use case now needs the current-network flow use case
+        val refreshMobilityNetworkStatusUseCase =
+            RefreshMobilityNetworkStatusUseCase(
+                mobilityRepository = mobilityRepo,
+                appStateRepository = appStateRepo,
+                getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo),
+            )
+
         return FindViewModel(
             startUserLocationUpdateUseCase = startLocationUpdateUseCase,
             getUserOriginFlowUseCase = getUserOriginFlowUseCase,
@@ -243,8 +253,9 @@ class FindViewModelTest {
             getSearchResultFlowUseCase = getSearchResultFlowUseCase,
             clearTripUseCase = clearTripUseCase,
             getMobilityNetworkStationListLastUpdatedInstantUseCase = getMobilityNetworkStationListLastUpdatedUseCase,
-            calculateMobilityNetworkStationListAgeDurationUseCase = calculateMobilityNetworkStationListAgeUseCase,
+            getMobilityNetworkStationListAgeDurationUseCase = calculateMobilityNetworkStationListAgeUseCase,
             isMobilityNetworkStatusOutdatedUseCase = isMobilityNetworkStatusOutdatedUseCase,
+            refreshMobilityNetworkStatusUseCase = refreshMobilityNetworkStatusUseCase, // <-- NEW ARG
             isCityBikEsRequestInFlightUseCase = IsCityBikEsRequestInFlightUseCase(appStateRepo),
             addFavoriteUseCase = addFavoriteUseCase,
             isFavoriteDestinationFlowUseCase = isFavoriteDestinationFlowUseCase,
@@ -1052,7 +1063,7 @@ class FindViewModelTest {
         }
 
     @Test
-    fun `status bar text is null when no last updated time`() =
+    fun `status bar shows 'no_favorite' when no last updated time`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val favoriteRepo = makeFavoriteRepo()
@@ -1064,11 +1075,13 @@ class FindViewModelTest {
             vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
-            assertNull(vm.uiState.value.statusBarText)
+            val statusText = vm.uiState.value.statusBarText
+            assertIs<StatusText.Plain>(statusText)
+            assertEquals(Res.string.no_favorite, statusText.stringResource)
         }
 
     @Test
-    fun `status bar background is primary dark when no last updated time`() =
+    fun `status bar background is secondary dark when no last updated time`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val favoriteRepo = makeFavoriteRepo()
@@ -1080,7 +1093,7 @@ class FindViewModelTest {
             vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
-            assertEquals(Colors.primaryDark, vm.uiState.value.statusBarBackgroundColor)
+            assertEquals(Colors.secondaryDark, vm.uiState.value.statusBarBackgroundColor)
         }
 
     @Test

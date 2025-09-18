@@ -184,10 +184,12 @@ class FindUiTest : KoinTest {
                     single { SetTripDestinationUseCase(repository = get()) }
                     single { SetTripDestinationStationUseCase(repository = get()) }
                     single { GetTripOriginStationFlowUseCase(repository = get()) }
+                    single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
                     single {
                         RefreshMobilityNetworkStatusUseCase(
                             mobilityRepository = get(),
                             appStateRepository = get(),
+                            getCurrentMobilityNetworkDetailsFlowUseCase = get(),
                         )
                     }
                     single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }

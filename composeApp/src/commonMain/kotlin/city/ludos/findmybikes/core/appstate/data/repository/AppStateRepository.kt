@@ -19,9 +19,10 @@ import city.ludos.findmybikes.framework.network.ActiveNetworkRequestCounter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.stateIn
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -83,16 +84,22 @@ class AppStateRepository(
         _tabSelection.value = tabSelection
     }
 
-    private val _mobilityNetworkStationListLastUpdated: MutableStateFlow<Instant?> = MutableStateFlow(null)
-
-    override val mobilityNetworkStationListLastUpdated: StateFlow<Instant?> = _mobilityNetworkStationListLastUpdated
+    override val mobilityNetworkStationListLastUpdated: StateFlow<Instant?> =
+        appStateDataSource
+            .getMobilityNetworkStationListLastUpdated()
+            .map { epochMilliseconds ->
+                epochMilliseconds?.let { _ -> Instant.fromEpochMilliseconds(epochMilliseconds) }
+            }.stateIn(
+                scope = scope,
+                started = Eagerly,
+                initialValue = null,
+            )
 
     override suspend fun setMobilityNetworkStationListLastUpdatedAsNow() {
         val now = Clock.System.now()
         appStateDataSource.setMobilityNetworkStationListLastUpdated(
             mobilityNetworkStationListLastUpdated = now.toEpochMilliseconds(),
         )
-        _mobilityNetworkStationListLastUpdated.value = now
     }
 
     override suspend fun getMobilityNetworkListLastUpdated(): Instant? =
@@ -104,12 +111,4 @@ class AppStateRepository(
         appStateDataSource.setMobilityNetworkListLastUpdated(
             mobilityNetworkListLastUpdated = Clock.System.now().toEpochMilliseconds(),
         )
-
-    init {
-        scope.launch {
-            appStateDataSource.getMobilityNetworkStationListLastUpdated()?.let { lastUpdatedEpochMillis ->
-                _mobilityNetworkStationListLastUpdated.value = Instant.fromEpochMilliseconds(epochMilliseconds = lastUpdatedEpochMillis)
-            }
-        }
-    }
 }

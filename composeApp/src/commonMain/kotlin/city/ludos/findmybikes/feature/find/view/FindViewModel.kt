@@ -12,10 +12,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.appstate.domain.usecase.CalculateMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.DestinationSheetVisibilityUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsCityBikEsRequestInFlightUseCase
@@ -61,6 +61,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseC
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import city.ludos.findmybikes.feature.find.ui.component.StatusText
@@ -72,6 +73,7 @@ import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.downloading
 import findmybikes.composeapp.generated.resources.il_y_a
 import findmybikes.composeapp.generated.resources.moments
+import findmybikes.composeapp.generated.resources.no_favorite
 import findmybikes.composeapp.generated.resources.pull_to_refresh
 import findmybikes.composeapp.generated.resources.wait_location_fix
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -95,10 +97,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
 @OptIn(ExperimentalTime::class, ExperimentalCoroutinesApi::class)
 internal class FindViewModel(
@@ -115,9 +115,10 @@ internal class FindViewModel(
     getSearchResultFlowUseCase: GetSearchResultFlowUseCase,
     private val clearTripUseCase: ClearTripUseCase,
     private val getMobilityNetworkStationListLastUpdatedInstantUseCase: GetMobilityNetworkStationListLastUpdatedInstantUseCase,
-    private val calculateMobilityNetworkStationListAgeDurationUseCase: CalculateMobilityNetworkStationListAgeDurationUseCase,
+    private val getMobilityNetworkStationListAgeDurationUseCase: GetMobilityNetworkStationListAgeDurationUseCase,
     private val isMobilityNetworkStatusOutdatedUseCase: IsMobilityNetworkStatusOutdatedUseCase,
-    private val isCityBikEsRequestInFlightUseCase: IsCityBikEsRequestInFlightUseCase,
+    private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
+    isCityBikEsRequestInFlightUseCase: IsCityBikEsRequestInFlightUseCase,
     private val addFavoriteUseCase: AddFavoriteUseCase,
     private val isFavoriteDestinationFlowUseCase: IsFavoriteDestinationFlowUseCase,
     private val getFavoriteListUseCase: GetFavoriteListFlowUseCase,
@@ -179,6 +180,14 @@ internal class FindViewModel(
                 scope = viewModelScope,
                 started = Eagerly,
                 initialValue = emptyList(),
+            )
+
+    private val isCityBikEsRequestInFlight: StateFlow<Boolean> =
+        isCityBikEsRequestInFlightUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = false,
             )
 
     init {
@@ -254,6 +263,16 @@ internal class FindViewModel(
                 if (tripDestinationFlow.value == null) {
                     _uiEventChannel.send(ExpandBottomSheet)
                 }
+            }
+        }
+    }
+
+    internal fun onResume() {
+        viewModelScope.launch {
+            if (isMobilityNetworkStatusOutdatedUseCase()) {
+                refreshMobilityNetworkStatusUseCase(
+                    allowLocalData = false,
+                )
             }
         }
     }
@@ -510,18 +529,19 @@ internal class FindViewModel(
 
     private fun observeMobilityNetworkStationUpdate() {
         getMobilityNetworkStationListLastUpdatedInstantUseCase()
-            .onEach { timestamp ->
-                updateStatusBar(timestamp = timestamp)
+            .onEach { _ ->
+                updateStatusBar()
             }.launchIn(viewModelScope)
     }
 
     private fun observeCityBikEs() {
-        isCityBikEsRequestInFlightUseCase()
+        isCityBikEsRequestInFlight
             .onEach { isRequestInFlight ->
-                updateStatusBar(
-                    isDownloading = isRequestInFlight,
-                    timestamp = getMobilityNetworkStationListLastUpdatedInstantUseCase().first(),
-                )
+                _uiState.update { previousUiState ->
+                    previousUiState.copy(
+                        statusBarText = buildStatusBarText(),
+                    )
+                }
             }.launchIn(viewModelScope)
     }
 
@@ -530,64 +550,54 @@ internal class FindViewModel(
             viewModelScope.launch {
                 while (isActive) {
                     delay(duration = STATUS_BAR_REFRESH_INTERVAL_SECOND.seconds)
-                    val timestamp = getMobilityNetworkStationListLastUpdatedInstantUseCase().first()
-                    if (!isCityBikEsRequestInFlightUseCase().first()) {
-                        updateStatusBar(timestamp = timestamp)
-                    }
+
+                    updateStatusBar()
                 }
             }
     }
 
-    private fun getCurrentMobilityNetworkId(): String = getCurrentMobilityNetworkDetailsFlowUseCase().value?.id.orEmpty()
-
-    private fun buildStatusBarText(dataAgeDuration: Duration): StatusText =
-        when (val ageMinutes = dataAgeDuration.inWholeMinutes) {
-            0L ->
-                StatusText.Compounded(
-                    args =
-                        listOf(
-                            "",
-                            StatusText.Plain(Res.string.moments),
-                            getStatusBarPostfix(),
-                        ),
-                )
-            else ->
-                StatusText.Compounded(
-                    args =
-                        listOf(
-                            StatusText.Plain(Res.string.il_y_a),
-                            "$ageMinutes min",
-                            getStatusBarPostfix(),
-                        ),
-                )
-        }
-
-    private fun updateStatusBar(
-        isDownloading: Boolean = false,
-        timestamp: Instant?,
-    ) {
-        val (statusBarText, statusBarBackgroundColor) =
-            if (isDownloading) {
-                Pair(
-                    StatusText.Plain(stringResource = Res.string.downloading),
-                    _uiState.value.statusBarBackgroundColor,
-                )
-            } else {
-                val age = calculateMobilityNetworkStationListAgeDurationUseCase(updatedAt = timestamp)
-                val isOutdated = isMobilityNetworkStatusOutdatedUseCase(updatedAt = timestamp)
-                Pair(
-                    age?.let { ageDuration -> buildStatusBarText(dataAgeDuration = ageDuration) },
-                    if (isOutdated) Colors.secondaryDark else Colors.primaryDark,
-                )
-            }
-
+    private suspend fun updateStatusBar() {
         _uiState.update { previousUiState ->
             previousUiState.copy(
-                statusBarText = statusBarText,
-                statusBarBackgroundColor = statusBarBackgroundColor,
+                statusBarText = buildStatusBarText(),
+                statusBarBackgroundColor =
+                    if (isMobilityNetworkStatusOutdatedUseCase()) {
+                        Colors.secondaryDark
+                    } else {
+                        Colors.primaryDark
+                    },
             )
         }
     }
+
+    private fun getCurrentMobilityNetworkId(): String = getCurrentMobilityNetworkDetailsFlowUseCase().value?.id.orEmpty()
+
+    private suspend fun buildStatusBarText(): StatusText =
+        if (isCityBikEsRequestInFlight.value) {
+            StatusText.Plain(stringResource = Res.string.downloading)
+        } else {
+            when (val ageMinutes = getMobilityNetworkStationListAgeDurationUseCase()?.inWholeMinutes) {
+                null -> StatusText.Plain(stringResource = Res.string.no_favorite)
+                0L ->
+                    StatusText.Compounded(
+                        args =
+                            listOf(
+                                "",
+                                StatusText.Plain(Res.string.moments),
+                                getStatusBarPostfix(),
+                            ),
+                    )
+                else ->
+                    StatusText.Compounded(
+                        args =
+                            listOf(
+                                StatusText.Plain(Res.string.il_y_a),
+                                "$ageMinutes min",
+                                getStatusBarPostfix(),
+                            ),
+                    )
+            }
+        }
 
     private fun getStatusBarPostfix() =
         when (tabSelection.value) {

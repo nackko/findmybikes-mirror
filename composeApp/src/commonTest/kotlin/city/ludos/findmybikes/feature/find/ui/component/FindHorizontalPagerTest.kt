@@ -82,7 +82,14 @@ class FindHorizontalPagerTest {
                     single { GetCurrentMobilityNetworkStationListFlowUseCase(repository = get()) }
                     single { GetUserOriginFlowUseCase(repository = get()) }
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
-                    single { RefreshMobilityNetworkStatusUseCase(mobilityRepository = get(), appStateRepository = get()) }
+                    single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
+                    single {
+                        RefreshMobilityNetworkStatusUseCase(
+                            mobilityRepository = get(),
+                            appStateRepository = get(),
+                            getCurrentMobilityNetworkDetailsFlowUseCase = get(),
+                        )
+                    }
                     single { GetTripOriginStationFlowUseCase(repository = get()) }
                     single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
                     single { SetTripOriginStationUseCase(repository = get()) }

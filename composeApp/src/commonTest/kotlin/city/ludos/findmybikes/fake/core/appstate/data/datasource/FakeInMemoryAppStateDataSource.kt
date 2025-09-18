@@ -8,12 +8,14 @@
 package city.ludos.findmybikes.fake.core.appstate.data.datasource
 
 import city.ludos.findmybikes.core.appstate.data.datasource.AppStateDataSource
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 internal class FakeInMemoryAppStateDataSource(
     initialValue: Long? = null,
 ) : AppStateDataSource {
     private var networksStored: Long? = initialValue
-    private var stationsStored: Long? = null
+    private val stationsStoredFlow = MutableStateFlow<Long?>(null)
 
     override suspend fun getMobilityNetworkListLastUpdated(): Long? = networksStored
 
@@ -21,9 +23,9 @@ internal class FakeInMemoryAppStateDataSource(
         networksStored = mobilityNetworkListLastUpdated
     }
 
-    override suspend fun getMobilityNetworkStationListLastUpdated(): Long? = stationsStored
+    override fun getMobilityNetworkStationListLastUpdated(): Flow<Long?> = stationsStoredFlow
 
     override suspend fun setMobilityNetworkStationListLastUpdated(mobilityNetworkStationListLastUpdated: Long) {
-        stationsStored = mobilityNetworkStationListLastUpdated
+        stationsStoredFlow.value = mobilityNetworkStationListLastUpdated
     }
 }

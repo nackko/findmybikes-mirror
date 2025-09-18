@@ -30,6 +30,7 @@ import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocati
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeFailureMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
+import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkDetailsList
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkMultipleStations
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
 import city.ludos.findmybikes.fake.feature.originlist.data.FakeRowStylingStrategy
@@ -78,7 +79,14 @@ class DestinationListViewModelTest {
             val getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
             val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
             val appStateRepo = FakeEmptyAppStateRepository()
-            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo)
+
+            // UPDATED: pass GetCurrentMobilityNetworkDetailsFlowUseCase
+            val refreshMobilityNetworkStatusUseCase =
+                RefreshMobilityNetworkStatusUseCase(
+                    mobilityRepository = mobilityRepo,
+                    appStateRepository = appStateRepo,
+                    getCurrentMobilityNetworkDetailsFlowUseCase = getCurrentMobilityNetworkDetailsFlowUseCase,
+                )
 
             val dstRepo = FakeEmptyLocationRepository()
             val setTripDestinationStationUseCase = SetTripDestinationStationUseCase(dstRepo)
@@ -146,7 +154,14 @@ class DestinationListViewModelTest {
             val getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
             val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
             val appStateRepo = FakeEmptyAppStateRepository()
-            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo)
+
+            // UPDATED
+            val refreshMobilityNetworkStatusUseCase =
+                RefreshMobilityNetworkStatusUseCase(
+                    mobilityRepository = mobilityRepo,
+                    appStateRepository = appStateRepo,
+                    getCurrentMobilityNetworkDetailsFlowUseCase = getCurrentMobilityNetworkDetailsFlowUseCase,
+                )
 
             val dstRepo = FakeEmptyLocationRepository()
             val setTripDestinationStationUseCase = SetTripDestinationStationUseCase(dstRepo)
@@ -219,10 +234,21 @@ class DestinationListViewModelTest {
                 FakeSuccessMobilityRepository(
                     stationList = dummyMobilityNetworkMultipleStations().stationList,
                 )
+
+            // Seed a current network so filterNotNull().first() completes
+            val currentNetwork = dummyMobilityNetworkDetailsList().first()
+            mobilityRepo.setCurrentMobilityNetworkDetails(currentNetwork)
+
             val getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
             val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
             val appStateRepo = FakeEmptyAppStateRepository()
-            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo)
+
+            val refreshMobilityNetworkStatusUseCase =
+                RefreshMobilityNetworkStatusUseCase(
+                    mobilityRepository = mobilityRepo,
+                    appStateRepository = appStateRepo,
+                    getCurrentMobilityNetworkDetailsFlowUseCase = getCurrentMobilityNetworkDetailsFlowUseCase,
+                )
 
             val dstRepo = FakeEmptyLocationRepository()
             val setTripDestinationStationUseCase = SetTripDestinationStationUseCase(dstRepo)
@@ -234,14 +260,6 @@ class DestinationListViewModelTest {
             val userOriginRepo = FakeSuccessLocationRepository()
             val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(userOriginRepo)
             val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(FakeEmptyLocationRepository())
-
-            val getTripFlowUseCase =
-                GetTripFlowUseCase(
-                    getUserOriginFlowUseCase = getUserOriginFlowUseCase,
-                    getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                    getTripDestinationStationFlowUseCase = getTripDestinationStationFlowUseCase,
-                    getTripDestinationFlowUseCase = getTripDestinationFlowUseCase,
-                )
 
             val bestTripFlowUseCase =
                 Get20BestTripListUseCaseFlow(
@@ -274,6 +292,7 @@ class DestinationListViewModelTest {
 
                 vm.onPullToRefresh()
                 assertTrue(vm.uiState.value.isRefreshing)
+
                 advanceUntilIdle()
                 assertFalse(vm.uiState.value.isRefreshing)
             } finally {
@@ -289,10 +308,20 @@ class DestinationListViewModelTest {
             Dispatchers.setMain(testDispatcher)
 
             val mobilityRepo = FakeFailureMobilityRepository(RuntimeException("fail"))
+            // >>> Seed a current network so first() can complete
+            val currentNetwork = dummyMobilityNetworkDetailsList().first()
+            mobilityRepo.setCurrentMobilityNetworkDetails(currentNetwork)
+
             val getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
             val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
             val appStateRepo = FakeEmptyAppStateRepository()
-            val refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo)
+
+            val refreshMobilityNetworkStatusUseCase =
+                RefreshMobilityNetworkStatusUseCase(
+                    mobilityRepository = mobilityRepo,
+                    appStateRepository = appStateRepo,
+                    getCurrentMobilityNetworkDetailsFlowUseCase = getCurrentMobilityNetworkDetailsFlowUseCase,
+                )
 
             val dstRepo = FakeEmptyLocationRepository()
             val setTripDestinationStationUseCase = SetTripDestinationStationUseCase(dstRepo)
@@ -428,7 +457,12 @@ class DestinationListViewModelTest {
                 DestinationListViewModel(
                     getCurrentMobilityNetworkDetailsFlowUseCase = getDetails,
                     getCurrentMobilityNetworkStationListFlowUseCase = getStations,
-                    refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo, appStateRepo),
+                    refreshMobilityNetworkStatusUseCase =
+                        RefreshMobilityNetworkStatusUseCase(
+                            mobilityRepository = mobilityRepo,
+                            appStateRepository = appStateRepo,
+                            getCurrentMobilityNetworkDetailsFlowUseCase = getDetails,
+                        ),
                     setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locRepo),
                     get20BestTripListUseCaseFlow = bestTripFlowUseCase,
                     getTripDestinationUseCase = getDestFlow,
@@ -453,6 +487,7 @@ class DestinationListViewModelTest {
             val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val getDetails = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
             val getStations = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
+
             val details =
                 city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails(
                     id = "net-1",
@@ -514,7 +549,12 @@ class DestinationListViewModelTest {
                 DestinationListViewModel(
                     getCurrentMobilityNetworkDetailsFlowUseCase = getDetails,
                     getCurrentMobilityNetworkStationListFlowUseCase = getStations,
-                    refreshMobilityNetworkStatusUseCase = RefreshMobilityNetworkStatusUseCase(mobilityRepo, FakeEmptyAppStateRepository()),
+                    refreshMobilityNetworkStatusUseCase =
+                        RefreshMobilityNetworkStatusUseCase(
+                            mobilityRepository = mobilityRepo,
+                            appStateRepository = FakeEmptyAppStateRepository(),
+                            getCurrentMobilityNetworkDetailsFlowUseCase = getDetails,
+                        ),
                     setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locRepo),
                     get20BestTripListUseCaseFlow = bestTripFlowUseCase,
                     getTripDestinationUseCase = getDestFlow,

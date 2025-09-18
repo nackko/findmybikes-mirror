@@ -15,5 +15,10 @@ import org.koin.dsl.module
 @KoverExclude
 fun appStateModule() =
     module {
-        single<AppStateDataSource> { SqlDelightAppStateDataSource(database = get()) }
+        single<AppStateDataSource> {
+            SqlDelightAppStateDataSource(
+                database = get(),
+                scope = get(),
+            )
+        }
     }

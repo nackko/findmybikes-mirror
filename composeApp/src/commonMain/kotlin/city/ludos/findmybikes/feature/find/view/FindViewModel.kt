@@ -59,7 +59,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseC
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Loading
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Success
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkId
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
@@ -105,7 +105,7 @@ import kotlin.time.ExperimentalTime
 internal class FindViewModel(
     private val startUserLocationUpdateUseCase: StartLocationUpdateUseCase,
     private val getUserOriginFlowUseCase: GetUserOriginFlowUseCase,
-    getCurrentMobilityNetworkIdUseCase: GetCurrentMobilityNetworkId,
+    getCurrentMobilityNetworkIdUseCase: GetCurrentMobilityNetworkIdUseCase,
     private val getCurrentMobilityNetworkDetailsFlowUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
     private val loadNearestMobilityNetworkStatusUseCase: LoadNearestMobilityNetworkStatusUseCase,
     private val setTabSelectionUseCase: SetTabSelectionUseCase,

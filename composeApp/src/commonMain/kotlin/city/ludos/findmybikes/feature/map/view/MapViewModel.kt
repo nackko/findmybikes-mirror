@@ -19,7 +19,6 @@ import city.ludos.findmybikes.CameraPaddingConstants.TRIP_RECAP_PADDING
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
-import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
@@ -28,9 +27,9 @@ import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.mobility.data.toAvailabilityLevel
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.entity.Station
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.feature.map.domain.entity.CameraPadding
 import city.ludos.findmybikes.feature.map.domain.entity.CircleMarkerInfo
@@ -47,27 +46,26 @@ import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class MapViewModel(
     private val getCurrentMobilityNetworkStationListFlowUseCase: GetCurrentMobilityNetworkStationListFlowUseCase,
-    private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
-    private val getTripDestinationFlowUseCase: GetTripDestinationFlowUseCase,
+    getTripDestinationFlowUseCase: GetTripDestinationFlowUseCase,
     private val getTripFlowUseCase: GetTripFlowUseCase,
     private val getMarkerStylingUseCase: GetMarkerStylingUseCase,
     private val getTabSelectionFlowUseCase: GetTabSelectionFlowUseCase,
     private val isFavoriteDestinationFlowUseCase: IsFavoriteDestinationFlowUseCase,
-    private val getCurrentMobilityNetworkDetailsFlowUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
+    val getCurrentMobilityNetworkIdUseCase: GetCurrentMobilityNetworkIdUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
@@ -75,13 +73,7 @@ internal class MapViewModel(
     private val _uiEventChannel = Channel<MapUiEvent>(capacity = BUFFERED)
     val uiEventChannel: Flow<MapUiEvent> = _uiEventChannel.receiveAsFlow()
 
-    private val tripFlow: StateFlow<Trip?> =
-        getTripFlowUseCase()
-            .stateIn(
-                scope = viewModelScope,
-                started = Eagerly,
-                initialValue = null,
-            )
+    private val isMapReady = MutableStateFlow(false)
 
     private val tripDestinationFlow: StateFlow<TripStep.Destination?> =
         getTripDestinationFlowUseCase()
@@ -90,133 +82,98 @@ internal class MapViewModel(
                 started = Eagerly,
                 initialValue = null,
             )
-
-    private val tabSelection: StateFlow<TabSelection> =
-        getTabSelectionFlowUseCase()
-            .stateIn(
-                scope = viewModelScope,
-                started = Eagerly,
-                initialValue = DESTINATION,
-            )
+    val isDestinationFavorite: Flow<Boolean> =
+        combine(
+            getCurrentMobilityNetworkIdUseCase(),
+            getTripDestinationFlowUseCase(),
+        ) { mobilityNetworkId, destination ->
+            mobilityNetworkId to destination
+        }.flatMapLatest { (mobilityNetworkId, destination) ->
+            if (mobilityNetworkId.isNullOrBlank() || destination == null) {
+                flowOf(false)
+            } else {
+                isFavoriteDestinationFlowUseCase(
+                    mobilityNetworkId = mobilityNetworkId,
+                    destination = destination,
+                )
+            }
+        }.distinctUntilChanged()
 
     private var isInDarkTheme: Boolean? = null
 
     init {
-        observeTripOriginStation()
-        observeTripDestination()
         observeTabSelection()
-        observeIsFavoriteDestination()
-
-        viewModelScope.launch {
-            getTripFlowUseCase()
-                .first { trip ->
-                    trip.firstLeg != TripLeg.Undefined
-                }.let { trip ->
-                    updateTripStepMarkersWithFavoriteStatus(trip)
-                    sendCameraFramingEvent()
-                }
-        }
+        observeTrip()
+        observeIsMapReady()
     }
 
     fun onMapReady(isDarkTheme: Boolean) {
         isInDarkTheme = isDarkTheme
-        getCurrentMobilityNetworkStationListFlowUseCase()
-            .map { stationList ->
-                stationList.map { station ->
-                    CircleMarkerInfo(
-                        location = station.coordinates,
-                        style =
-                            getMarkerStylingUseCase(
-                                isDarkTheme = isDarkTheme,
-                                availabilityLevel =
-                                    if (tabSelection.value == ORIGIN) {
-                                        station.availability.freeBikeCount.toAvailabilityLevel()
-                                    } else {
-                                        station.availability.emptySlotCount.toAvailabilityLevel()
-                                    },
-                            ),
+        isMapReady.value = true
+    }
+
+    private fun observeTrip() =
+        combine(
+            getTripFlowUseCase(),
+            getTabSelectionFlowUseCase(),
+            isDestinationFavorite,
+        ) { trip, tab, isFavorite ->
+            updateTripStepMarkerList(
+                trip = trip,
+                isFavorite = isFavorite,
+            )
+            sendCameraFramingEvent(
+                trip = trip,
+                tabSelection = tab,
+            )
+        }.launchIn(viewModelScope)
+
+    private fun observeIsMapReady() =
+        isMapReady
+            .flatMapLatest { isMapReady ->
+                if (!isMapReady) {
+                    emptyFlow()
+                } else {
+                    combine(
+                        getTabSelectionFlowUseCase(),
+                        getCurrentMobilityNetworkStationListFlowUseCase(),
+                    ) { tabSelection, stationList -> tabSelection to stationList }
+                }
+            }.onEach { (tabSelection, stationList) ->
+                _uiState.update { prev ->
+                    prev.copy(circleMarkerInfoList = buildStationMarkerList(stationList = stationList, tabSelection = tabSelection))
+                }
+            }.launchIn(viewModelScope)
+
+    private fun observeTabSelection() =
+        combine(
+            getTabSelectionFlowUseCase(),
+            getCurrentMobilityNetworkStationListFlowUseCase(),
+            getTripFlowUseCase(),
+        ) { tab, stationList, trip ->
+            Triple(tab, stationList, trip)
+        }.distinctUntilChangedBy { (tab, _, _) -> tab }
+            .onEach { (tabSelection, stationList, trip) ->
+                sendCameraFramingEvent(trip = trip, tabSelection = tabSelection)
+
+                _uiState.update { prev ->
+                    prev.copy(
+                        circleMarkerInfoList = buildStationMarkerList(stationList, tabSelection),
                     )
                 }
-            }.onEach { markers ->
-                _uiState.update { it.copy(circleMarkerInfoList = markers) }
             }.launchIn(viewModelScope)
-    }
-
-    private fun observeTripOriginStation() {
-        getTripOriginStationFlowUseCase()
-            .filterNotNull()
-            .onEach { _ ->
-                sendCameraFramingEvent()
-            }.launchIn(viewModelScope)
-    }
-
-    private fun observeTripDestination() {
-        getTripDestinationFlowUseCase()
-            .filterNotNull()
-            .onEach { _ ->
-                sendCameraFramingEvent()
-            }.launchIn(viewModelScope)
-    }
-
-    private fun observeIsFavoriteDestination() {
-        combine(
-            tripFlow.filterNotNull(),
-            getTripDestinationFlowUseCase().filterNotNull(),
-            getCurrentMobilityNetworkDetailsFlowUseCase().filterNotNull(),
-        ) { trip, destination, details ->
-            Triple(trip, destination, details)
-        }.flatMapLatest { (trip, destination, details) ->
-            isFavoriteDestinationFlowUseCase(
-                mobilityNetworkId = details.id,
-                destination = destination,
-            ).map { isFavorite ->
-                Pair(trip, isFavorite)
-            }
-        }.onEach { (trip, isFavorite) ->
-            updateTripStepMarkerList(trip, isFavorite)
-            sendCameraFramingEvent()
-        }.launchIn(viewModelScope)
-    }
-
-    private suspend fun getCurrentFavoriteStatus(trip: Trip): Boolean {
-        val destination = extractDestinationFromTrip(trip) ?: return false
-        val mobilityNetworkId =
-            getCurrentMobilityNetworkDetailsFlowUseCase()
-                .filterNotNull()
-                .first()
-                .id
-
-        return isFavoriteDestinationFlowUseCase(
-            mobilityNetworkId = mobilityNetworkId,
-            destination = destination,
-        ).first()
-    }
-
-    private fun extractDestinationFromTrip(trip: Trip): TripStep.Destination? =
-        when (val thirdLeg = trip.thirdLeg) {
-            is TripLeg.Defined -> thirdLeg.arrival as? TripStep.Destination
-            TripLeg.Undefined -> {
-                when (val firstLeg = trip.firstLeg) {
-                    is TripLeg.Defined -> firstLeg.arrival as? TripStep.Destination
-                    TripLeg.Undefined -> null
-                }
-            }
-        }
 
     private fun updateTripStepMarkerList(
         trip: Trip,
         isFavorite: Boolean,
     ) = _uiState.update { prev ->
         prev.copy(
-            tripStepMarkerInfoList = buildTripStepMarkerInfoList(trip = trip, isFavorite = isFavorite),
+            tripStepMarkerInfoList =
+                buildTripStepMarkerInfoList(
+                    trip = trip,
+                    isFavorite = isFavorite,
+                ),
         )
-    }
-
-    private fun updateTripStepMarkersWithFavoriteStatus(trip: Trip) {
-        viewModelScope.launch {
-            val isFavorite = getCurrentFavoriteStatus(trip)
-            updateTripStepMarkerList(trip, isFavorite)
-        }
     }
 
     private fun buildTripStepMarkerInfoList(
@@ -226,8 +183,10 @@ internal class MapViewModel(
         listOfNotNull(
             createFirstLegMarker(firstLeg = trip.firstLeg as? TripLeg.Defined),
         ) +
-            createSecondLegMarker(secondLeg = trip.secondLeg, addFavoriteLayer = isFavorite && trip.thirdLeg is TripLeg.Undefined)
-                .orEmpty()
+            createSecondLegMarker(
+                secondLeg = trip.secondLeg,
+                addFavoriteLayer = isFavorite && trip.thirdLeg is TripLeg.Undefined,
+            ).orEmpty()
                 .filterNotNull() +
             listOfNotNull(createThirdLegMarker(thirdLeg = trip.thirdLeg, isFavorite = isFavorite))
 
@@ -260,6 +219,7 @@ internal class MapViewModel(
         addFavoriteLayer: Boolean,
     ): List<TripStepMarkerInfo?>? =
         when (secondLeg) {
+            is TripLeg.Undefined -> null
             is TripLeg.Defined -> {
                 when (secondLeg.arrival) {
                     is TripStep.DestinationStationStep ->
@@ -295,7 +255,6 @@ internal class MapViewModel(
                         )
                 }
             }
-            TripLeg.Undefined -> null
         }
 
     private fun createThirdLegMarker(
@@ -303,6 +262,7 @@ internal class MapViewModel(
         isFavorite: Boolean,
     ): TripStepMarkerInfo? =
         when (thirdLeg) {
+            is TripLeg.Undefined -> null
             is TripLeg.Defined -> {
                 val destination = thirdLeg.arrival as TripStep.Destination
 
@@ -315,103 +275,100 @@ internal class MapViewModel(
                     text = destination.name,
                 )
             }
-            TripLeg.Undefined -> null
         }
 
-    private fun observeTabSelection() {
-        getTabSelectionFlowUseCase()
-            .onEach { tabSelection ->
-                sendCameraFramingEvent()
-
-                val stationList =
-                    getCurrentMobilityNetworkStationListFlowUseCase()
-                        .filterNotNull()
-                        .first()
-
-                _uiState.update { prev ->
-                    prev.copy(
-                        circleMarkerInfoList =
-                            stationList.map { station ->
-                                CircleMarkerInfo(
-                                    location = station.coordinates,
-                                    style =
-                                        getMarkerStylingUseCase(
-                                            isDarkTheme = isInDarkTheme ?: true,
-                                            availabilityLevel =
-                                                if (tabSelection == ORIGIN) {
-                                                    station.availability.freeBikeCount.toAvailabilityLevel()
-                                                } else {
-                                                    station.availability.emptySlotCount.toAvailabilityLevel()
-                                                },
-                                        ),
-                                )
+    private fun buildStationMarkerList(
+        stationList: List<Station>,
+        tabSelection: TabSelection,
+    ): List<CircleMarkerInfo> =
+        stationList.map { station ->
+            CircleMarkerInfo(
+                location = station.coordinates,
+                style =
+                    getMarkerStylingUseCase(
+                        isDarkTheme = isInDarkTheme ?: true,
+                        availabilityLevel =
+                            if (tabSelection == ORIGIN) {
+                                station.availability.freeBikeCount.toAvailabilityLevel()
+                            } else {
+                                station.availability.emptySlotCount.toAvailabilityLevel()
                             },
-                    )
-                }
-            }.launchIn(viewModelScope)
-    }
+                    ),
+            )
+        }
 
-    private suspend fun sendCameraFramingEvent() {
-        tripFlow.value?.let { trip ->
-            if (tabSelection.value == ORIGIN) {
-                val firstLeg = trip.firstLeg
-                when (firstLeg) {
-                    is TripLeg.Defined -> {
+    private suspend fun sendCameraFramingEvent(
+        trip: Trip,
+        tabSelection: TabSelection,
+    ) = if (tabSelection == ORIGIN) {
+        val firstLeg = trip.firstLeg
+        when (firstLeg) {
+            is TripLeg.Defined -> {
+                _uiEventChannel.send(
+                    FrameUserAndCoordinates(
+                        toFrame = firstLeg.arrival.coordinates,
+                        cameraPadding =
+                            getCameraPadding(
+                                tabSelection = tabSelection,
+                            ),
+                    ),
+                )
+            }
+            TripLeg.Undefined -> { /* no op */ }
+        }
+    } else {
+        val tripLeg = trip.thirdLeg
+        when (tripLeg) {
+            is TripLeg.Defined -> {
+                _uiEventChannel.send(
+                    FrameCoordinates(
+                        coordinateList =
+                            listOf(
+                                tripLeg.depart.coordinates,
+                                tripLeg.arrival.coordinates,
+                            ),
+                        cameraPadding =
+                            getCameraPadding(
+                                tabSelection = tabSelection,
+                            ),
+                    ),
+                )
+            }
+            TripLeg.Undefined -> {
+                val secondLeg = trip.secondLeg as? TripLeg.Defined
+                if (secondLeg != null) {
+                    _uiEventChannel.send(
+                        FrameCoordinates(
+                            coordinateList =
+                                listOf(
+                                    secondLeg.arrival.coordinates,
+                                ),
+                            cameraPadding =
+                                getCameraPadding(
+                                    tabSelection = tabSelection,
+                                ),
+                        ),
+                    )
+                } else {
+                    (trip.firstLeg as? TripLeg.Defined)?.let { firstLeg ->
                         _uiEventChannel.send(
                             FrameUserAndCoordinates(
                                 toFrame = firstLeg.arrival.coordinates,
-                                cameraPadding = getCameraPadding(),
+                                cameraPadding =
+                                    getCameraPadding(
+                                        tabSelection = tabSelection,
+                                    ),
                             ),
                         )
-                    }
-                    TripLeg.Undefined -> { /* no op */ }
-                }
-            } else {
-                val tripLeg = trip.thirdLeg
-                when (tripLeg) {
-                    is TripLeg.Defined -> {
-                        _uiEventChannel.send(
-                            FrameCoordinates(
-                                coordinateList =
-                                    listOf(
-                                        tripLeg.depart.coordinates,
-                                        tripLeg.arrival.coordinates,
-                                    ),
-                                cameraPadding = getCameraPadding(),
-                            ),
-                        )
-                    }
-                    TripLeg.Undefined -> {
-                        val secondLeg = trip.secondLeg as? TripLeg.Defined
-                        if (secondLeg != null) {
-                            _uiEventChannel.send(
-                                FrameCoordinates(
-                                    coordinateList =
-                                        listOf(
-                                            secondLeg.arrival.coordinates,
-                                        ),
-                                    cameraPadding = getCameraPadding(),
-                                ),
-                            )
-                        } else {
-                            (trip.firstLeg as? TripLeg.Defined)?.let { firstLeg ->
-                                _uiEventChannel.send(
-                                    FrameUserAndCoordinates(
-                                        toFrame = firstLeg.arrival.coordinates,
-                                        cameraPadding = getCameraPadding(),
-                                    ),
-                                )
-                            }
-                        }
                     }
                 }
             }
         }
     }
 
-    private fun getCameraPadding(): CameraPadding {
+    private fun getCameraPadding(tabSelection: TabSelection): CameraPadding {
         val isTripActive = tripDestinationFlow.value != null
-        val isOriginTabSelected = tabSelection.value == ORIGIN
+        val isOriginTabSelected = tabSelection == ORIGIN
 
         val top = TOP
         val start = if (isTripActive) TRIP_RECAP_PADDING else MIN_START_PADDING

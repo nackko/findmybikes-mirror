@@ -10,7 +10,7 @@ package city.ludos.findmybikes.core.mobility.domain.usecase
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import kotlinx.coroutines.flow.Flow
 
-class GetCurrentMobilityNetworkId(
+class GetCurrentMobilityNetworkIdUseCase(
     private val repository: MobilityRepositoryInterface,
 ) {
     operator fun invoke(): Flow<String?> = repository.currentMobilityNetworkIdFlow

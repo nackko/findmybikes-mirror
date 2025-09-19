@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
@@ -23,7 +24,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationSta
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.SetCurrentMobilityNetworkUseCase
@@ -54,7 +55,7 @@ import kotlin.time.ExperimentalTime
 
 // Helper to build a Favorite from a TripStep.Destination for the shared fake repo
 private fun asFavorite(dest: TripStep.Destination) =
-    city.ludos.findmybikes.core.domain.favorite.entity.Favorite(
+    Favorite(
         id = "fav:${dest.name}",
         displayName = dest.name,
         uiIndex = 0,
@@ -79,28 +80,29 @@ class MapViewModelTest {
     fun `onMapReady populates origin styledMarkerList for light theme`() =
         runTest {
             val network = dummyMobilityNetworkMultipleStations()
-            val repoMobility = FakeSuccessMobilityRepository(stationList = network.stationList)
 
-            // ✅ Select a network so the station list flow actually emits
+            // Single mobility repo used everywhere in this test
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = network.stationList)
+
+            // Select a network so the station list flow actually emits
             val details =
-                city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails(
+                MobilityNetworkDetails(
                     id = "net-onmap",
                     name = "OnMap",
                     location = Coordinates(0.0, 0.0),
                     city = "City",
                     country = "Country",
                 )
-            SetCurrentMobilityNetworkUseCase(repoMobility)(details)
+            SetCurrentMobilityNetworkUseCase(mobilityRepo)(details)
             advanceUntilIdle()
 
-            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
-            val getDetails = GetCurrentMobilityNetworkDetailsFlowUseCase(repoMobility)
+            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
+            val getCurrentMobilityNetworkId = GetCurrentMobilityNetworkIdUseCase(mobilityRepo)
 
             val tripRepo = FakeEmptyLocationRepository()
             val getTripOrigin = GetTripOriginStationFlowUseCase(tripRepo)
             val getDestination = GetTripDestinationFlowUseCase(tripRepo)
             val getTripDestStation = GetTripDestinationStationFlowUseCase(tripRepo)
-
             val getUserOrigin = GetUserOriginFlowUseCase(FakeEmptyLocationRepository())
 
             val getTripFlow =
@@ -124,13 +126,12 @@ class MapViewModelTest {
             val vm =
                 MapViewModel(
                     getCurrentMobilityNetworkStationListFlowUseCase = getStatus,
-                    getTripOriginStationFlowUseCase = getTripOrigin,
                     getTripDestinationFlowUseCase = getDestination,
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = getMarkerStyling,
                     getTabSelectionFlowUseCase = getTabSelection,
                     isFavoriteDestinationFlowUseCase = isFavorite,
-                    getCurrentMobilityNetworkDetailsFlowUseCase = getDetails,
+                    getCurrentMobilityNetworkIdUseCase = getCurrentMobilityNetworkId,
                 )
 
             vm.onMapReady(isDarkTheme = false)
@@ -151,22 +152,23 @@ class MapViewModelTest {
     fun `onMapReady populates destination styledMarkerList for dark theme`() =
         runTest {
             val network = dummyMobilityNetworkMultipleStations()
-            val repoMobility = FakeSuccessMobilityRepository(stationList = network.stationList)
 
-            // ✅ Select a network so the station flow emits
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = network.stationList)
+
+            // Select a network so the station list flow emits
             val details =
-                city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails(
+                MobilityNetworkDetails(
                     id = "net-dark",
                     name = "NetDark",
                     location = Coordinates(0.0, 0.0),
                     city = "City",
                     country = "Country",
                 )
-            SetCurrentMobilityNetworkUseCase(repoMobility)(details)
+            SetCurrentMobilityNetworkUseCase(mobilityRepo)(details)
             advanceUntilIdle()
 
-            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
-            val getDetails = GetCurrentMobilityNetworkDetailsFlowUseCase(repoMobility)
+            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
+            val getCurrentMobilityNetworkId = GetCurrentMobilityNetworkIdUseCase(mobilityRepo)
 
             val tripRepo = FakeEmptyLocationRepository()
             val getTripOrigin = GetTripOriginStationFlowUseCase(tripRepo)
@@ -198,13 +200,12 @@ class MapViewModelTest {
             val vm =
                 MapViewModel(
                     getCurrentMobilityNetworkStationListFlowUseCase = getStatus,
-                    getTripOriginStationFlowUseCase = getTripOrigin,
                     getTripDestinationFlowUseCase = getDestination,
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = getMarkerStyling,
                     getTabSelectionFlowUseCase = getTabSelection,
                     isFavoriteDestinationFlowUseCase = isFavorite,
-                    getCurrentMobilityNetworkDetailsFlowUseCase = getDetails,
+                    getCurrentMobilityNetworkIdUseCase = getCurrentMobilityNetworkId,
                 )
 
             vm.onMapReady(isDarkTheme = true)
@@ -238,9 +239,13 @@ class MapViewModelTest {
                 ),
             )
 
-            val repoMobility = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
-            val getDetails = GetCurrentMobilityNetworkDetailsFlowUseCase(repoMobility)
+            // Single mobility repo (no need to select a network for this test path)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
+            val getCurrentMobilityNetworkId = GetCurrentMobilityNetworkIdUseCase(mobilityRepo)
 
             val getTripOrigin = GetTripOriginStationFlowUseCase(tripRepo)
             val getDestStation = GetTripDestinationStationFlowUseCase(tripRepo)
@@ -263,13 +268,12 @@ class MapViewModelTest {
             val vm =
                 MapViewModel(
                     getCurrentMobilityNetworkStationListFlowUseCase = getStatus,
-                    getTripOriginStationFlowUseCase = getTripOrigin,
                     getTripDestinationFlowUseCase = getDestination,
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = getMarkerStyling,
                     getTabSelectionFlowUseCase = getTabSelection,
                     isFavoriteDestinationFlowUseCase = isFavorite,
-                    getCurrentMobilityNetworkDetailsFlowUseCase = getDetails,
+                    getCurrentMobilityNetworkIdUseCase = getCurrentMobilityNetworkId,
                 )
 
             vm.uiEventChannel.test {
@@ -289,38 +293,25 @@ class MapViewModelTest {
             val tripRepo = FakeEmptyLocationRepository()
 
             // Full trip (origin station -> destination station -> destination)
-            SetTripOriginStationUseCase(tripRepo)(
-                TripStep.OriginStationStep(userCoord, "os-1", "S1"),
-            )
-            SetTripDestinationStationUseCase(tripRepo)(
-                TripStep.DestinationStationStep(userCoord, "ds-1", "S2"),
-            )
-            SetTripDestinationUseCase(tripRepo)(
-                TripStep.Destination.DestinationAddress(userCoord, "MyDest", Address(houseNumber = "Addr")),
-            )
+            SetTripOriginStationUseCase(tripRepo)(TripStep.OriginStationStep(userCoord, "os-1", "S1"))
+            SetTripDestinationStationUseCase(tripRepo)(TripStep.DestinationStationStep(userCoord, "ds-1", "S2"))
+            SetTripDestinationUseCase(tripRepo)(TripStep.Destination.DestinationAddress(userCoord, "MyDest", Address(houseNumber = "Addr")))
 
             val getUserOrigin = GetUserOriginFlowUseCase(FakeSuccessLocationRepository(Result.success(userCoord)))
             val getOriginFlow = GetTripOriginStationFlowUseCase(tripRepo)
             val getDestStatFlow = GetTripDestinationStationFlowUseCase(tripRepo)
             val getDestFlow = GetTripDestinationFlowUseCase(tripRepo)
 
-            // Mobility repo + SELECT A NETWORK BEFORE creating the VM
-            val repoMobility =
+            // One mobility repo + SELECT A NETWORK before creating the VM
+            val mobilityRepo =
                 FakeSuccessMobilityRepository(
                     stationList = dummyMobilityNetworkMultipleStations().stationList,
                 )
-            val netDetails =
-                city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails(
-                    id = "net-map",
-                    name = "MapNet",
-                    location = Coordinates(0.0, 0.0),
-                    city = "City",
-                    country = "Country",
-                )
-            SetCurrentMobilityNetworkUseCase(repoMobility)(netDetails)
+            val netDetails = MobilityNetworkDetails("net-map", "MapNet", Coordinates(0.0, 0.0), "City", "Country")
+            SetCurrentMobilityNetworkUseCase(mobilityRepo)(netDetails)
 
-            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
-            val getDetails = GetCurrentMobilityNetworkDetailsFlowUseCase(repoMobility)
+            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
+            val getCurrentMobilityNetworkId = GetCurrentMobilityNetworkIdUseCase(mobilityRepo)
 
             val getTripFlow =
                 GetTripFlowUseCase(
@@ -333,13 +324,12 @@ class MapViewModelTest {
             val vm =
                 MapViewModel(
                     getCurrentMobilityNetworkStationListFlowUseCase = getStatus,
-                    getTripOriginStationFlowUseCase = getOriginFlow,
                     getTripDestinationFlowUseCase = getDestFlow,
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = GetMarkerStylingUseCase { _, _ -> MarkerStyling("X", "Y") },
                     getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN)),
                     isFavoriteDestinationFlowUseCase = IsFavoriteDestinationFlowUseCase(FakeFavoriteRepository(::asFavorite)),
-                    getCurrentMobilityNetworkDetailsFlowUseCase = getDetails,
+                    getCurrentMobilityNetworkIdUseCase = getCurrentMobilityNetworkId,
                 )
 
             advanceUntilIdle()
@@ -371,13 +361,13 @@ class MapViewModelTest {
             val getDestStatFlow = GetTripDestinationStationFlowUseCase(tripRepo)
             val getDestFlow = GetTripDestinationFlowUseCase(tripRepo)
 
-            val repoMobility = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            // Ensure an active network for the favorite lookup
+            // One mobility repo for everything
+            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val activeNet = MobilityNetworkDetails("net-1", "Net 1", Coordinates(0.0, 0.0), "City", "Country")
-            SetCurrentMobilityNetworkUseCase(repoMobility)(activeNet)
+            SetCurrentMobilityNetworkUseCase(mobilityRepo)(activeNet)
 
-            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
-            val getDetails = GetCurrentMobilityNetworkDetailsFlowUseCase(repoMobility)
+            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
+            val getCurrentMobilityNetworkId = GetCurrentMobilityNetworkIdUseCase(mobilityRepo)
 
             val favRepo =
                 FakeFavoriteRepository(::asFavorite).also {
@@ -397,13 +387,12 @@ class MapViewModelTest {
             val vm =
                 MapViewModel(
                     getCurrentMobilityNetworkStationListFlowUseCase = getStatus,
-                    getTripOriginStationFlowUseCase = getOriginFlow,
                     getTripDestinationFlowUseCase = getDestFlow,
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = GetMarkerStylingUseCase { _, _ -> MarkerStyling("X", "Y") },
                     getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN)),
                     isFavoriteDestinationFlowUseCase = isFavorite,
-                    getCurrentMobilityNetworkDetailsFlowUseCase = getDetails,
+                    getCurrentMobilityNetworkIdUseCase = getCurrentMobilityNetworkId,
                 )
 
             advanceUntilIdle()
@@ -421,7 +410,7 @@ class MapViewModelTest {
             val user = Coordinates(1.0, 2.0)
             val tripRepo = FakeEmptyLocationRepository()
 
-            // Seed a full trip BEFORE constructing the VM
+            // Full trip before VM
             SetTripOriginStationUseCase(tripRepo)(TripStep.OriginStationStep(user, "os-1", "S1"))
             SetTripDestinationStationUseCase(tripRepo)(TripStep.DestinationStationStep(user, "ds-1", "S2"))
             val destination = TripStep.Destination.DestinationAddress(user, "FavDest", Address(houseNumber = "Addr"))
@@ -433,8 +422,12 @@ class MapViewModelTest {
             val getDestStatFlow = GetTripDestinationStationFlowUseCase(tripRepo)
             val getDestFlow = GetTripDestinationFlowUseCase(tripRepo)
 
-            val repoMobility = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            // Ensure an active mobility network is set so favorite lookup has a network id
+            // Single mobility repo used everywhere
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
+
             val activeNet =
                 MobilityNetworkDetails(
                     id = "net-1",
@@ -443,12 +436,12 @@ class MapViewModelTest {
                     city = "City",
                     country = "Country",
                 )
-            SetCurrentMobilityNetworkUseCase(repoMobility)(activeNet)
+            SetCurrentMobilityNetworkUseCase(mobilityRepo)(activeNet)
 
-            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(repoMobility)
-            val getDetails = GetCurrentMobilityNetworkDetailsFlowUseCase(repoMobility)
+            val getStatus = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
+            val getCurrentMobilityNetworkId = GetCurrentMobilityNetworkIdUseCase(mobilityRepo)
 
-            val favRepo = FakeFavoriteRepository(::asFavorite) // starts empty/false
+            val favRepo = FakeFavoriteRepository(::asFavorite) // starts empty
             val isFavorite = IsFavoriteDestinationFlowUseCase(favRepo)
 
             val getTripFlow =
@@ -462,13 +455,12 @@ class MapViewModelTest {
             val vm =
                 MapViewModel(
                     getCurrentMobilityNetworkStationListFlowUseCase = getStatus,
-                    getTripOriginStationFlowUseCase = getOriginFlow,
                     getTripDestinationFlowUseCase = getDestFlow,
                     getTripFlowUseCase = getTripFlow,
                     getMarkerStylingUseCase = GetMarkerStylingUseCase { _, _ -> MarkerStyling("X", "Y") },
                     getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(FakeEmptyAppStateRepository(TabSelection.ORIGIN)),
                     isFavoriteDestinationFlowUseCase = isFavorite,
-                    getCurrentMobilityNetworkDetailsFlowUseCase = getDetails,
+                    getCurrentMobilityNetworkIdUseCase = getCurrentMobilityNetworkId,
                 )
 
             advanceUntilIdle()
@@ -481,7 +473,7 @@ class MapViewModelTest {
                     .iconResourcePath,
             )
 
-            // Flip to favorite using the active network id
+            // Flip to favorite on the SAME repo's active network id
             favRepo.addFavorite(activeNet.id, destination)
             advanceUntilIdle()
 

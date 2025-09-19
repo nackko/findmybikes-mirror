@@ -49,6 +49,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCas
 import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
@@ -226,6 +227,7 @@ class FindUiTest : KoinTest {
                             getStationStatusByIdFlowUseCase = get(),
                         )
                     }
+                    single { GetCurrentMobilityNetworkIdUseCase(repository = get()) }
                     single { OpenNavigationAppUseCase() }
                     single { IsFavoriteDestinationFlowUseCase(repository = get()) }
                     single { SetPendingFavoriteChangesUseCase(repository = get()) }

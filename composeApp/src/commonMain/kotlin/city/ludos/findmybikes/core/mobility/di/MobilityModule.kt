@@ -11,7 +11,7 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.mobility.data.repository.MobilityRepository
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkId
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetNearestMobilityNetworkDetailsUseCase
@@ -50,7 +50,7 @@ fun mobilityModule(): Module =
         single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
         single { SetCurrentMobilityNetworkUseCase(repository = get()) }
         single { GetStationStatusByIdFlowUseCase(repository = get()) }
-        single { GetCurrentMobilityNetworkId(repository = get()) }
+        single { GetCurrentMobilityNetworkIdUseCase(repository = get()) }
         single { GetNearestMobilityNetworkDetailsUseCase() }
         single {
             LoadNearestMobilityNetworkStatusUseCase(

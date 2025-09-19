@@ -60,7 +60,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUse
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkId
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
@@ -276,7 +276,7 @@ class FindViewModelTest {
             )
 
         // NEW: FindViewModel now also depends on the current network id flow use case
-        val getCurrentMobilityNetworkIdUseCase = GetCurrentMobilityNetworkId(mobilityRepo)
+        val getCurrentMobilityNetworkIdUseCase = GetCurrentMobilityNetworkIdUseCase(mobilityRepo)
 
         return FindViewModel(
             startUserLocationUpdateUseCase = startLocationUpdateUseCase,

@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -482,7 +483,11 @@ internal class DestinationSheetViewModel(
         try {
             _uiState.update { it.copy(isSearchProgressIndicatorVisible = true) }
             submitSearchQueryUseCase(
-                mobilityNetworkId = getCurrentMobilityNetworkDetailsUseCase().value?.id,
+                mobilityNetworkId =
+                    getCurrentMobilityNetworkDetailsUseCase()
+                        .filterNotNull()
+                        .first()
+                        .id,
                 query = query,
             )
         } catch (exception: Exception) {

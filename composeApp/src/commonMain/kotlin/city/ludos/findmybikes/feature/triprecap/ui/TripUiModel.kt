@@ -9,6 +9,7 @@ package city.ludos.findmybikes.feature.triprecap.ui
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
+import city.ludos.findmybikes.core.list.ui.component.StationId
 import city.ludos.findmybikes.core.list.ui.toDisplayString
 import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
@@ -40,23 +41,23 @@ data class TripUiModel(
     val totalDuration: String? = null,
 )
 
-fun Trip.toOriginStationUiModel(): ListItemUiModel {
+suspend fun Trip.toOriginStationUiModel(vehicleCount: suspend (StationId) -> Int): ListItemUiModel {
     val origin = (firstLeg as TripLeg.Defined).arrival as TripStep.OriginStationStep
     return ListItemUiModel(
         duration = totalDuration.toDisplayString(),
         name = origin.name,
         id = origin.id,
-        availabilityCount = origin.vehicleCount,
+        availabilityCount = vehicleCount(origin.id),
     )
 }
 
-fun Trip.toDestinationStationUiModel(): ListItemUiModel {
+suspend fun Trip.toDestinationStationUiModel(emptySlotCount: suspend (StationId) -> Int): ListItemUiModel {
     val destination = (secondLeg as TripLeg.Defined).arrival as TripStep.DestinationStationStep
     return ListItemUiModel(
         duration = totalDuration.toDisplayString(),
         name = destination.name,
         id = destination.id,
-        availabilityCount = destination.slotCount,
+        availabilityCount = emptySlotCount(destination.id),
     )
 }
 

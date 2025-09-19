@@ -9,13 +9,21 @@ package city.ludos.findmybikes.core.mobility.data.datasource
 
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
+import kotlinx.coroutines.flow.Flow
 
 interface LocalMobilityDataSource {
     suspend fun markAllStationsAsNotCurrentForNetwork(networkId: String)
 
     suspend fun deleteUntouchedStationsForNetwork(networkId: String)
 
-    suspend fun getStationListByMobilityNetwork(networkId: String): List<Station>
+    fun getStationListByMobilityNetwork(networkId: String): Flow<List<Station>>
+
+    fun getStationByIdForMobilityNetwork(
+        mobilityNetworkId: String,
+        stationId: String,
+    ): Flow<Station?>
+
+    fun getMobilityNetworkById(networkId: String): Flow<MobilityNetworkDetails?>
 
     suspend fun upsertStationListForMobilityNetwork(
         networkId: String,

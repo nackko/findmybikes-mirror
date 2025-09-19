@@ -10,9 +10,9 @@ package city.ludos.findmybikes.core.mobility.domain.usecase
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 
-class SetCurrentMobilityNetworkDetailsUseCase(
+class SetCurrentMobilityNetworkUseCase(
     private val repository: MobilityRepositoryInterface,
 ) {
     operator fun invoke(mobilityNetworkDetails: MobilityNetworkDetails): Unit =
-        repository.setCurrentMobilityNetworkDetails(mobilityNetworkDetails)
+        repository.setCurrentMobilityNetworkId(mobilityNetworkDetails.id)
 }

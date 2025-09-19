@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.favorite.domain.usecase
 
 import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
 class SavePendingFavoriteChangesUseCase(
@@ -18,48 +19,52 @@ class SavePendingFavoriteChangesUseCase(
     private val getCurrentMobilityNetworkDetailsFlowUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
 ) {
     suspend operator fun invoke() {
-        getCurrentMobilityNetworkDetailsFlowUseCase().value?.id?.let { mobilityNetworkId ->
-            val currentFavoriteList = getFavoriteListFlowUseCase(mobilityNetworkId).first()
-            val pendingFavoriteList = getPendingFavoriteChangesUseCase().first() ?: emptyList()
+        val mobilityNetworkId =
+            getCurrentMobilityNetworkDetailsFlowUseCase()
+                .filterNotNull()
+                .first()
+                .id
 
-            val currentFavoriteMap = currentFavoriteList.associateBy { it.id }
-            val updatedFavoriteMap = pendingFavoriteList.associateBy { it.id }
+        val currentFavoriteList = getFavoriteListFlowUseCase(mobilityNetworkId).first()
+        val pendingFavoriteList = getPendingFavoriteChangesUseCase().first() ?: emptyList()
 
-            val favoriteToDeleteList =
-                currentFavoriteList.filter { current ->
-                    !updatedFavoriteMap.containsKey(current.id)
-                }
+        val currentFavoriteMap = currentFavoriteList.associateBy { it.id }
+        val updatedFavoriteMap = pendingFavoriteList.associateBy { it.id }
 
-            val favoriteToUpdateList =
-                pendingFavoriteList.filter { favorite ->
-                    val current = currentFavoriteMap[favorite.id]
-                    current != null &&
-                        (
-                            current.displayName != favorite.displayName ||
-                                current.uiIndex != favorite.uiIndex
-                        )
-                }
-
-            favoriteToDeleteList.forEach { favoriteToDelete ->
-                repository.deleteFavorite(favoriteId = favoriteToDelete.id)
+        val favoriteToDeleteList =
+            currentFavoriteList.filter { current ->
+                !updatedFavoriteMap.containsKey(current.id)
             }
 
-            favoriteToUpdateList.forEach { updatedFavorite ->
-                val currentFavorite = currentFavoriteMap[updatedFavorite.id]
-
-                if (currentFavorite?.displayName != updatedFavorite.displayName) {
-                    repository.updateFavoriteDisplayName(
-                        displayName = updatedFavorite.displayName,
-                        favoriteId = updatedFavorite.id,
+        val favoriteToUpdateList =
+            pendingFavoriteList.filter { favorite ->
+                val current = currentFavoriteMap[favorite.id]
+                current != null &&
+                    (
+                        current.displayName != favorite.displayName ||
+                            current.uiIndex != favorite.uiIndex
                     )
-                }
+            }
 
-                if (currentFavorite?.uiIndex != updatedFavorite.uiIndex) {
-                    repository.updateFavoriteUiIndex(
-                        uiIndex = updatedFavorite.uiIndex,
-                        favoriteId = updatedFavorite.id,
-                    )
-                }
+        favoriteToDeleteList.forEach { favoriteToDelete ->
+            repository.deleteFavorite(favoriteId = favoriteToDelete.id)
+        }
+
+        favoriteToUpdateList.forEach { updatedFavorite ->
+            val currentFavorite = currentFavoriteMap[updatedFavorite.id]
+
+            if (currentFavorite?.displayName != updatedFavorite.displayName) {
+                repository.updateFavoriteDisplayName(
+                    displayName = updatedFavorite.displayName,
+                    favoriteId = updatedFavorite.id,
+                )
+            }
+
+            if (currentFavorite?.uiIndex != updatedFavorite.uiIndex) {
+                repository.updateFavoriteUiIndex(
+                    uiIndex = updatedFavorite.uiIndex,
+                    favoriteId = updatedFavorite.id,
+                )
             }
         }
     }

@@ -25,7 +25,6 @@ sealed class TripStep {
         override val coordinates: Coordinates,
         val id: String,
         val name: String,
-        val vehicleCount: Int,
     ) : TripStep()
 
     @KoverExclude
@@ -33,7 +32,6 @@ sealed class TripStep {
         override val coordinates: Coordinates,
         val id: String,
         val name: String,
-        val slotCount: Int,
     ) : TripStep()
 
     @KoverExclude

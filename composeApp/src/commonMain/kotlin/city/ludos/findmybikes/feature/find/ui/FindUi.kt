@@ -111,6 +111,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 savePendingFavoriteChangesUseCase = getKoin().get(),
                 discardPendingFavoriteChangesUseCase = getKoin().get(),
                 refreshMobilityNetworkStatusUseCase = getKoin().get(),
+                getCurrentMobilityNetworkIdUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()

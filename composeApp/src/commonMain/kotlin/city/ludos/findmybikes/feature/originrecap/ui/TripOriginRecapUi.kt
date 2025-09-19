@@ -32,6 +32,7 @@ fun TripOriginRecapView(modifier: Modifier = Modifier) {
             OriginRecapViewModel(
                 getTripOriginStationFlowUseCase = getKoin().get(),
                 getTripOriginRecapStylingUseCase = getKoin().get(),
+                getStationStatusByIdFlowUseCase = getKoin().get(),
             )
         }
 

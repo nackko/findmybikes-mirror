@@ -10,14 +10,19 @@ package city.ludos.findmybikes.fake.mobility.data.datasource
 import city.ludos.findmybikes.core.mobility.data.datasource.LocalMobilityDataSource
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 internal class FakeInMemoryLocalMobilityDataSource(
     initialNetworkList: List<MobilityNetworkDetails> = emptyList(),
     initialStationsByNetwork: Map<String, List<Station>> = emptyMap(),
 ) : LocalMobilityDataSource {
-    // In-memory storage
-    private val networks = initialNetworkList.toMutableList()
-    private val stationsByNetwork = initialStationsByNetwork.mapValues { it.value.toMutableList() }.toMutableMap()
+    // In-memory storage (stateful to support Flow APIs)
+    private val networksFlow = MutableStateFlow(initialNetworkList.toList())
+    private val stationsByNetworkFlow =
+        MutableStateFlow(initialStationsByNetwork.mapValues { it.value.toList() }.toMutableMap())
 
     // Call tracking for assertions
     val markedStationsForNetworks = mutableListOf<String>()
@@ -40,15 +45,28 @@ internal class FakeInMemoryLocalMobilityDataSource(
         // no-op on stored data (we don't model untouched vs current in fake)
     }
 
-    override suspend fun getStationListByMobilityNetwork(networkId: String): List<Station> =
-        stationsByNetwork[networkId]?.toList() ?: emptyList()
+    override fun getStationByIdForMobilityNetwork(
+        mobilityNetworkId: String,
+        stationId: String,
+    ): Flow<Station?> =
+        stationsByNetworkFlow.map { map ->
+            map[mobilityNetworkId]?.firstOrNull { it.id == stationId }
+        }
+
+    override fun getMobilityNetworkById(networkId: String): Flow<MobilityNetworkDetails?> =
+        networksFlow.map { list -> list.firstOrNull { it.id == networkId } }
+
+    override fun getStationListByMobilityNetwork(networkId: String): Flow<List<Station>> =
+        stationsByNetworkFlow.map { map -> map[networkId] ?: emptyList() }
 
     override suspend fun upsertStationListForMobilityNetwork(
         networkId: String,
         stationList: List<Station>,
     ) {
         upsertedStationsByNetwork[networkId] = stationList
-        stationsByNetwork[networkId] = stationList.toMutableList()
+        stationsByNetworkFlow.update { current ->
+            current.toMutableMap().also { it[networkId] = stationList.toList() }
+        }
     }
 
     // --- Mobility networks (global) ---
@@ -61,11 +79,10 @@ internal class FakeInMemoryLocalMobilityDataSource(
         deleteUntouchedNetworksCalledCount += 1
     }
 
-    override suspend fun getMobilityNetworkList(): List<MobilityNetworkDetails> = networks.toList()
+    override suspend fun getMobilityNetworkList(): List<MobilityNetworkDetails> = networksFlow.value.toList()
 
     override suspend fun upsertMobilityNetworkList(networkList: List<MobilityNetworkDetails>) {
-        upsertedNetworkList = networkList
-        networks.clear()
-        networks.addAll(networkList)
+        upsertedNetworkList = networkList.toList()
+        networksFlow.value = networkList.toList()
     }
 }

@@ -15,5 +15,10 @@ import org.koin.dsl.module
 @KoverExclude
 fun mobilityModule() =
     module {
-        single<LocalMobilityDataSource> { SqlDelightMobilityDataSource(database = get()) }
+        single<LocalMobilityDataSource> {
+            SqlDelightMobilityDataSource(
+                database = get(),
+                scope = get(),
+            )
+        }
     }

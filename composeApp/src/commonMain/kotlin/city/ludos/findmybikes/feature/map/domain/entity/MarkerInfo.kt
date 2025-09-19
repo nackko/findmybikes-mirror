@@ -31,6 +31,7 @@ data class TripStepMarkerInfo(
     val iconId: String
         get() = iconResourcePath
 
+    @KoverExclude
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false
@@ -44,6 +45,7 @@ data class TripStepMarkerInfo(
         return true
     }
 
+    @KoverExclude
     override fun hashCode(): Int {
         var result = coordinates.hashCode()
         result = 31 * result + iconResourcePath.hashCode()

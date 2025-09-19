@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.fake.core.location.data.repository
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
@@ -17,12 +18,37 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
+// -----------------------------
+// Shared helper (internal only)
+// -----------------------------
+private class SearchQueue {
+    private val queue: ArrayDeque<SearchResultList?> = ArrayDeque()
+
+    fun enqueue(vararg responses: SearchResultList?) {
+        responses.forEach { queue.addLast(it) }
+    }
+
+    fun clear() {
+        queue.clear()
+    }
+
+    fun hasResponses(): Boolean = queue.isNotEmpty()
+
+    fun nextOr(default: SearchResultList?): SearchResultList? = if (queue.isNotEmpty()) queue.removeFirst() else default
+}
+
 /**
  * Fake LocationRepository with fully configurable flows, search behavior, and test hooks.
  *
  * - `searchResultListFlow` starts at [initialSearchResultList] (default: `null` == no search yet).
- * - `submitSearchQuery(mobilityNetworkId, query)` invokes [onSubmit] then [searchStub], which receives
- *   an `emit` callback to push one or many [SearchResultList?] updates (e.g., partial then final).
+ * - `submitSearchQuery(mobilityNetworkId, query)` invokes [onSubmit] then:
+ *     1) If there are queued responses (via [enqueueSearchResponses]), it emits them in order.
+ *     2) Otherwise it uses [searchStub] which can emit one or more values through the `emit` callback.
+ *
+ * Extra test helpers:
+ * - [enqueueSearchResponses] to deterministically drive Loading/partial/final sequences on next submit.
+ * - [emitSearchSuccess] to push a final "success" style value immediately (no submit required).
+ * - [emitSearch] (and legacy [updateSearchResults]) to push any value immediately.
  */
 internal class FakeEmptyLocationRepository(
     // trip-origin
@@ -32,7 +58,7 @@ internal class FakeEmptyLocationRepository(
     // initial destination
     initialDestination: TripStep.Destination? = null,
     // initial value for searchResultListFlow; null means "no search yet"
-    initialSearchResultList: SearchResultList? = null,
+    private val initialSearchResultList: SearchResultList? = null,
     // stub invoked on submit; use `emit(...)` to publish partial/final results
     private val searchStub: suspend (
         mobilityNetworkId: String?,
@@ -74,20 +100,47 @@ internal class FakeEmptyLocationRepository(
     private val _searchResultListFlow = MutableStateFlow(initialSearchResultList)
     override val searchResultListFlow: StateFlow<SearchResultList?> = _searchResultListFlow
 
+    private val queued = SearchQueue()
+
     override suspend fun submitSearchQuery(
         mobilityNetworkId: String?,
         query: String,
     ) {
         onSubmit(mobilityNetworkId, query)
-        searchStub(mobilityNetworkId, query) { emission ->
-            _searchResultListFlow.value = emission
+
+        if (queued.hasResponses()) {
+            // deterministic: emit exactly what the test queued for this submit
+            while (queued.hasResponses()) {
+                _searchResultListFlow.value = queued.nextOr(null)
+            }
+        } else {
+            // fallback: delegate to the stub (can emit 0..n values)
+            searchStub(mobilityNetworkId, query) { emission ->
+                _searchResultListFlow.value = emission
+            }
         }
     }
 
-    /** Test helper: manually push a new search result (supports partial/final). */
-    fun updateSearchResults(value: SearchResultList?) {
+    /** Test helper: queue responses that will be emitted on the NEXT submitSearchQuery (in order). */
+    fun enqueueSearchResponses(vararg responses: SearchResultList?) {
+        queued.enqueue(*responses)
+    }
+
+    /** Test helper: clear queued responses (no effect on the current flow). */
+    fun clearQueuedSearchResponses() = queued.clear()
+
+    /** Test helper: immediately push a "final" success value (no submit required). */
+    fun emitSearchSuccess(results: List<SearchResult>) {
+        _searchResultListFlow.value = SearchResultList(resultList = results, isPartial = false)
+    }
+
+    /** Test helper: immediately push any search value (partial or final). */
+    fun emitSearch(value: SearchResultList?) {
         _searchResultListFlow.value = value
     }
+
+    /** Legacy name kept for backward compatibility. */
+    fun updateSearchResults(value: SearchResultList?) = emitSearch(value)
 }
 
 /**
@@ -100,7 +153,7 @@ internal open class FakeSuccessLocationRepository(
     initialTripOrigin: TripStep.OriginStationStep? = null,
     initialDestinationStationStep: TripStep.DestinationStationStep? = null,
     initialDestination: TripStep.Destination? = null,
-    initialSearchResultList: SearchResultList? = null,
+    private val initialSearchResultList: SearchResultList? = null,
     private val searchStub: suspend (
         mobilityNetworkId: String?,
         query: String,
@@ -111,7 +164,6 @@ internal open class FakeSuccessLocationRepository(
     // user-location (success)
     private val _originFlow =
         MutableSharedFlow<Result<TripStep.Origin>>(replay = 1).apply {
-            // If this throws in tests, pass a failure Result instead or override the init.
             val coords =
                 coordinatesResult.getOrNull()
                     ?: error("coordinatesResult must be success for FakeSuccessLocationRepository")
@@ -147,20 +199,40 @@ internal open class FakeSuccessLocationRepository(
     private val _searchResultListFlow = MutableStateFlow(initialSearchResultList)
     override val searchResultListFlow: StateFlow<SearchResultList?> = _searchResultListFlow
 
+    private val queued = SearchQueue()
+
     override suspend fun submitSearchQuery(
         mobilityNetworkId: String?,
         query: String,
     ) {
         onSubmit(mobilityNetworkId, query)
-        searchStub(mobilityNetworkId, query) { emission ->
-            _searchResultListFlow.value = emission
+
+        if (queued.hasResponses()) {
+            while (queued.hasResponses()) {
+                _searchResultListFlow.value = queued.nextOr(null)
+            }
+        } else {
+            searchStub(mobilityNetworkId, query) { emission ->
+                _searchResultListFlow.value = emission
+            }
         }
     }
 
-    /** Test helper: manually push a new search result (supports partial/final). */
-    fun updateSearchResults(value: SearchResultList?) {
+    fun enqueueSearchResponses(vararg responses: SearchResultList?) {
+        queued.enqueue(*responses)
+    }
+
+    fun clearQueuedSearchResponses() = queued.clear()
+
+    fun emitSearchSuccess(results: List<SearchResult>) {
+        _searchResultListFlow.value = SearchResultList(resultList = results, isPartial = false)
+    }
+
+    fun emitSearch(value: SearchResultList?) {
         _searchResultListFlow.value = value
     }
+
+    fun updateSearchResults(value: SearchResultList?) = emitSearch(value)
 }
 
 /**
@@ -172,7 +244,7 @@ internal class FakeFailureLocationRepository(
     initialTripOrigin: TripStep.OriginStationStep? = null,
     initialDestinationStationStep: TripStep.DestinationStationStep? = null,
     initialDestination: TripStep.Destination? = null,
-    initialSearchResultList: SearchResultList? = null,
+    private val initialSearchResultList: SearchResultList? = null,
     private val searchStub: suspend (
         mobilityNetworkId: String?,
         query: String,
@@ -215,18 +287,38 @@ internal class FakeFailureLocationRepository(
     private val _searchResultListFlow = MutableStateFlow(initialSearchResultList)
     override val searchResultListFlow: StateFlow<SearchResultList?> = _searchResultListFlow
 
+    private val queued = SearchQueue()
+
     override suspend fun submitSearchQuery(
         mobilityNetworkId: String?,
         query: String,
     ) {
         onSubmit(mobilityNetworkId, query)
-        searchStub(mobilityNetworkId, query) { emission ->
-            _searchResultListFlow.value = emission
+
+        if (queued.hasResponses()) {
+            while (queued.hasResponses()) {
+                _searchResultListFlow.value = queued.nextOr(null)
+            }
+        } else {
+            searchStub(mobilityNetworkId, query) { emission ->
+                _searchResultListFlow.value = emission
+            }
         }
     }
 
-    /** Test helper: manually push a new search result (supports partial/final). */
-    fun updateSearchResults(value: SearchResultList?) {
+    fun enqueueSearchResponses(vararg responses: SearchResultList?) {
+        queued.enqueue(*responses)
+    }
+
+    fun clearQueuedSearchResponses() = queued.clear()
+
+    fun emitSearchSuccess(results: List<SearchResult>) {
+        _searchResultListFlow.value = SearchResultList(resultList = results, isPartial = false)
+    }
+
+    fun emitSearch(value: SearchResultList?) {
         _searchResultListFlow.value = value
     }
+
+    fun updateSearchResults(value: SearchResultList?) = emitSearch(value)
 }

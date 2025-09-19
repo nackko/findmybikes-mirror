@@ -7,8 +7,6 @@
 
 package city.ludos.findmybikes.core.mobility.data.repository
 
-import city.ludos.findmybikes.core.domain.MobilityNetworkException
-import city.ludos.findmybikes.core.domain.MobilityNetworkException.NullId
 import city.ludos.findmybikes.core.mobility.data.datasource.LocalMobilityDataSource
 import city.ludos.findmybikes.core.mobility.data.datasource.RemoteMobilityDataSource
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
@@ -16,47 +14,70 @@ import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.repository.DataSource
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MobilityRepository(
     private val remoteDataSource: RemoteMobilityDataSource,
     private val localDataSource: LocalMobilityDataSource,
 ) : MobilityRepositoryInterface {
-    private val _currentMobilityNetworkDetailsFlow =
-        MutableStateFlow<MobilityNetworkDetails?>(null)
+    private val _currentMobilityNetworkIdFlow = MutableStateFlow<String?>(null)
 
-    override val currentMobilityNetworkDetailsFlow: StateFlow<MobilityNetworkDetails?> = _currentMobilityNetworkDetailsFlow
+    override val currentMobilityNetworkIdFlow: Flow<String?> = _currentMobilityNetworkIdFlow
 
-    override fun setCurrentMobilityNetworkDetails(mobilityNetworkDetails: MobilityNetworkDetails) {
-        _currentMobilityNetworkDetailsFlow.value = mobilityNetworkDetails
+    override fun setCurrentMobilityNetworkId(mobilityNetworkId: String) {
+        _currentMobilityNetworkIdFlow.value = mobilityNetworkId
     }
 
-    private val _currentMobilityNetworkStationListFlow =
-        MutableStateFlow<Result<List<Station>>>(
-            Result.failure(MobilityNetworkException.NotLoaded),
-        )
+    override val currentMobilityNetworkDetailsFlow: Flow<MobilityNetworkDetails?> =
+        _currentMobilityNetworkIdFlow.flatMapLatest { networkId ->
+            networkId?.let {
+                localDataSource.getMobilityNetworkById(networkId)
+            } ?: flowOf(null)
+        }
 
-    override val currentMobilityNetworkStationListFlow: StateFlow<Result<List<Station>>> = _currentMobilityNetworkStationListFlow
+    override val currentMobilityNetworkStationListFlow =
+        _currentMobilityNetworkIdFlow.flatMapLatest { networkId ->
+            networkId?.let {
+                localDataSource.getStationListByMobilityNetwork(
+                    networkId = networkId,
+                )
+            } ?: flowOf(emptyList())
+        }
 
-    override suspend fun refreshMobilityNetworkStationList(
-        allowLocalData: Boolean,
-        mobilityNetworkId: String?,
-    ): Result<DataSource> =
+    override fun getStationStatusById(stationId: String): Flow<Station?> =
+        _currentMobilityNetworkIdFlow
+            .flatMapLatest { networkId ->
+                networkId?.let {
+                    localDataSource.getStationByIdForMobilityNetwork(
+                        mobilityNetworkId = networkId,
+                        stationId = stationId,
+                    )
+                } ?: flowOf(null)
+            }
+
+    override suspend fun refreshCurrentMobilityNetworkStationList(allowLocalData: Boolean): Result<DataSource> =
         runCatching {
-            val networkId = mobilityNetworkId ?: throw NullId
+            val networkId =
+                _currentMobilityNetworkIdFlow
+                    .filterNotNull()
+                    .first()
 
             if (allowLocalData) {
-                val local = localDataSource.getStationListByMobilityNetwork(networkId)
+                val local = localDataSource.getStationListByMobilityNetwork(networkId).first()
                 if (local.isNotEmpty()) {
-                    _currentMobilityNetworkStationListFlow.value = Result.success(local)
                     return@runCatching DataSource.LOCAL
                 }
             }
 
-            val remote: List<Station> = fetchAndCacheStationListForMobilityNetwork(networkId)
-
-            _currentMobilityNetworkStationListFlow.value = Result.success(remote)
+            fetchAndCacheStationListForMobilityNetwork(networkId)
+            setCurrentMobilityNetworkId(networkId)
             DataSource.REMOTE
         }
 

@@ -16,14 +16,13 @@ import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
-import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.feature.originlist.view.filterOn
 import city.ludos.findmybikes.feature.triprecap.ui.toDestinationStationUiModel
@@ -36,6 +35,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -47,7 +47,7 @@ import kotlin.collections.map
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DestinationListViewModel(
     private val getCurrentMobilityNetworkDetailsFlowUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
-    private val getCurrentMobilityNetworkStationListFlowUseCase: GetCurrentMobilityNetworkStationListFlowUseCase,
+    private val getStationStatusByIdFlowUseCase: GetStationStatusByIdFlowUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
     private val setTripDestinationStationUseCase: SetTripDestinationStationUseCase,
     private val get20BestTripListUseCaseFlow: Get20BestTripListUseCaseFlow,
@@ -61,7 +61,10 @@ internal class DestinationListViewModel(
 
     init {
         observeTripDestinationStation()
-        observeBestTripList()
+        viewModelScope.launch {
+            observeBestTripList()
+        }
+
         observeIsFavoriteDestination()
     }
 
@@ -82,21 +85,20 @@ internal class DestinationListViewModel(
     )
 
     internal fun onRowClick(stationId: String) =
-        getCurrentMobilityNetworkStationListFlowUseCase()
-            .value
-            .getOrNull()
-            ?.find { station ->
-                station.id == stationId
-            }?.let { station ->
-                setTripDestinationStationUseCase(
-                    TripStep.DestinationStationStep(
-                        id = stationId,
-                        coordinates = station.coordinates,
-                        name = station.name,
-                        slotCount = station.availability.emptySlotCount,
-                    ),
-                )
-            }
+        viewModelScope.launch {
+            val station =
+                getStationStatusByIdFlowUseCase(
+                    stationId = stationId,
+                ).filterNotNull()
+                    .first()
+            setTripDestinationStationUseCase(
+                TripStep.DestinationStationStep(
+                    id = stationId,
+                    coordinates = station.coordinates,
+                    name = station.name,
+                ),
+            )
+        }
 
     internal fun onPullToRefresh() {
         _uiState.update { uiState ->
@@ -147,7 +149,7 @@ internal class DestinationListViewModel(
         }.launchIn(viewModelScope)
     }
 
-    private fun observeBestTripList() {
+    private suspend fun observeBestTripList() {
         val destinationIsNotNull: Flow<Boolean> =
             getTripDestinationUseCase()
                 .map { it != null }
@@ -158,8 +160,15 @@ internal class DestinationListViewModel(
             .filter { tripList -> tripList.isNotEmpty() }
             .map { tripList ->
                 tripList
-                    .map(Trip::toDestinationStationUiModel)
-                    .distinctBy { station -> station.id }
+                    .map { trip ->
+                        trip.toDestinationStationUiModel(
+                            emptySlotCount = { stationId ->
+                                getEmptySlotCountForStation(
+                                    stationId = stationId,
+                                )
+                            },
+                        )
+                    }.distinctBy { station -> station.id }
             }.onEach { stationUiModelList ->
                 _uiState.update { previousUiState ->
                     previousUiState.copy(
@@ -168,6 +177,12 @@ internal class DestinationListViewModel(
                 }
             }.launchIn(viewModelScope)
     }
+
+    private suspend fun getEmptySlotCountForStation(stationId: String) =
+        getStationStatusByIdFlowUseCase(stationId = stationId)
+            .filterNotNull()
+            .first()
+            .availability.emptySlotCount
 }
 
 @KoverExclude

@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -40,7 +41,10 @@ class Get20BestTripListUseCaseFlow(
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val scope: CoroutineScope,
 ) {
-    operator fun invoke(): StateFlow<List<Trip>> = bestTripListFlow
+    suspend operator fun invoke(): StateFlow<List<Trip>> =
+        withContext(scope.coroutineContext) {
+            bestTripListFlow
+        }
 
     private val bestTripListFlow by lazy {
         combine(
@@ -48,10 +52,10 @@ class Get20BestTripListUseCaseFlow(
             getUserOriginFlowUseCase()
                 .mapNotNull { it.getOrNull() },
             getCurrentMobilityNetworkStationListFlowUseCase(),
-        ) { destination, originUserResult, stationListResponse ->
-            Triple(destination, originUserResult, stationListResponse.getOrNull())
+        ) { destination, originUserResult, stationList ->
+            Triple(destination, originUserResult, stationList)
         }.mapLatest { (destination, originUser, stationList) ->
-            if (destination == null || stationList == null) {
+            if (destination == null) {
                 emptyList()
             } else {
                 computeTrips(
@@ -251,14 +255,12 @@ class Get20BestTripListUseCaseFlow(
                 coordinates = originStation.coordinates,
                 id = originStation.id,
                 name = originStation.name,
-                vehicleCount = originStation.availability.freeBikeCount,
             )
         val destinationStationStep =
             TripStep.DestinationStationStep(
                 coordinates = destinationStation.coordinates,
                 id = destinationStation.id,
                 name = destinationStation.name,
-                slotCount = destinationStation.availability.emptySlotCount,
             )
 
         val firstLeg =

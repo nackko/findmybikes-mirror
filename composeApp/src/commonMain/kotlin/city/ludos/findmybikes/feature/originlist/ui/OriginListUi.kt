@@ -54,6 +54,7 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
                 get20BestTripListUseCaseFlow = getKoin().get(),
                 getTripDestinationUseCase = getKoin().get(),
                 isFavoriteDestinationFlowUseCase = getKoin().get(),
+                getStationStatusByIdFlowUseCase = getKoin().get(),
             )
         }
 

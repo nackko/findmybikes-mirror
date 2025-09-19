@@ -59,6 +59,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseC
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Loading
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Success
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkId
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
@@ -104,6 +105,7 @@ import kotlin.time.ExperimentalTime
 internal class FindViewModel(
     private val startUserLocationUpdateUseCase: StartLocationUpdateUseCase,
     private val getUserOriginFlowUseCase: GetUserOriginFlowUseCase,
+    getCurrentMobilityNetworkIdUseCase: GetCurrentMobilityNetworkId,
     private val getCurrentMobilityNetworkDetailsFlowUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
     private val loadNearestMobilityNetworkStatusUseCase: LoadNearestMobilityNetworkStatusUseCase,
     private val setTabSelectionUseCase: SetTabSelectionUseCase,
@@ -180,6 +182,15 @@ internal class FindViewModel(
                 scope = viewModelScope,
                 started = Eagerly,
                 initialValue = emptyList(),
+            )
+
+    private val currentMobilityNetworkId: StateFlow<String> =
+        getCurrentMobilityNetworkIdUseCase()
+            .filterNotNull()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = "",
             )
 
     private val isCityBikEsRequestInFlight: StateFlow<Boolean> =
@@ -278,6 +289,10 @@ internal class FindViewModel(
     }
 
     internal fun onSearchResultClick(searchResultId: String) {
+        viewModelScope.launch {
+            _uiEventChannel.send(HideBottomSheet)
+        }
+
         val searchResultState = searchState.value
         when (searchResultState) {
             is Error,
@@ -318,12 +333,11 @@ internal class FindViewModel(
                             viewModelScope.launch {
                                 val isFavorite =
                                     isFavoriteDestinationFlowUseCase(
-                                        mobilityNetworkId = getCurrentMobilityNetworkId(),
+                                        mobilityNetworkId = currentMobilityNetworkId.value,
                                         destination = destination,
                                     ).first()
 
                                 setOptimalTripUseCase()
-                                _uiEventChannel.send(HideBottomSheet)
 
                                 _uiState.update { previousUiState ->
                                     previousUiState.copy(
@@ -341,6 +355,10 @@ internal class FindViewModel(
     }
 
     internal fun onFavoriteClick(favoriteId: FavoriteId) {
+        viewModelScope.launch {
+            _uiEventChannel.send(HideBottomSheet)
+        }
+
         favoriteList.value
             .find { favorite -> favorite.id == favoriteId } // could be replaced by a database query?
             ?.let { favorite ->
@@ -349,7 +367,6 @@ internal class FindViewModel(
                 )
                 viewModelScope.launch {
                     setOptimalTripUseCase()
-                    _uiEventChannel.send(HideBottomSheet)
 
                     _uiState.update { previousUiState ->
                         previousUiState.copy(
@@ -395,7 +412,7 @@ internal class FindViewModel(
         viewModelScope.launch {
             tripDestinationFlow.value?.let { destination ->
                 addFavoriteUseCase(
-                    mobilityNetworkId = getCurrentMobilityNetworkId(),
+                    mobilityNetworkId = currentMobilityNetworkId.value,
                     favoriteDestination = destination,
                 )
 
@@ -487,7 +504,7 @@ internal class FindViewModel(
                 tripDestinationFlow.value?.let { destination ->
                     val isFavorite =
                         isFavoriteDestinationFlowUseCase(
-                            mobilityNetworkId = getCurrentMobilityNetworkId(),
+                            mobilityNetworkId = currentMobilityNetworkId.value,
                             destination = destination,
                         ).first()
 
@@ -569,8 +586,6 @@ internal class FindViewModel(
             )
         }
     }
-
-    private fun getCurrentMobilityNetworkId(): String = getCurrentMobilityNetworkDetailsFlowUseCase().value?.id.orEmpty()
 
     private suspend fun buildStatusBarText(): StatusText =
         if (isCityBikEsRequestInFlight.value) {

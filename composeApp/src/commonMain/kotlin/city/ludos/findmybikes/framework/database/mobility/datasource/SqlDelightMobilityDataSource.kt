@@ -7,6 +7,9 @@
 
 package city.ludos.findmybikes.framework.database.mobility.datasource
 
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import city.ludos.findmybikes.core.data.database.FindmybikesDatabase
 import city.ludos.findmybikes.core.data.database.Mobility_network
 import city.ludos.findmybikes.core.data.database.Station
@@ -14,6 +17,9 @@ import city.ludos.findmybikes.core.location.data.datasource.foldForSearch
 import city.ludos.findmybikes.core.mobility.data.datasource.LocalMobilityDataSource
 import city.ludos.findmybikes.core.mobility.data.toDomain
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlin.time.ExperimentalTime
 
 class SqlDelightMobilityDataSource(
@@ -22,6 +28,7 @@ class SqlDelightMobilityDataSource(
         { station -> station.toDomain() },
     private val mobilityNetworkMapper: (Mobility_network) -> MobilityNetworkDetails =
         { mobilityNetwork -> mobilityNetwork.toDomain() },
+    private val scope: CoroutineScope,
 ) : LocalMobilityDataSource {
     override suspend fun markAllStationsAsNotCurrentForNetwork(networkId: String) {
         database.stationsQueries.markAllAsNotCurrentForNetwork(network_id = networkId)
@@ -31,14 +38,42 @@ class SqlDelightMobilityDataSource(
         database.stationsQueries.deleteUntouchedForNetwork(network_id = networkId)
     }
 
-    override suspend fun getStationListByMobilityNetwork(
+    override fun getStationListByMobilityNetwork(
         networkId: String,
-    ): List<city.ludos.findmybikes.core.mobility.domain.entity.Station> =
+    ): Flow<List<city.ludos.findmybikes.core.mobility.domain.entity.Station>> =
         database.stationsQueries
             .selectStationsByNetwork(
                 network_id = networkId,
-            ).executeAsList()
-            .map(transform = stationMapper)
+            ).asFlow()
+            .mapToList(
+                context = scope.coroutineContext,
+            ).map { stationList ->
+                stationList.map { station -> stationMapper(station) }
+            }
+
+    override fun getStationByIdForMobilityNetwork(
+        mobilityNetworkId: String,
+        stationId: String,
+    ): Flow<city.ludos.findmybikes.core.mobility.domain.entity.Station?> =
+        database.stationsQueries
+            .selectStationById(
+                network_id = mobilityNetworkId,
+                station_id = stationId,
+            ).asFlow()
+            .mapToOneOrNull(
+                context = scope.coroutineContext,
+            ).map { station -> station?.toDomain() }
+
+    override fun getMobilityNetworkById(networkId: String): Flow<MobilityNetworkDetails?> =
+        database.mobilityNetworksQueries
+            .selectById(
+                id = networkId,
+            ).asFlow()
+            .mapToOneOrNull(
+                context = scope.coroutineContext,
+            ).map { queryResult ->
+                queryResult?.toDomain()
+            }
 
     @OptIn(ExperimentalTime::class)
     override suspend fun upsertStationListForMobilityNetwork(

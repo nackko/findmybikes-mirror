@@ -9,21 +9,22 @@ package city.ludos.findmybikes.core.mobility.domain.repository
 
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 
 interface MobilityRepositoryInterface {
-    val currentMobilityNetworkStationListFlow: StateFlow<Result<List<Station>>>
+    val currentMobilityNetworkStationListFlow: Flow<List<Station>>
 
-    suspend fun refreshMobilityNetworkStationList(
-        allowLocalData: Boolean,
-        mobilityNetworkId: String?,
-    ): Result<DataSource>
+    val currentMobilityNetworkIdFlow: Flow<String?>
+
+    fun getStationStatusById(stationId: String): Flow<Station?>
+
+    suspend fun refreshCurrentMobilityNetworkStationList(allowLocalData: Boolean): Result<DataSource>
 
     suspend fun getMobilityNetworkList(allowLocalData: Boolean): Result<List<MobilityNetworkDetails>>
 
-    val currentMobilityNetworkDetailsFlow: StateFlow<MobilityNetworkDetails?> // todo: FMB-175 -- Flow from db
+    val currentMobilityNetworkDetailsFlow: Flow<MobilityNetworkDetails?>
 
-    fun setCurrentMobilityNetworkDetails(mobilityNetworkDetails: MobilityNetworkDetails)
+    fun setCurrentMobilityNetworkId(mobilityNetworkId: String)
 }
 
 enum class DataSource { LOCAL, REMOTE }

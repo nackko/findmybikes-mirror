@@ -85,6 +85,8 @@ fun locationModule() =
                 setTripOriginStationUseCase = get(),
                 setTripDestinationStationUseCase = get(),
                 get20BestTripListUseCaseFlow = get(),
+                getStationStatusByIdFlowUseCase = get(),
+                scope = get(),
             )
         }
 

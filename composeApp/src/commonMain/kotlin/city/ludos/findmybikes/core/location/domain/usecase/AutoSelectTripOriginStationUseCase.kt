@@ -49,10 +49,10 @@ class AutoSelectTripOriginStationUseCase(
     }
 
     private fun findNearestAvailableStation(data: AutoSelectionData): TripStep.OriginStationStep? {
-        val stationList = data.stationList.getOrNull()
+        val stationList = data.stationList
         val userLocation = data.origin
 
-        if (stationList.isNullOrEmpty()) {
+        if (stationList.isEmpty()) {
             return null
         }
 
@@ -69,11 +69,10 @@ class AutoSelectTripOriginStationUseCase(
             id = this.id,
             coordinates = this.coordinates,
             name = this.name,
-            vehicleCount = this.availability.freeBikeCount,
         )
 
     private data class AutoSelectionData(
-        val stationList: Result<List<Station>>,
+        val stationList: List<Station>,
         val currentTripOrigin: TripStep.OriginStationStep?,
         val origin: TripStep.Origin,
     )

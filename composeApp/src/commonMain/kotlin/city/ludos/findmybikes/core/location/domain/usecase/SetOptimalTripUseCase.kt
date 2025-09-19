@@ -13,52 +13,66 @@ import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.mobility.data.toAvailabilityLevel
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 class SetOptimalTripUseCase(
     private val setTripOriginStationUseCase: SetTripOriginStationUseCase,
     private val setTripDestinationStationUseCase: SetTripDestinationStationUseCase,
     private val get20BestTripListUseCaseFlow: Get20BestTripListUseCaseFlow,
+    private val getStationStatusByIdFlowUseCase: GetStationStatusByIdFlowUseCase,
+    private val scope: CoroutineScope,
 ) {
-    suspend operator fun invoke() {
-        val trips =
-            get20BestTripListUseCaseFlow()
-                .first { it.isNotEmpty() }
+    suspend operator fun invoke() =
+        withContext(scope.coroutineContext) {
+            val trips =
+                get20BestTripListUseCaseFlow()
+                    .first { it.isNotEmpty() }
 
-        // Prefer a trip whose 2nd leg is Defined and both ends are not CRITICAL.
-        // If none match, fall back to the first trip with a Defined second leg.
-        // If even that doesn't exist, do nothing (no-op)
-        val bestTrip =
-            trips.firstOrNull { trip ->
-                val secondLeg = trip.secondLeg as? TripLeg.Defined ?: return@firstOrNull false
-                val departOk =
-                    (secondLeg.depart as? TripStep.OriginStationStep)
-                        ?.vehicleCount
-                        ?.toAvailabilityLevel() != CRITICAL
-                val arrivalOk =
-                    (secondLeg.arrival as? TripStep.DestinationStationStep)
-                        ?.slotCount
-                        ?.toAvailabilityLevel() != CRITICAL
-                departOk && arrivalOk
-            } ?: trips.firstOrNull { it.secondLeg is TripLeg.Defined } ?: return
+            // Prefer a trip whose 2nd leg is Defined and both ends are not CRITICAL.
+            // If none match, fall back to the first trip with a Defined second leg.
+            // If even that doesn't exist, do nothing (no-op)
+            val bestTrip =
+                trips.firstOrNull { trip ->
+                    val secondLeg = trip.secondLeg as? TripLeg.Defined ?: return@firstOrNull false
+                    val secondLegDepartAvailability =
+                        getStationStatusByIdFlowUseCase(
+                            stationId = (secondLeg.depart as? TripStep.OriginStationStep)?.id.orEmpty(),
+                        ).first()
+                            ?.availability
+                            ?.freeBikeCount
+                            ?.toAvailabilityLevel() ?: CRITICAL
 
-        val directWalkDuration =
-            (bestTrip.firstLeg as TripLeg.Defined)
-                .depart.coordinates
-                .durationTo(
-                    to = (bestTrip.thirdLeg as TripLeg.Defined).arrival.coordinates,
-                    by = VehicleType.Legs,
+                    val secondLegArrivalAvailability =
+                        getStationStatusByIdFlowUseCase(
+                            stationId = (secondLeg.arrival as? TripStep.DestinationStationStep)?.id.orEmpty(),
+                        ).first()
+                            ?.availability
+                            ?.emptySlotCount
+                            ?.toAvailabilityLevel() ?: CRITICAL
+
+                    secondLegDepartAvailability != CRITICAL && secondLegArrivalAvailability != CRITICAL
+                } ?: trips.firstOrNull { it.secondLeg is TripLeg.Defined } ?: return@withContext
+
+            val directWalkDuration =
+                (bestTrip.firstLeg as TripLeg.Defined)
+                    .depart.coordinates
+                    .durationTo(
+                        to = (bestTrip.thirdLeg as TripLeg.Defined).arrival.coordinates,
+                        by = VehicleType.Legs,
+                    )
+
+            val secondLeg = bestTrip.secondLeg as TripLeg.Defined
+
+            if (bestTrip.totalDuration < directWalkDuration) {
+                setTripOriginStationUseCase(
+                    originStationStep = secondLeg.depart as TripStep.OriginStationStep,
                 )
-
-        val secondLeg = bestTrip.secondLeg as TripLeg.Defined
-
-        if (bestTrip.totalDuration < directWalkDuration) {
-            setTripOriginStationUseCase(
-                originStationStep = secondLeg.depart as TripStep.OriginStationStep,
-            )
-            setTripDestinationStationUseCase(
-                destinationStationStep = secondLeg.arrival as TripStep.DestinationStationStep,
-            )
+                setTripDestinationStationUseCase(
+                    destinationStationStep = secondLeg.arrival as TripStep.DestinationStationStep,
+                )
+            }
         }
-    }
 }

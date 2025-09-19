@@ -24,7 +24,6 @@ import city.ludos.findmybikes.core.favorite.domain.usecase.SetPendingFavoriteCha
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
-import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
 import city.ludos.findmybikes.fake.core.favorite.data.repository.FakeFavoriteRepository
@@ -62,14 +61,7 @@ class DestinationSheetViewModelTest {
         val mobilityRepo =
             FakeSuccessMobilityRepository(
                 stationList = emptyList(),
-                initialMobilityNetworkDetails =
-                    MobilityNetworkDetails(
-                        id = id,
-                        name = "TestNet",
-                        location = Coordinates(0.0, 0.0),
-                        city = "X",
-                        country = "Y",
-                    ),
+                initialMobilityNetworkId = id,
             )
         return GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
     }

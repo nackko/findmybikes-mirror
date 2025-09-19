@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 
 @Composable
 fun DestinationSheetSearchResultListItemTitle(
@@ -20,6 +21,10 @@ fun DestinationSheetSearchResultListItemTitle(
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
-        modifier = modifier,
+        modifier =
+            modifier
+                .testTag(tag = SEARCH_RESULT_TITLE_TAG),
     )
 }
+
+internal const val SEARCH_RESULT_TITLE_TAG = "DestinationSheetUi:ResultItem:Title"

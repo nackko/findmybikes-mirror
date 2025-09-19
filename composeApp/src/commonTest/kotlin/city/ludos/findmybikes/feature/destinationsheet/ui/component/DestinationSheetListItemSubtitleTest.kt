@@ -24,6 +24,6 @@ class DestinationSheetListItemSubtitleTest {
                 )
             }
 
-            onNodeWithTag(LIST_ITEM_SUBTITLE_TAG).assertIsDisplayed()
+            onNodeWithTag(SEARCH_RESULT_SUBTITLE_TAG).assertIsDisplayed()
         }
 }

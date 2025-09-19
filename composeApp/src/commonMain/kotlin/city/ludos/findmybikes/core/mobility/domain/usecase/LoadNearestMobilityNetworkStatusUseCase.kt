@@ -16,7 +16,7 @@ class LoadNearestMobilityNetworkStatusUseCase(
     private val getLocationUseCase: GetUserOriginFlowUseCase,
     private val getMobilityNetworkListUseCase: GetMobilityNetworkListUseCase,
     private val getNearestMobilityNetworkDetailsUseCase: GetNearestMobilityNetworkDetailsUseCase,
-    private val setCurrentMobilityNetworkDetailsUseCase: SetCurrentMobilityNetworkDetailsUseCase,
+    private val setCurrentMobilityNetworkUseCase: SetCurrentMobilityNetworkUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
 ) {
     suspend operator fun invoke(): Result<Unit> =
@@ -44,7 +44,7 @@ class LoadNearestMobilityNetworkStatusUseCase(
                                 networkList = networkList,
                                 userCoordinates = originUser.coordinates,
                             )
-                        setCurrentMobilityNetworkDetailsUseCase(
+                        setCurrentMobilityNetworkUseCase(
                             mobilityNetworkDetails = nearestMobilityNetwork,
                         )
                         refreshMobilityNetworkStatusUseCase(

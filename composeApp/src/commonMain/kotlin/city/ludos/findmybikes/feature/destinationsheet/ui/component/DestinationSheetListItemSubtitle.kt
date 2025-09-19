@@ -23,8 +23,8 @@ fun DestinationSheetListItemSubtitle(
         style = MaterialTheme.typography.bodySmall,
         modifier =
             modifier
-                .testTag(tag = LIST_ITEM_SUBTITLE_TAG),
+                .testTag(tag = SEARCH_RESULT_SUBTITLE_TAG),
     )
 }
 
-internal const val LIST_ITEM_SUBTITLE_TAG = "DestinationSheetListItemSubtitle:text"
+internal const val SEARCH_RESULT_SUBTITLE_TAG = "DestinationSheetListItemSubtitle:text"

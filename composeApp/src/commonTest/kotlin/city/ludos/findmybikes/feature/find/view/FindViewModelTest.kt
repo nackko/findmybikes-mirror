@@ -37,12 +37,10 @@ import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATI
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
-import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
 import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
-import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.DiscardPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
@@ -59,17 +57,14 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationF
 import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetNearestMobilityNetworkDetailsUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkId
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.SetCurrentMobilityNetworkDetailsUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.SetCurrentMobilityNetworkUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
 import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
 import city.ludos.findmybikes.fake.core.favorite.data.repository.FakeFavoriteRepository
@@ -92,12 +87,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Ignore
@@ -113,10 +111,28 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
+private suspend fun <T> StateFlow<T>.awaitValue(
+    timeoutMs: Long = 5_000,
+    predicate: (T) -> Boolean,
+): T =
+    withTimeout(timeoutMs) {
+        val current = value
+        if (predicate(current)) return@withTimeout current
+        first { predicate(it) }
+    }
+
+private suspend fun <T> Flow<T>.awaitValue(
+    timeoutMs: Long = 5_000,
+    predicate: (T) -> Boolean,
+): T =
+    withTimeout(timeoutMs) {
+        first { predicate(it) }
+    }
+
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class FindViewModelTest {
     private fun createLoadNearestUseCase(
-        locationRepository: LocationRepositoryInterface =
+        locationRepository: city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface =
             FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6))),
         mobilityRepository: MobilityRepositoryInterface =
             FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList),
@@ -125,17 +141,18 @@ class FindViewModelTest {
         LoadNearestMobilityNetworkStatusUseCase(
             getLocationUseCase = GetUserOriginFlowUseCase(locationRepository),
             getMobilityNetworkListUseCase =
-                GetMobilityNetworkListUseCase(
+                city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase(
                     mobilityRepository = mobilityRepository,
                     appStateRepository = appStateRepository,
                 ),
-            getNearestMobilityNetworkDetailsUseCase = GetNearestMobilityNetworkDetailsUseCase(),
-            setCurrentMobilityNetworkDetailsUseCase = SetCurrentMobilityNetworkDetailsUseCase(mobilityRepository),
+            getNearestMobilityNetworkDetailsUseCase =
+                city.ludos.findmybikes.core.mobility.domain.usecase
+                    .GetNearestMobilityNetworkDetailsUseCase(),
+            setCurrentMobilityNetworkUseCase = SetCurrentMobilityNetworkUseCase(mobilityRepository),
             refreshMobilityNetworkStatusUseCase =
                 RefreshMobilityNetworkStatusUseCase(
                     mobilityRepository = mobilityRepository,
                     appStateRepository = appStateRepository,
-                    getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepository),
                 ),
         )
 
@@ -157,10 +174,10 @@ class FindViewModelTest {
         }
 
     private fun makeViewModel(
-        locationRepo: LocationRepositoryInterface,
+        locationRepo: city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface,
         mobilityRepo: MobilityRepositoryInterface,
         appStateRepo: FakeEmptyAppStateRepository,
-        favoriteRepo: FavoriteRepositoryInterface,
+        favoriteRepo: city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface,
         scope: CoroutineScope,
         testClock: Clock = Clock.System,
     ): FindViewModel {
@@ -178,29 +195,49 @@ class FindViewModelTest {
         val autoSelectTripOriginStationUseCase =
             AutoSelectTripOriginStationUseCase(
                 getUserLocationFlowUseCase = getUserOriginFlowUseCase,
-                getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo),
+                getCurrentMobilityNetworkStationListFlowUseCase =
+                    city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase(
+                        mobilityRepo,
+                    ),
                 getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo),
-                setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
+                setTripOriginStationUseCase =
+                    city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase(
+                        locationRepo,
+                    ),
             )
 
         val setOptimalTripUseCase =
             SetOptimalTripUseCase(
-                setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
+                setTripOriginStationUseCase =
+                    city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase(
+                        locationRepo,
+                    ),
                 setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
                 get20BestTripListUseCaseFlow =
                     Get20BestTripListUseCaseFlow(
                         getUserOriginFlowUseCase = getUserOriginFlowUseCase,
-                        getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo),
+                        getCurrentMobilityNetworkStationListFlowUseCase =
+                            city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase(
+                                mobilityRepo,
+                            ),
                         getTripDestinationUseCase = getTripDestinationFlowUseCase,
                         scope = scope,
                     ),
+                getStationStatusByIdFlowUseCase =
+                    city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase(
+                        mobilityRepo,
+                    ),
+                scope = scope,
             )
 
         val clearTripUseCase =
             ClearTripUseCase(
                 setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
                 setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo),
+                setTripOriginStationUseCase =
+                    city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase(
+                        locationRepo,
+                    ),
                 autoSelectTripOriginStationUseCase = autoSelectTripOriginStationUseCase,
             )
 
@@ -236,12 +273,15 @@ class FindViewModelTest {
             RefreshMobilityNetworkStatusUseCase(
                 mobilityRepository = mobilityRepo,
                 appStateRepository = appStateRepo,
-                getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo),
             )
+
+        // NEW: FindViewModel now also depends on the current network id flow use case
+        val getCurrentMobilityNetworkIdUseCase = GetCurrentMobilityNetworkId(mobilityRepo)
 
         return FindViewModel(
             startUserLocationUpdateUseCase = startLocationUpdateUseCase,
             getUserOriginFlowUseCase = getUserOriginFlowUseCase,
+            getCurrentMobilityNetworkIdUseCase = getCurrentMobilityNetworkIdUseCase,
             getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo),
             loadNearestMobilityNetworkStatusUseCase = loadNearestMobilityNetworkStatusUseCase,
             setTabSelectionUseCase = setTabSelectionUseCase,
@@ -255,7 +295,7 @@ class FindViewModelTest {
             getMobilityNetworkStationListLastUpdatedInstantUseCase = getMobilityNetworkStationListLastUpdatedUseCase,
             getMobilityNetworkStationListAgeDurationUseCase = calculateMobilityNetworkStationListAgeUseCase,
             isMobilityNetworkStatusOutdatedUseCase = isMobilityNetworkStatusOutdatedUseCase,
-            refreshMobilityNetworkStatusUseCase = refreshMobilityNetworkStatusUseCase, // <-- NEW ARG
+            refreshMobilityNetworkStatusUseCase = refreshMobilityNetworkStatusUseCase,
             isCityBikEsRequestInFlightUseCase = IsCityBikEsRequestInFlightUseCase(appStateRepo),
             addFavoriteUseCase = addFavoriteUseCase,
             isFavoriteDestinationFlowUseCase = isFavoriteDestinationFlowUseCase,
@@ -304,7 +344,24 @@ class FindViewModelTest {
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
             val stations = dummyMobilityNetworkMultipleStations().stationList
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = stations)
+
+            val details =
+                MobilityNetworkDetails(
+                    id = "net-1",
+                    name = "Vélo MTL",
+                    location = Coordinates(1.0, 2.0),
+                    city = "Montreal",
+                    country = "Canada",
+                )
+
+            // Seed the mobility repo with the network so details flow can emit
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = stations,
+                    networkList = listOf(details),
+                    initialMobilityNetworkId = details.id, // optional if you keep the SetCurrent… call
+                )
+
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -313,21 +370,16 @@ class FindViewModelTest {
                 vm.stopPeriodicUpdates()
                 advanceUntilIdle()
 
-                val details =
-                    MobilityNetworkDetails(
-                        id = "net-1",
-                        name = "Vélo MTL",
-                        location = Coordinates(1.0, 2.0),
-                        city = "Montreal",
-                        country = "Canada",
-                    )
-                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(details)
-
+                // Optional: harmless if initialMobilityNetworkId set; keeps intent explicit.
+                SetCurrentMobilityNetworkUseCase(mobilityRepo)(details)
                 advanceUntilIdle()
 
-                assertEquals("Vélo MTL", vm.uiState.value.topBarTitleMobilityNetworkName)
-                assertEquals("Montreal", vm.uiState.value.topBarSubtitleCity)
-                assertEquals("Canada", vm.uiState.value.topBarSubtitleCountry)
+                // Await until the UI reflects the emitted details to avoid races
+                val state = vm.uiState.first { it.topBarTitleMobilityNetworkName != null }
+
+                assertEquals("Vélo MTL", state.topBarTitleMobilityNetworkName)
+                assertEquals("Montreal", state.topBarSubtitleCity)
+                assertEquals("Canada", state.topBarSubtitleCountry)
             } finally {
                 vm.viewModelScope.cancel()
             }
@@ -337,7 +389,8 @@ class FindViewModelTest {
     fun `observeTripDestination toggles isTripOriginRecapVisible`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(10.0, 10.0)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -370,7 +423,8 @@ class FindViewModelTest {
     fun `onSearchResultClick with non existing id is a no-op`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -395,7 +449,8 @@ class FindViewModelTest {
 
                 vm.uiEventChannel.test {
                     vm.onSearchResultClick("missing-id")
-                    expectNoEvents()
+                    // VM emits HideBottomSheet at the start
+                    assertEquals(FindUiEvent.HideBottomSheet, awaitItem())
                     cancelAndIgnoreRemainingEvents()
                 }
 
@@ -410,7 +465,8 @@ class FindViewModelTest {
     fun `onLocationPermissionNotGranted emits LaunchLocationPermissionRequest event and sets naughty button visible`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -436,7 +492,8 @@ class FindViewModelTest {
     fun `onLocationPermissionDenied sets naughty button visible`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -454,7 +511,8 @@ class FindViewModelTest {
     fun `onNaughtyButtonClick emits OpenAppSettings event`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -474,7 +532,8 @@ class FindViewModelTest {
     fun `onPageSelected with ORIGIN emits HideBottomSheet event`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -494,7 +553,8 @@ class FindViewModelTest {
     fun `onPageSelected with DESTINATION emits ExpandBottomSheet event when no trip destination set`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -513,7 +573,8 @@ class FindViewModelTest {
     fun `onPageSelected with DESTINATION and existing trip destination emits no event`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(10.0, 20.0)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -522,7 +583,6 @@ class FindViewModelTest {
                     id = "dest-1",
                     coordinates = Coordinates(0.0, 0.0),
                     name = "Home",
-                    slotCount = 3,
                 )
             SetTripDestinationStationUseCase(locationRepo)(destStation)
             SetTripDestinationUseCase(locationRepo)(
@@ -549,7 +609,8 @@ class FindViewModelTest {
         runTest {
             val coordinates = Coordinates(latitude = 45.5, longitude = -73.6)
             val locationRepo = FakeSuccessLocationRepository(Result.success(coordinates))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -571,7 +632,8 @@ class FindViewModelTest {
     fun `onLocationPermissionGranted with PermissionDenied exception emits LaunchLocationPermissionRequest event`() =
         runTest {
             val locationRepo = FakeFailureLocationRepository(PermissionDenied)
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -591,7 +653,8 @@ class FindViewModelTest {
     fun `onLocationPermissionGranted with PermissionDeniedForever exception emits OpenAppSettings event`() =
         runTest {
             val locationRepo = FakeFailureLocationRepository(PermissionDeniedForever)
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -611,7 +674,8 @@ class FindViewModelTest {
     fun `onLocationPermissionGranted with NoTracking exception shows appropriate error message`() =
         runTest {
             val locationRepo = FakeFailureLocationRepository(NoTracking)
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -630,7 +694,8 @@ class FindViewModelTest {
     fun `onLocationPermissionGranted with Waiting exception updates status bar text`() =
         runTest {
             val locationRepo = FakeFailureLocationRepository(Waiting)
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -653,7 +718,8 @@ class FindViewModelTest {
         runTest {
             val errorMessage = "Custom location error"
             val locationRepo = FakeFailureLocationRepository(UserLocationUpdateException.Error(errorMessage))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -674,7 +740,8 @@ class FindViewModelTest {
         runTest {
             val unknownException = RuntimeException("Unknown location error")
             val locationRepo = FakeFailureLocationRepository(unknownException)
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -730,7 +797,8 @@ class FindViewModelTest {
     fun `onSearchResultClick makes clear FAB visible`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
             val favoriteRepo = makeFavoriteRepo()
 
@@ -763,7 +831,10 @@ class FindViewModelTest {
     fun `onClearButtonClick resets trip, emits ExpandBottomSheet, hides clear FAB`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                )
             val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = ORIGIN)
             val favoriteRepo = makeFavoriteRepo()
 
@@ -771,6 +842,19 @@ class FindViewModelTest {
             vm.stopPeriodicUpdates()
             advanceUntilIdle()
 
+            // ✅ Seed an active network so autoSelectTripOriginStationUseCase can complete
+            val net =
+                MobilityNetworkDetails(
+                    id = "net-clear",
+                    name = "NetClear",
+                    location = Coordinates(0.0, 0.0),
+                    city = "City",
+                    country = "Country",
+                )
+            SetCurrentMobilityNetworkUseCase(mobilityRepo)(net)
+            advanceUntilIdle()
+
+            // Have a destination so Clear actually clears something
             locationRepo.setTripDestination(
                 TripStep.Destination.DestinationStation(
                     coordinates = Coordinates(45.6, -73.6),
@@ -782,17 +866,20 @@ class FindViewModelTest {
 
             vm.onPageSelected(DESTINATION)
             advanceUntilIdle()
-
             assertTrue(vm.uiState.value.isClearFloatingActionButtonVisible)
 
+            // Collect the event. Use advanceUntilIdle after the click to flush launched jobs.
             vm.uiEventChannel.test {
                 vm.onClearButtonClick()
+                advanceUntilIdle() // let clearTrip + autoSelect finish and send the event
                 assertEquals(FindUiEvent.ExpandBottomSheet, awaitItem())
                 cancelAndIgnoreRemainingEvents()
             }
 
             advanceUntilIdle()
             assertFalse(vm.uiState.value.isClearFloatingActionButtonVisible)
+
+            vm.viewModelScope.cancel()
         }
 
     @Test
@@ -801,7 +888,8 @@ class FindViewModelTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val favoriteRepo = makeFavoriteRepo()
 
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val now = Clock.System.now()
             val appStateRepo =
                 FakeEmptyAppStateRepository(
@@ -841,7 +929,8 @@ class FindViewModelTest {
     fun `status bar shows minutes ago text when age duration is greater than 0`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val favoriteRepo = makeFavoriteRepo()
 
             val now = Clock.System.now()
@@ -885,7 +974,8 @@ class FindViewModelTest {
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val favoriteRepo = makeFavoriteRepo()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val now = Clock.System.now()
             val appStateRepo =
                 FakeEmptyAppStateRepository(
@@ -922,7 +1012,8 @@ class FindViewModelTest {
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val favoriteRepo = makeFavoriteRepo()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val now = Clock.System.now()
             val appStateRepo =
                 FakeEmptyAppStateRepository(
@@ -966,12 +1057,12 @@ class FindViewModelTest {
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val favoriteRepo = makeFavoriteRepo()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val now = Clock.System.now()
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo =
                 FakeEmptyAppStateRepository(
                     initialTabSelection = DESTINATION,
-                    nowProvider = { now },
+                    nowProvider = { Clock.System.now() },
                 )
             appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
 
@@ -982,10 +1073,6 @@ class FindViewModelTest {
                     appStateRepo,
                     favoriteRepo,
                     this,
-                    testClock =
-                        object : Clock {
-                            override fun now() = now
-                        },
                 )
 
             vm.stopPeriodicUpdates()
@@ -1001,7 +1088,8 @@ class FindViewModelTest {
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val favoriteRepo = makeFavoriteRepo()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val now = Clock.System.now()
             val twoMinutesAgo = now - BuildKonfig.MOBILITY_NETWORK_LIST_TTL_SECONDS.minutes
             val appStateRepo =
@@ -1034,7 +1122,8 @@ class FindViewModelTest {
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val favoriteRepo = makeFavoriteRepo()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val now = Clock.System.now()
             val thirtySecondsAgo = now - 30.seconds
             val appStateRepo =
@@ -1067,7 +1156,8 @@ class FindViewModelTest {
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val favoriteRepo = makeFavoriteRepo()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -1085,7 +1175,8 @@ class FindViewModelTest {
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val favoriteRepo = makeFavoriteRepo()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -1101,7 +1192,8 @@ class FindViewModelTest {
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val favoriteRepo = makeFavoriteRepo()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val now = Clock.System.now()
             val appStateRepo = FakeEmptyAppStateRepository(nowProvider = { now })
 
@@ -1143,7 +1235,8 @@ class FindViewModelTest {
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val favoriteRepo = makeFavoriteRepo()
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val now = Clock.System.now()
             val appStateRepo = FakeEmptyAppStateRepository(nowProvider = { now })
             appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
@@ -1168,7 +1261,10 @@ class FindViewModelTest {
                 appStateRepo.setNetworkBusy(true)
                 advanceUntilIdle()
                 assertIs<StatusText.Plain>(vm.uiState.value.statusBarText)
-                assertEquals(Res.string.downloading, (vm.uiState.value.statusBarText as StatusText.Plain).stringResource)
+                assertEquals(
+                    Res.string.downloading,
+                    (vm.uiState.value.statusBarText as StatusText.Plain).stringResource,
+                )
 
                 appStateRepo.setNetworkBusy(false)
                 advanceUntilIdle()
@@ -1187,7 +1283,8 @@ class FindViewModelTest {
     fun `AddFavorite FAB is visible on DESTINATION when a destination exists and it is not a favorite`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = ORIGIN)
             val favoriteRepo = makeFavoriteRepo()
 
@@ -1229,7 +1326,8 @@ class FindViewModelTest {
     fun `onAddFavoriteButtonClick adds destination to favorites and hides AddFavorite FAB`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = ORIGIN)
             val favoriteRepo = makeFavoriteRepo()
 
@@ -1254,7 +1352,7 @@ class FindViewModelTest {
                         city = "City",
                         country = "Country",
                     )
-                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                SetCurrentMobilityNetworkUseCase(mobilityRepo)(net)
                 advanceUntilIdle()
 
                 val dest =
@@ -1289,7 +1387,8 @@ class FindViewModelTest {
     fun `AddFavorite FAB is hidden on DESTINATION when destination is already favorite`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = ORIGIN)
             val favoriteRepo = makeFavoriteRepo()
 
@@ -1315,7 +1414,7 @@ class FindViewModelTest {
                         city = "City",
                         country = "Country",
                     )
-                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                SetCurrentMobilityNetworkUseCase(mobilityRepo)(net)
                 advanceUntilIdle()
 
                 // Seed a destination and make it a favorite
@@ -1328,7 +1427,14 @@ class FindViewModelTest {
                 SetTripDestinationUseCase(locationRepo)(dest)
                 favoriteRepo.setFavoritesForNetwork(
                     net.id,
-                    listOf(Favorite(id = "addr:${dest.name}", displayName = dest.name, uiIndex = 0, destination = dest)),
+                    listOf(
+                        Favorite(
+                            id = "addr:${dest.name}",
+                            displayName = dest.name,
+                            uiIndex = 0,
+                            destination = dest,
+                        ),
+                    ),
                 )
                 advanceUntilIdle()
 
@@ -1350,7 +1456,8 @@ class FindViewModelTest {
     fun `onSearchResultClick hides AddFavorite FAB when clicked result is already favorite`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = DESTINATION)
             val favoriteRepo = makeFavoriteRepo()
 
@@ -1376,7 +1483,7 @@ class FindViewModelTest {
                         city = "City",
                         country = "Country",
                     )
-                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                SetCurrentMobilityNetworkUseCase(mobilityRepo)(net)
                 advanceUntilIdle()
 
                 // Provide a search result and pre-favorite the corresponding destination
@@ -1403,7 +1510,7 @@ class FindViewModelTest {
                 )
                 advanceUntilIdle()
 
-                // Click that result: VM should detect it's a favorite (flow.first()) and hide AddFavorite FAB
+                // Click that result
                 vm.uiEventChannel.test {
                     vm.onSearchResultClick("place-123")
                     assertEquals(FindUiEvent.HideBottomSheet, awaitItem())
@@ -1425,7 +1532,8 @@ class FindViewModelTest {
     fun `onFavoriteClick selects favorite destination, hides AddFavorite FAB, shows Clear FAB, and hides bottom sheet`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = DESTINATION)
             val favoriteRepo = makeFavoriteRepo()
 
@@ -1443,7 +1551,7 @@ class FindViewModelTest {
                         city = "City",
                         country = "Country",
                     )
-                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                SetCurrentMobilityNetworkUseCase(mobilityRepo)(net)
                 advanceUntilIdle()
 
                 // Seed one favorite for that network
@@ -1469,7 +1577,6 @@ class FindViewModelTest {
                 vm.onPageSelected(DESTINATION)
                 advanceUntilIdle()
 
-                // Use the proper Turbine test block like other tests
                 vm.uiEventChannel.test {
                     vm.onFavoriteClick("fav-1")
                     assertEquals(FindUiEvent.HideBottomSheet, awaitItem())
@@ -1490,7 +1597,23 @@ class FindViewModelTest {
     fun `edit, save, discard FABs react to sheet visibility, favorites, and edit-mode`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+
+            // Define the network up front and seed the fake repo with it
+            val net =
+                MobilityNetworkDetails(
+                    id = "net-fab",
+                    name = "NetFab",
+                    location = Coordinates(1.0, 2.0),
+                    city = "City",
+                    country = "Country",
+                )
+
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                    networkList = listOf(net), // <-- IMPORTANT
+                    initialMobilityNetworkId = net.id, // <-- ensure details flow is non-null
+                )
 
             val appStateRepo =
                 FakeEmptyAppStateRepository(
@@ -1504,9 +1627,9 @@ class FindViewModelTest {
                 vm.stopPeriodicUpdates()
                 advanceUntilIdle()
 
-                val net = MobilityNetworkDetails("net-fab", "NetFab", Coordinates(1.0, 2.0), "City", "Country")
-                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
-                advanceUntilIdle()
+                // We already set the current network via initialMobilityNetworkId; calling this again is harmless:
+                // SetCurrentMobilityNetworkUseCase(mobilityRepo)(net)
+                // advanceUntilIdle()
 
                 val dest =
                     TripStep.Destination.DestinationAddress(
@@ -1516,7 +1639,14 @@ class FindViewModelTest {
                     )
                 favoriteRepo.setFavoritesForNetwork(
                     net.id,
-                    listOf(Favorite(id = "addr:${dest.name}", displayName = dest.name, uiIndex = 0, destination = dest)),
+                    listOf(
+                        Favorite(
+                            id = "addr:${dest.name}",
+                            displayName = dest.name,
+                            uiIndex = 0,
+                            destination = dest,
+                        ),
+                    ),
                 )
                 advanceUntilIdle()
 
@@ -1532,9 +1662,16 @@ class FindViewModelTest {
                 assertFalse(vm.uiState.value.isFavoriteListSaveFabVisible)
                 assertFalse(vm.uiState.value.isFavoriteListDiscardFabVisible)
 
-                // Seed pending changes so Save FAB can be visible in edit mode
+                // Seed pending so Save can be visible in edit mode
                 appStateRepo.setPendingFavoriteChanges(
-                    listOf(Favorite(id = "addr:${dest.name}", displayName = dest.name, uiIndex = 1, destination = dest)),
+                    listOf(
+                        Favorite(
+                            id = "addr:${dest.name}",
+                            displayName = dest.name,
+                            uiIndex = 1,
+                            destination = dest,
+                        ),
+                    ),
                 )
 
                 // Enter edit mode → save+discard show, edit hides
@@ -1568,7 +1705,24 @@ class FindViewModelTest {
     fun `onDestinationSheetFullscreenChange toggles repository visibility and FABs`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+
+            // Define the network up front
+            val net =
+                MobilityNetworkDetails(
+                    id = "net-full",
+                    name = "NetFull",
+                    location = Coordinates(0.0, 0.0),
+                    city = "City",
+                    country = "Country",
+                )
+
+            // Seed fake repo with this network and make it current so detailsFlow != null immediately
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                    networkList = listOf(net),
+                    initialMobilityNetworkId = net.id,
+                )
 
             val appStateRepo =
                 FakeEmptyAppStateRepository(
@@ -1582,16 +1736,7 @@ class FindViewModelTest {
                 vm.stopPeriodicUpdates()
                 advanceUntilIdle()
 
-                // Active network + one favorite
-                val net =
-                    MobilityNetworkDetails(
-                        id = "net-full",
-                        name = "NetFull",
-                        location = Coordinates(0.0, 0.0),
-                        city = "City",
-                        country = "Country",
-                    )
-                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                // Seed one favorite for the active network
                 val fav = TripStep.Destination.DestinationPlace(Coordinates(9.0, 9.0), "FavPlace", null)
                 favoriteRepo.setFavoritesForNetwork(net.id, listOf(Favorite("pl:${fav.name}", fav.name, 0, fav)))
                 advanceUntilIdle()
@@ -1600,7 +1745,7 @@ class FindViewModelTest {
                 assertTrue(vm.uiState.value.isEditFavoriteListFabVisible)
                 assertFalse(vm.uiState.value.isFavoriteListSaveFabVisible)
 
-                // Go FULLSCREEN → repo visibility FULLSCREEN, FABs hidden
+                // Go FULLSCREEN → repo visibility FULLSCREEN, all FABs hidden
                 vm.onDestinationSheetFullscreenChange(isFullscreen = true)
                 advanceUntilIdle()
                 assertEquals(FULLSCREEN, appStateRepo.destinationSheetVisibility.first())
@@ -1608,7 +1753,7 @@ class FindViewModelTest {
                 assertFalse(vm.uiState.value.isFavoriteListSaveFabVisible)
                 assertFalse(vm.uiState.value.isFavoriteListDiscardFabVisible)
 
-                // Leave fullscreen → since current != HIDDEN, VM sets EXPANDED; edit FAB visible again
+                // Leave fullscreen → VM sets EXPANDED (since current != HIDDEN); edit FAB visible again
                 vm.onDestinationSheetFullscreenChange(isFullscreen = false)
                 advanceUntilIdle()
                 assertEquals(EXPANDED, appStateRepo.destinationSheetVisibility.first())
@@ -1619,7 +1764,7 @@ class FindViewModelTest {
                 advanceUntilIdle()
                 assertFalse(vm.uiState.value.isEditFavoriteListFabVisible)
 
-                // …then call "leave fullscreen" again → should remain HIDDEN (VM guard), FABs still hidden
+                // …then call "leave fullscreen" again → should remain HIDDEN; FABs still hidden
                 vm.onDestinationSheetFullscreenChange(isFullscreen = false)
                 advanceUntilIdle()
                 assertEquals(HIDDEN, appStateRepo.destinationSheetVisibility.first())
@@ -1635,7 +1780,15 @@ class FindViewModelTest {
     fun `onDestinationSheetDidExpand and DidHide update visibility and FABs`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+
+            // Seed the fake with the network you’ll use and make it current
+            val net = MobilityNetworkDetails("net-vis", "NetVis", Coordinates(0.0, 0.0), "City", "Country")
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                    networkList = listOf(net), // <-- critical
+                    initialMobilityNetworkId = net.id, // <-- ensures details flow != null
+                )
 
             val appStateRepo =
                 FakeEmptyAppStateRepository(
@@ -1649,9 +1802,7 @@ class FindViewModelTest {
                 vm.stopPeriodicUpdates()
                 advanceUntilIdle()
 
-                // Active network + one favorite
-                val net = MobilityNetworkDetails("net-vis", "NetVis", Coordinates(0.0, 0.0), "City", "Country")
-                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                // Pre-seed one favorite for the *current* network
                 val fav = TripStep.Destination.DestinationStation(Coordinates(1.0, 1.0), "FavSt", "st-1")
                 favoriteRepo.setFavoritesForNetwork(net.id, listOf(Favorite("st:${fav.stationId}", fav.name, 0, fav)))
                 advanceUntilIdle()
@@ -1681,7 +1832,8 @@ class FindViewModelTest {
     fun `edit FAB hidden when sheet is EXPANDED but favorites list is empty`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
 
             // Start with sheet EXPANDED but we won't seed any favorites
             val appStateRepo =
@@ -1698,7 +1850,7 @@ class FindViewModelTest {
 
                 // Set active network (favorite flow is per-network, but we keep it empty)
                 val net = MobilityNetworkDetails("net-empty", "Empty", Coordinates(0.0, 0.0), "City", "Country")
-                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                SetCurrentMobilityNetworkUseCase(mobilityRepo)(net)
                 advanceUntilIdle()
 
                 // EXPANDED + empty favorites → edit FAB should be hidden, save/discard hidden
@@ -1714,12 +1866,22 @@ class FindViewModelTest {
     fun `visibility change resets edit mode and toggles FABs correctly`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+
+            // define the network FIRST
+            val net = MobilityNetworkDetails("net-reset", "Reset", Coordinates(0.0, 0.0), "City", "Country")
+
+            // seed the fake with that network and set it current so detailsFlow != null
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                    networkList = listOf(net),
+                    initialMobilityNetworkId = net.id,
+                )
 
             val appStateRepo =
                 FakeEmptyAppStateRepository(
                     initialTabSelection = DESTINATION,
-                    initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
+                    initialDestinationSheetVisibility = EXPANDED,
                 )
             val favoriteRepo = makeFavoriteRepo()
 
@@ -1729,19 +1891,19 @@ class FindViewModelTest {
                 vm.stopPeriodicUpdates()
                 advanceUntilIdle()
 
-                val net = MobilityNetworkDetails("net-reset", "Reset", Coordinates(0.0, 0.0), "City", "Country")
-                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                // seed one favorite for the current network
                 val fav =
                     TripStep.Destination.DestinationAddress(
                         Coordinates(1.0, 1.0),
                         "Fav Reset",
-                        Address(road = "Main"),
+                        city.ludos.findmybikes.core.domain.location.entity
+                            .Address(road = "Main"),
                     )
                 favoriteRepo.setFavoritesForNetwork(net.id, listOf(Favorite("addr:${fav.name}", fav.name, 0, fav)))
                 advanceUntilIdle()
 
                 // EXPANDED + favorites → edit FAB visible, save/discard hidden
-                vm.uiState.first {
+                vm.uiState.awaitValue {
                     it.isEditFavoriteListFabVisible &&
                         !it.isFavoriteListSaveFabVisible &&
                         !it.isFavoriteListDiscardFabVisible
@@ -1749,18 +1911,21 @@ class FindViewModelTest {
 
                 // Seed pending so Save can show while editing
                 appStateRepo.setPendingFavoriteChanges(listOf(Favorite("addr:${fav.name}", fav.name, 2, fav)))
+                advanceUntilIdle()
 
                 // Enter edit mode -> save/discard visible, edit hidden
                 vm.onEditFavoriteListButtonClick()
-                vm.uiState.first {
-                    !it.isEditFavoriteListFabVisible && it.isFavoriteListSaveFabVisible && it.isFavoriteListDiscardFabVisible
+                vm.uiState.awaitValue {
+                    !it.isEditFavoriteListFabVisible &&
+                        it.isFavoriteListSaveFabVisible &&
+                        it.isFavoriteListDiscardFabVisible
                 }
-                assertTrue(appStateRepo.isFavoriteListInEditMode.first())
+                appStateRepo.isFavoriteListInEditMode.awaitValue { value -> value }
 
                 // EXPANDED → FULLSCREEN resets edit mode → all FABs hidden
                 appStateRepo.setDestinationSheetVisibility(DestinationSheetVisibility.FULLSCREEN)
-                appStateRepo.isFavoriteListInEditMode.first { value -> value == false }
-                vm.uiState.first {
+                appStateRepo.isFavoriteListInEditMode.awaitValue { value -> !value }
+                vm.uiState.awaitValue {
                     !it.isEditFavoriteListFabVisible &&
                         !it.isFavoriteListSaveFabVisible &&
                         !it.isFavoriteListDiscardFabVisible
@@ -1768,8 +1933,8 @@ class FindViewModelTest {
 
                 // FULLSCREEN → EXPANDED: edit mode false; edit FAB visible again
                 appStateRepo.setDestinationSheetVisibility(DestinationSheetVisibility.EXPANDED)
-                appStateRepo.isFavoriteListInEditMode.first { value -> value == false }
-                vm.uiState.first {
+                appStateRepo.isFavoriteListInEditMode.awaitValue { value -> !value }
+                vm.uiState.awaitValue {
                     it.isEditFavoriteListFabVisible &&
                         !it.isFavoriteListSaveFabVisible &&
                         !it.isFavoriteListDiscardFabVisible
@@ -1783,7 +1948,17 @@ class FindViewModelTest {
     fun `save and discard FABs hide when a particular favorite is being edited, and reappear when cleared`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+
+            // Define the network up front
+            val net = MobilityNetworkDetails("net-editing", "NetE", Coordinates(0.0, 0.0), "City", "Country")
+
+            // Seed the fake repo so detailsFlow can emit non-null
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                    networkList = listOf(net),
+                    initialMobilityNetworkId = net.id, // optional, you can also keep the explicit SetCurrent... call below
+                )
 
             val appStateRepo =
                 FakeEmptyAppStateRepository(
@@ -1797,8 +1972,10 @@ class FindViewModelTest {
                 vm.stopPeriodicUpdates()
                 advanceUntilIdle()
 
-                val net = MobilityNetworkDetails("net-editing", "NetE", Coordinates(0.0, 0.0), "City", "Country")
-                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                // (Optional) keep this — safe now because the repo knows the network
+                SetCurrentMobilityNetworkUseCase(mobilityRepo)(net)
+                advanceUntilIdle()
+
                 val dest = TripStep.Destination.DestinationPlace(Coordinates(1.0, 1.0), "Fav Edit", null)
                 val fav = Favorite("pl:${dest.name}", dest.name, 0, dest)
                 favoriteRepo.setFavoritesForNetwork(net.id, listOf(fav))
@@ -1806,6 +1983,7 @@ class FindViewModelTest {
 
                 // Seed pending so Save becomes visible while editing
                 appStateRepo.setPendingFavoriteChanges(listOf(fav.copy(uiIndex = 1)))
+                advanceUntilIdle()
 
                 // Enter edit mode (no specific item yet)
                 vm.onEditFavoriteListButtonClick()
@@ -1841,7 +2019,8 @@ class FindViewModelTest {
     fun `FABs remain hidden when sheet is HIDDEN even if edit mode is toggled on`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
             val appStateRepo =
                 FakeEmptyAppStateRepository(
                     initialTabSelection = DESTINATION,
@@ -1855,7 +2034,7 @@ class FindViewModelTest {
                 advanceUntilIdle()
 
                 val net = MobilityNetworkDetails("net-hide", "Hide", Coordinates(0.0, 0.0), "City", "Country")
-                SetCurrentMobilityNetworkDetailsUseCase(mobilityRepo)(net)
+                SetCurrentMobilityNetworkUseCase(mobilityRepo)(net)
                 val fav = TripStep.Destination.DestinationPlace(Coordinates(2.0, 2.0), "Fav Hidden", null)
                 favoriteRepo.setFavoritesForNetwork(net.id, listOf(Favorite("pl:${fav.name}", fav.name, 0, fav)))
                 advanceUntilIdle()
@@ -1876,8 +2055,13 @@ class FindViewModelTest {
     fun `onDiscardFavoriteListPendingChangesClick exits edit mode, re-enables swipe, and clears pending`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = DESTINATION, initialDestinationSheetVisibility = EXPANDED)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    initialDestinationSheetVisibility = EXPANDED,
+                )
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -1907,8 +2091,13 @@ class FindViewModelTest {
     fun `onSaveFavoriteListPendingChangesClick exits edit mode and re-enables swipe`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
-            val mobilityRepo = FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = DESTINATION, initialDestinationSheetVisibility = EXPANDED)
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    initialDestinationSheetVisibility = EXPANDED,
+                )
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)

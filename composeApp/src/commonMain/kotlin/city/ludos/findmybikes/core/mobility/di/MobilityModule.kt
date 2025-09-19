@@ -11,13 +11,15 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.mobility.data.repository.MobilityRepository
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkId
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetNearestMobilityNetworkDetailsUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.OpenNavigationAppUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.SetCurrentMobilityNetworkDetailsUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.SetCurrentMobilityNetworkUseCase
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -36,7 +38,6 @@ fun mobilityModule(): Module =
             RefreshMobilityNetworkStatusUseCase(
                 mobilityRepository = get(),
                 appStateRepository = get(),
-                getCurrentMobilityNetworkDetailsFlowUseCase = get(),
             )
         }
         single {
@@ -47,14 +48,16 @@ fun mobilityModule(): Module =
         }
         single { OpenNavigationAppUseCase() }
         single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
-        single { SetCurrentMobilityNetworkDetailsUseCase(repository = get()) }
+        single { SetCurrentMobilityNetworkUseCase(repository = get()) }
+        single { GetStationStatusByIdFlowUseCase(repository = get()) }
+        single { GetCurrentMobilityNetworkId(repository = get()) }
         single { GetNearestMobilityNetworkDetailsUseCase() }
         single {
             LoadNearestMobilityNetworkStatusUseCase(
                 getLocationUseCase = get(),
                 getMobilityNetworkListUseCase = get(),
                 getNearestMobilityNetworkDetailsUseCase = get(),
-                setCurrentMobilityNetworkDetailsUseCase = get(),
+                setCurrentMobilityNetworkUseCase = get(),
                 refreshMobilityNetworkStatusUseCase = get(),
             )
         }

@@ -50,6 +50,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCas
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.OpenNavigationAppUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
@@ -189,7 +190,6 @@ class FindUiTest : KoinTest {
                         RefreshMobilityNetworkStatusUseCase(
                             mobilityRepository = get(),
                             appStateRepository = get(),
-                            getCurrentMobilityNetworkDetailsFlowUseCase = get(),
                         )
                     }
                     single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
@@ -202,6 +202,7 @@ class FindUiTest : KoinTest {
                         )
                     }
                     single { GetTripDestinationStationFlowUseCase(repository = get()) }
+                    single { GetStationStatusByIdFlowUseCase(repository = get()) }
                     single {
                         Get20BestTripListUseCaseFlow(
                             getUserOriginFlowUseCase = get(),
@@ -222,6 +223,7 @@ class FindUiTest : KoinTest {
                             get20BestTripListUseCaseFlow = get(),
                             getTripDestinationUseCase = get(),
                             isFavoriteDestinationFlowUseCase = get(),
+                            getStationStatusByIdFlowUseCase = get(),
                         )
                     }
                     single { OpenNavigationAppUseCase() }

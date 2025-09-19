@@ -52,7 +52,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -122,7 +121,6 @@ internal class MapViewModel(
     fun onMapReady(isDarkTheme: Boolean) {
         isInDarkTheme = isDarkTheme
         getCurrentMobilityNetworkStationListFlowUseCase()
-            .mapNotNull { result -> result.getOrNull() }
             .map { stationList ->
                 stationList.map { station ->
                     CircleMarkerInfo(
@@ -182,10 +180,14 @@ internal class MapViewModel(
 
     private suspend fun getCurrentFavoriteStatus(trip: Trip): Boolean {
         val destination = extractDestinationFromTrip(trip) ?: return false
-        val networkDetails = getCurrentMobilityNetworkDetailsFlowUseCase().value
+        val mobilityNetworkId =
+            getCurrentMobilityNetworkDetailsFlowUseCase()
+                .filterNotNull()
+                .first()
+                .id
 
         return isFavoriteDestinationFlowUseCase(
-            mobilityNetworkId = networkDetails?.id.orEmpty(),
+            mobilityNetworkId = mobilityNetworkId,
             destination = destination,
         ).first()
     }
@@ -222,15 +224,15 @@ internal class MapViewModel(
         isFavorite: Boolean,
     ): List<TripStepMarkerInfo> =
         listOfNotNull(
-            createFirstLegMarker(firstLeg = trip.firstLeg as TripLeg.Defined),
+            createFirstLegMarker(firstLeg = trip.firstLeg as? TripLeg.Defined),
         ) +
             createSecondLegMarker(secondLeg = trip.secondLeg, addFavoriteLayer = isFavorite && trip.thirdLeg is TripLeg.Undefined)
                 .orEmpty()
                 .filterNotNull() +
             listOfNotNull(createThirdLegMarker(thirdLeg = trip.thirdLeg, isFavorite = isFavorite))
 
-    private fun createFirstLegMarker(firstLeg: TripLeg.Defined): TripStepMarkerInfo? =
-        when (firstLeg.arrival) {
+    private fun createFirstLegMarker(firstLeg: TripLeg.Defined?): TripStepMarkerInfo? =
+        when (firstLeg?.arrival) {
             is TripStep.Destination ->
                 TripStepMarkerInfo(
                     coordinates = firstLeg.arrival.coordinates,
@@ -249,7 +251,7 @@ internal class MapViewModel(
                     iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
                 )
             is TripStep.DestinationStationStep,
-            is TripStep.Origin,
+            is TripStep.Origin, null,
             -> null
         }
 
@@ -321,27 +323,30 @@ internal class MapViewModel(
             .onEach { tabSelection ->
                 sendCameraFramingEvent()
 
-                getCurrentMobilityNetworkStationListFlowUseCase().value.getOrNull()?.let { stationList ->
-                    _uiState.update { prev ->
-                        prev.copy(
-                            circleMarkerInfoList =
-                                stationList.map { station ->
-                                    CircleMarkerInfo(
-                                        location = station.coordinates,
-                                        style =
-                                            getMarkerStylingUseCase(
-                                                isDarkTheme = isInDarkTheme ?: true,
-                                                availabilityLevel =
-                                                    if (tabSelection == ORIGIN) {
-                                                        station.availability.freeBikeCount.toAvailabilityLevel()
-                                                    } else {
-                                                        station.availability.emptySlotCount.toAvailabilityLevel()
-                                                    },
-                                            ),
-                                    )
-                                },
-                        )
-                    }
+                val stationList =
+                    getCurrentMobilityNetworkStationListFlowUseCase()
+                        .filterNotNull()
+                        .first()
+
+                _uiState.update { prev ->
+                    prev.copy(
+                        circleMarkerInfoList =
+                            stationList.map { station ->
+                                CircleMarkerInfo(
+                                    location = station.coordinates,
+                                    style =
+                                        getMarkerStylingUseCase(
+                                            isDarkTheme = isInDarkTheme ?: true,
+                                            availabilityLevel =
+                                                if (tabSelection == ORIGIN) {
+                                                    station.availability.freeBikeCount.toAvailabilityLevel()
+                                                } else {
+                                                    station.availability.emptySlotCount.toAvailabilityLevel()
+                                                },
+                                        ),
+                                )
+                            },
+                    )
                 }
             }.launchIn(viewModelScope)
     }

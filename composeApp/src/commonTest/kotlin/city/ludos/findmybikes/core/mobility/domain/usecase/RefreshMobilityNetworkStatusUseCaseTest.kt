@@ -45,7 +45,7 @@ class RefreshMobilityNetworkStatusUseCaseTest {
             val mobilityRepo =
                 FakeSuccessMobilityRepository(
                     stationList = emptyList(),
-                    initialMobilityNetworkDetails = currentNetwork,
+                    initialMobilityNetworkId = currentNetwork.id,
                     refreshOrigin = DataSource.REMOTE,
                 )
 
@@ -58,7 +58,6 @@ class RefreshMobilityNetworkStatusUseCaseTest {
                 RefreshMobilityNetworkStatusUseCase(
                     mobilityRepository = mobilityRepo,
                     appStateRepository = appStateRepo,
-                    getCurrentMobilityNetworkDetailsFlowUseCase = getCurrentNetworkUseCase,
                 )
 
             // Precondition
@@ -81,18 +80,16 @@ class RefreshMobilityNetworkStatusUseCaseTest {
             val mobilityRepo =
                 FakeSuccessMobilityRepository(
                     stationList = emptyList(),
-                    initialMobilityNetworkDetails = currentNetwork,
+                    initialMobilityNetworkId = currentNetwork.id,
                     refreshOrigin = DataSource.LOCAL, // LOCAL path should NOT bump timestamp
                 )
 
             val appStateRepo = newAppStateRepo()
 
-            val getCurrentNetworkUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(repository = mobilityRepo)
             val useCase =
                 RefreshMobilityNetworkStatusUseCase(
                     mobilityRepository = mobilityRepo,
                     appStateRepository = appStateRepo,
-                    getCurrentMobilityNetworkDetailsFlowUseCase = getCurrentNetworkUseCase,
                 )
 
             assertNull(appStateRepo.mobilityNetworkStationListLastUpdated.value)
@@ -114,16 +111,14 @@ class RefreshMobilityNetworkStatusUseCaseTest {
 
             // The use case pulls id from GetCurrentMobilityNetworkDetailsFlowUseCase(). Ensure it's set.
             val currentNetwork = dummyMobilityNetworkDetailsList().first()
-            mobilityRepo.setCurrentMobilityNetworkDetails(currentNetwork)
+            mobilityRepo.setCurrentMobilityNetworkId(currentNetwork.id)
 
             val appStateRepo = newAppStateRepo()
 
-            val getCurrentNetworkUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(repository = mobilityRepo)
             val useCase =
                 RefreshMobilityNetworkStatusUseCase(
                     mobilityRepository = mobilityRepo,
                     appStateRepository = appStateRepo,
-                    getCurrentMobilityNetworkDetailsFlowUseCase = getCurrentNetworkUseCase,
                 )
 
             assertNull(appStateRepo.mobilityNetworkStationListLastUpdated.value)

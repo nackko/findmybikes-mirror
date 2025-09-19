@@ -10,12 +10,15 @@ package city.ludos.findmybikes.core.location.data.datasource.dto
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.fake.core.location.data.datasource.dto.dummySearchResultAddressDto
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class SearchResultLocationDtoTest {
+    private val json = Json { ignoreUnknownKeys = true }
+
     @Test
     fun `empty name maps to SearchResult_Address with parsed coords and mapped address`() {
         val dto =
@@ -128,5 +131,90 @@ class SearchResultLocationDtoTest {
             ).toDomain()
         val srPlace = assertIs<SearchResult.Place>(placeVariant)
         assertNull(srPlace.address)
+    }
+
+    @Test
+    fun `json deserializes osm_id and nested address, maps to Place`() {
+        // language=json
+        val payload =
+            """
+            {
+              "osm_id": "osm-42",
+              "lat": "48.8566",
+              "lon": "2.3522",
+              "name": "Paris 🗼",
+              "address": {
+                "house_number": "10",
+                "road": "Rue de Rivoli",
+                "city": "Paris",
+                "state": "Île-de-France",
+                "country": "FR"
+              },
+              "extra_key_ignored": true
+            }
+            """.trimIndent()
+
+        val dto: SearchResultLocationDto = json.decodeFromString(payload)
+        val domain = dto.toDomain()
+        val place = assertIs<SearchResult.Place>(domain)
+
+        assertEquals("osm-42", place.id)
+        assertEquals(Coordinates(48.8566, 2.3522), place.coordinates)
+        assertEquals("Paris 🗼", place.name)
+        // spot-check nested address came through mapper
+        assertEquals("10", place.address?.houseNumber)
+        assertEquals("Rue de Rivoli", place.address?.road)
+        assertEquals("Paris", place.address?.city)
+        assertEquals("Île-de-France", place.address?.state)
+        assertEquals("FR", place.address?.country)
+    }
+
+    @Test
+    fun `json with empty name maps to Address and empty lat lon fallback to 0_0`() {
+        // language=json
+        val payload =
+            """
+            {
+              "osm_id": "osm-empty",
+              "lat": "",
+              "lon": "",
+              "name": "",
+              "address": null
+            }
+            """.trimIndent()
+
+        val dto: SearchResultLocationDto = json.decodeFromString(payload)
+        val domain = dto.toDomain()
+        val addr = assertIs<SearchResult.Address>(domain)
+
+        // id mapped from osm_id; coordinates fall back via toDoubleOrNull ?: 0.0
+        assertEquals("osm-empty", addr.id)
+        assertEquals(Coordinates(0.0, 0.0), addr.coordinates)
+        assertNull(addr.address)
+    }
+
+    @Test
+    fun `json unknown keys are ignored and minimal fields still map`() {
+        // language=json
+        val payload =
+            """
+            {
+              "osm_id": "osm-min",
+              "lat": "45",
+              "lon": "-73",
+              "name": "Minimal",
+              "ignored_1": 123,
+              "ignored_2": { "nested": "obj" }
+            }
+            """.trimIndent()
+
+        val dto: SearchResultLocationDto = json.decodeFromString(payload)
+        val domain = dto.toDomain()
+        val place = assertIs<SearchResult.Place>(domain)
+
+        assertEquals("osm-min", place.id)
+        assertEquals(Coordinates(45.0, -73.0), place.coordinates)
+        assertEquals("Minimal", place.name)
+        assertNull(place.address) // not present in JSON → null in domain
     }
 }

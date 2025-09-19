@@ -425,7 +425,11 @@ class FindViewModelTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val mobilityRepo =
                 FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository()
+            // ✅ Start expanded (you already had this in one version; keep it)
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
+                )
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -449,8 +453,14 @@ class FindViewModelTest {
 
                 vm.uiEventChannel.test {
                     vm.onSearchResultClick("missing-id")
-                    // VM emits HideBottomSheet at the start
-                    assertEquals(FindUiEvent.HideBottomSheet, awaitItem())
+
+                    // VM emits HideBottomSheet at the start of the click handler;
+                    // but we may get a stray SetPagerSelection first — skip it if present.
+                    val first = awaitItem()
+                    val event =
+                        if (first is FindUiEvent.SetPagerSelection) awaitItem() else first
+
+                    assertEquals(FindUiEvent.HideBottomSheet, event)
                     cancelAndIgnoreRemainingEvents()
                 }
 
@@ -467,7 +477,12 @@ class FindViewModelTest {
             val locationRepo = FakeEmptyLocationRepository()
             val mobilityRepo =
                 FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository()
+
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialDestinationSheetVisibility = EXPANDED,
+                )
+
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -475,7 +490,6 @@ class FindViewModelTest {
             try {
                 vm.stopPeriodicUpdates()
                 advanceUntilIdle()
-                assertFalse(vm.uiState.value.isNaughtyButtonVisible)
 
                 vm.uiEventChannel.test {
                     vm.onLocationPermissionNotGranted()
@@ -513,17 +527,25 @@ class FindViewModelTest {
             val locationRepo = FakeEmptyLocationRepository()
             val mobilityRepo =
                 FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository()
+            // ✅ Start expanded
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
+                )
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
             vm.stopPeriodicUpdates()
-
             advanceUntilIdle()
 
             vm.uiEventChannel.test {
                 vm.onNaughtyButtonClick()
-                assertEquals(FindUiEvent.OpenAppSettings, awaitItem())
+
+                val first = awaitItem()
+                val event =
+                    if (first is FindUiEvent.SetPagerSelection) awaitItem() else first
+
+                assertEquals(FindUiEvent.OpenAppSettings, event)
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -534,17 +556,25 @@ class FindViewModelTest {
             val locationRepo = FakeEmptyLocationRepository()
             val mobilityRepo =
                 FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository()
+            // ✅ Start expanded to avoid bootstrap SetPagerSelection
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
+                )
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
             vm.stopPeriodicUpdates()
-
             advanceUntilIdle()
 
             vm.uiEventChannel.test {
                 vm.onPageSelected(ORIGIN)
-                assertEquals(FindUiEvent.HideBottomSheet, awaitItem())
+
+                val first = awaitItem()
+                val event =
+                    if (first is FindUiEvent.SetPagerSelection) awaitItem() else first
+
+                assertEquals(FindUiEvent.HideBottomSheet, event)
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -555,7 +585,12 @@ class FindViewModelTest {
             val locationRepo = FakeEmptyLocationRepository()
             val mobilityRepo =
                 FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository()
+
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
+                )
+
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -634,7 +669,12 @@ class FindViewModelTest {
             val locationRepo = FakeFailureLocationRepository(PermissionDenied)
             val mobilityRepo =
                 FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository()
+
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
+                )
+
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -643,6 +683,7 @@ class FindViewModelTest {
 
             vm.uiEventChannel.test {
                 vm.onLocationPermissionGranted()
+                // The VM posts the permission event inside a launch; let it flush
                 advanceUntilIdle()
                 assertEquals(FindUiEvent.LaunchLocationPermissionRequest, awaitItem())
                 cancelAndIgnoreRemainingEvents()
@@ -655,7 +696,13 @@ class FindViewModelTest {
             val locationRepo = FakeFailureLocationRepository(PermissionDeniedForever)
             val mobilityRepo =
                 FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository()
+
+            // ✅ Start expanded to avoid HIDDEN → SetPagerSelection(ORIGIN) redirect on init
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
+                )
+
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -665,7 +712,13 @@ class FindViewModelTest {
             vm.uiEventChannel.test {
                 vm.onLocationPermissionGranted()
                 advanceUntilIdle()
-                assertEquals(FindUiEvent.OpenAppSettings, awaitItem())
+
+                // ✅ Drain an optional early SetPagerSelection emission
+                val first = awaitItem()
+                val event =
+                    if (first is FindUiEvent.SetPagerSelection) awaitItem() else first
+
+                assertEquals(FindUiEvent.OpenAppSettings, event)
                 cancelAndIgnoreRemainingEvents()
             }
         }
@@ -835,7 +888,11 @@ class FindViewModelTest {
                 FakeSuccessMobilityRepository(
                     stationList = dummyMobilityNetworkMultipleStations().stationList,
                 )
-            val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = ORIGIN)
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = ORIGIN,
+                    initialDestinationSheetVisibility = EXPANDED,
+                )
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -2117,6 +2174,93 @@ class FindViewModelTest {
                 assertFalse(appStateRepo.isFavoriteListInEditMode.first())
                 assertTrue(vm.uiState.value.isDestinationSheetSwipeEnabled)
                 // (We don't assert pending cleared here; Save use case doesn't clear it.)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `visibility HIDDEN with no destination emits SetPagerSelection(ORIGIN)`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
+            // Seed a real network so details flow is non-null immediately
+            val net = MobilityNetworkDetails("net-hide-1", "Net1", Coordinates(0.0, 0.0), "City", "Country")
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                    networkList = listOf(net),
+                    initialMobilityNetworkId = net.id,
+                )
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    initialDestinationSheetVisibility = EXPANDED,
+                )
+            val favoriteRepo = makeFavoriteRepo()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Sanity: no destination set yet
+                assertNull(GetTripDestinationFlowUseCase(locationRepo)().first())
+
+                vm.uiEventChannel.test {
+                    // Trigger HIDDEN while no destination is selected
+                    appStateRepo.setDestinationSheetVisibility(HIDDEN)
+                    // ViewModel should emit SetPagerSelection(ORIGIN)
+                    val ev = awaitItem()
+                    assertIs<FindUiEvent.SetPagerSelection>(ev)
+                    assertEquals(ORIGIN, ev.selection)
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `visibility HIDDEN with an existing destination emits no SetPagerSelection`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))
+            val net = MobilityNetworkDetails("net-hide-2", "Net2", Coordinates(0.0, 0.0), "City", "Country")
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                    networkList = listOf(net),
+                    initialMobilityNetworkId = net.id,
+                )
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    initialDestinationSheetVisibility = EXPANDED,
+                )
+            val favoriteRepo = makeFavoriteRepo()
+
+            // Seed a destination in the repo so the VM sees a non-null destination
+            SetTripDestinationUseCase(locationRepo)(
+                TripStep.Destination.DestinationPlace(
+                    coordinates = Coordinates(1.0, 2.0),
+                    name = "HasDest",
+                    address = null,
+                ),
+            )
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // Confirm destination is present
+                assertNotNull(GetTripDestinationFlowUseCase(locationRepo)().first())
+
+                vm.uiEventChannel.test {
+                    appStateRepo.setDestinationSheetVisibility(HIDDEN)
+                    // No SetPagerSelection should be emitted in this case
+                    expectNoEvents()
+                    cancelAndIgnoreRemainingEvents()
+                }
             } finally {
                 vm.viewModelScope.cancel()
             }

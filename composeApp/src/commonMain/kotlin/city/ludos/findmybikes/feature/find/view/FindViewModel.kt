@@ -69,6 +69,7 @@ import city.ludos.findmybikes.feature.find.ui.component.StatusText
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.HideBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
+import city.ludos.findmybikes.feature.find.view.FindUiEvent.SetPagerSelection
 import city.ludos.findmybikes.feature.triprecap.ui.TripUiModel
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.downloading
@@ -380,12 +381,9 @@ internal class FindViewModel(
     }
 
     internal fun onDestinationSheetFullscreenChange(isFullscreen: Boolean) {
-        if (isFullscreen) {
-            updateDestinationSheetVisibilityUseCase(visibility = FULLSCREEN)
-        } else {
-            if (destinationSheetVisibility.value != HIDDEN) {
-                updateDestinationSheetVisibilityUseCase(visibility = EXPANDED)
-            }
+        when {
+            isFullscreen -> updateDestinationSheetVisibilityUseCase(visibility = FULLSCREEN)
+            destinationSheetVisibility.value != HIDDEN -> updateDestinationSheetVisibilityUseCase(visibility = EXPANDED)
         }
     }
 
@@ -463,8 +461,12 @@ internal class FindViewModel(
 
     private fun observeDestinationSheetVisibility() {
         destinationSheetVisibilityUseCase()
-            .onEach { _ ->
+            .onEach { visibility ->
                 setIsFavoriteListInEditModeUseCase(isInEditMode = false)
+
+                if (visibility == HIDDEN && tripDestinationFlow.value == null) {
+                    _uiEventChannel.send(SetPagerSelection(selection = ORIGIN))
+                }
             }.launchIn(viewModelScope)
     }
 
@@ -710,6 +712,10 @@ internal sealed class FindUiEvent {
     object ExpandBottomSheet : FindUiEvent()
 
     object HideBottomSheet : FindUiEvent()
+
+    class SetPagerSelection(
+        val selection: TabSelection,
+    ) : FindUiEvent()
 }
 
 private const val LOCATION_REQUEST_INTERVAL_MILLIS = 3000L

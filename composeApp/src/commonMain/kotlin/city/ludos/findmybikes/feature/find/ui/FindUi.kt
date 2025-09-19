@@ -31,7 +31,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,6 +50,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.design.layout.Padding.Small
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.feature.destinationsheet.ui.DestinationSheetView
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.SearchResultId
@@ -188,7 +192,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
         uiEventFlow = viewModel.uiEventChannel,
         launchLocationPermissionRequest = { permissionState.launchPermissionRequest() },
         openAppSettings = { permissionState.openAppSettings() },
-        onPageSelected = viewModel::onPageSelected,
+        onTabSelected = viewModel::onPageSelected,
         onSearchResultClick = viewModel::onSearchResultClick,
         onFavoriteClick = viewModel::onFavoriteClick,
         onSheetFullscreenChange = viewModel::onDestinationSheetFullscreenChange,
@@ -239,7 +243,7 @@ internal fun FindUi(
     hideBottomSheet: () -> Unit,
     expandBottomSheet: () -> Unit,
     bottomSheetState: BottomSheetScaffoldState,
-    onPageSelected: (TabSelection) -> Unit,
+    onTabSelected: (TabSelection) -> Unit,
     onSearchResultClick: (SearchResultId) -> Unit,
     onFavoriteClick: (FavoriteId) -> Unit,
     onSheetFullscreenChange: (Boolean) -> Unit,
@@ -253,6 +257,8 @@ internal fun FindUi(
         }
     }
 
+    var currentTabSelection by remember { mutableStateOf(DESTINATION) }
+
     LaunchedEffect(uiEventFlow) {
         uiEventFlow.collect { event ->
             when (event) {
@@ -260,6 +266,7 @@ internal fun FindUi(
                 OpenAppSettings -> openAppSettings()
                 HideBottomSheet -> hideBottomSheet()
                 ExpandBottomSheet -> expandBottomSheet()
+                is FindUiEvent.SetPagerSelection -> currentTabSelection = event.selection
             }
         }
     }
@@ -366,7 +373,11 @@ internal fun FindUi(
 
                     else -> {
                         FindContent(
-                            onPageSelected = onPageSelected,
+                            onTabSelected = { newTab ->
+                                currentTabSelection = newTab
+                                onTabSelected(newTab)
+                            },
+                            currentTabSelection = currentTabSelection,
                             onClearButtonClick = onClearButtonClick,
                             onAddFavoriteButtonClick = onAddFavoriteButtonClick,
                             isClearFloatingActionButtonVisible = isClearFloatingActionButtonVisible,

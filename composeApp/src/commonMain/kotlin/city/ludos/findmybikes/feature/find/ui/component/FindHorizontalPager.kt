@@ -39,6 +39,7 @@ import org.jetbrains.compose.resources.StringResource
 @Composable
 internal fun FindHorizontalPager(
     onPageSelected: (TabSelection) -> Unit,
+    currentTabSelection: TabSelection,
     isTripOriginRecapVisible: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -56,6 +57,12 @@ internal fun FindHorizontalPager(
                 onPageSelected(TabSelection.entries.getOrElse(index = page) { TabSelection.ORIGIN })
             }
         }
+    }
+
+    LaunchedEffect(currentTabSelection) {
+        pagerState.animateScrollToPage(
+            page = currentTabSelection.ordinal,
+        )
     }
 
     Column(

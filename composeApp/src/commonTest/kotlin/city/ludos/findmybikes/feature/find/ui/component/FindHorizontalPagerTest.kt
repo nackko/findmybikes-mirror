@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
@@ -163,11 +164,12 @@ class FindHorizontalPagerTest {
                     FindHorizontalPager(
                         onPageSelected = { selected = it },
                         isTripOriginRecapVisible = true,
+                        currentTabSelection = DESTINATION,
                     )
                 }
             }
 
-            assertEquals(TabSelection.DESTINATION, selected)
+            assertEquals(DESTINATION, selected)
             onNodeWithTag(ROOT_COLUMN_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(HORIZONTAL_PAGER_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(DESTINATION_TAB_TAG, useUnmergedTree = true).assertIsDisplayed()
@@ -185,11 +187,12 @@ class FindHorizontalPagerTest {
                     FindHorizontalPager(
                         onPageSelected = { selected = it },
                         isTripOriginRecapVisible = false,
+                        currentTabSelection = DESTINATION,
                     )
                 }
             }
 
-            assertEquals(TabSelection.DESTINATION, selected)
+            assertEquals(DESTINATION, selected)
             onNodeWithTag(ROOT_COLUMN_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(HORIZONTAL_PAGER_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(DESTINATION_TAB_TAG, useUnmergedTree = true).assertDoesNotExist()

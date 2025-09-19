@@ -32,7 +32,8 @@ import city.ludos.findmybikes.feature.triprecap.ui.TripRecapView
 internal fun FindContent(
     statusBarText: StatusText?,
     statusBarBackgroundColor: Color,
-    onPageSelected: (TabSelection) -> Unit,
+    onTabSelected: (TabSelection) -> Unit,
+    currentTabSelection: TabSelection,
     isTripRecapVisible: Boolean,
     isTripOriginRecapVisible: Boolean,
     isClearFloatingActionButtonVisible: Boolean,
@@ -74,7 +75,8 @@ internal fun FindContent(
                         .background(color = statusBarBackgroundColor),
             )
             FindHorizontalPager(
-                onPageSelected = onPageSelected,
+                onPageSelected = onTabSelected,
+                currentTabSelection = currentTabSelection,
                 isTripOriginRecapVisible = isTripOriginRecapVisible,
                 modifier =
                     Modifier

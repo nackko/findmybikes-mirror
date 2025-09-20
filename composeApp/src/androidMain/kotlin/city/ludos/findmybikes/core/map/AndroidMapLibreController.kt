@@ -102,7 +102,9 @@ class AndroidMapLibreController(
                 GeoJsonSource(CIRCLES_SOURCE_ID, FeatureCollection.fromFeatures(features)),
             )
 
-            style.addLayerBelow(buildCirclesLayer(), TRIP_MARKERS_LAYER_ID)
+            style.getLayer(TRIP_MARKERS_LAYER_ID)?.let { tripMarkerLayer ->
+                style.addLayerBelow(buildCirclesLayer(), TRIP_MARKERS_LAYER_ID)
+            } ?: style.addLayer(buildCirclesLayer())
         }
     }
 
@@ -194,7 +196,10 @@ class AndroidMapLibreController(
                     withFilter(has("textLabel"))
                 }
 
-            style.addLayerAbove(symbolLayer, CIRCLES_LAYER_ID)
+            style.getLayer(CIRCLES_LAYER_ID)?.let { circleLayer ->
+                style.addLayerAbove(symbolLayer, CIRCLES_LAYER_ID)
+            } ?: style.addLayer(symbolLayer)
+
             style.addLayerAbove(textLayer, TRIP_MARKERS_LAYER_ID)
         }
     }

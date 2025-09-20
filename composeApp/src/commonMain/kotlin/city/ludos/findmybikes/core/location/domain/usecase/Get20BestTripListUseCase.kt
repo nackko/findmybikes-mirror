@@ -10,13 +10,11 @@ package city.ludos.findmybikes.core.location.domain.usecase
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.HIGH
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
-import city.ludos.findmybikes.core.domain.navigation.extension.durationTo
 import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.mobility.data.toAvailabilityLevel
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
-import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType.Bike
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType.Legs
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
@@ -24,15 +22,12 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseC
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class Get20BestTripListUseCaseFlow(
@@ -41,12 +36,7 @@ class Get20BestTripListUseCaseFlow(
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val scope: CoroutineScope,
 ) {
-    suspend operator fun invoke(): StateFlow<List<Trip>> =
-        withContext(scope.coroutineContext) {
-            bestTripListFlow
-        }
-
-    private val bestTripListFlow by lazy {
+    operator fun invoke(): Flow<List<Trip>> =
         combine(
             getTripDestinationUseCase(),
             getUserOriginFlowUseCase()
@@ -58,19 +48,15 @@ class Get20BestTripListUseCaseFlow(
             if (destination == null) {
                 emptyList()
             } else {
-                computeTrips(
-                    origin = originUser,
-                    destination = destination,
-                    stationList = stationList,
-                )
+                withContext(scope.coroutineContext) {
+                    computeTrips(
+                        origin = originUser,
+                        destination = destination,
+                        stationList = stationList,
+                    )
+                }
             }
         }.distinctUntilChanged()
-            .stateIn(
-                scope = scope,
-                started = Eagerly,
-                initialValue = emptyList(),
-            )
-    }
 
     private fun computeTrips(
         origin: TripStep.Origin,
@@ -80,9 +66,8 @@ class Get20BestTripListUseCaseFlow(
         val userCoordinates = origin.coordinates
         val destinationCoordinates = destination.coordinates
 
-        // Caches for expensive computation
+        // Cache for expensive computation
         val distanceCache = mutableMapOf<DistanceKey, Double>()
-        val durationCache = mutableMapOf<DurationKey, Duration>()
 
         fun distanceCached(
             from: Coordinates,
@@ -91,17 +76,6 @@ class Get20BestTripListUseCaseFlow(
             val key = DistanceKey(from, to)
             return distanceCache.getOrPut(key) {
                 from.distanceTo(destination = to).meters
-            }
-        }
-
-        fun durationCached(
-            from: Coordinates,
-            to: Coordinates,
-            by: VehicleType,
-        ): Duration {
-            val key = DurationKey(from, to, by)
-            return durationCache.getOrPut(key) {
-                from.durationTo(to = to, by = by)
             }
         }
 
@@ -197,9 +171,6 @@ class Get20BestTripListUseCaseFlow(
                         originStation = originStation,
                         destinationStation = dest,
                         destination = destination,
-                        userCoordinates = userCoordinates,
-                        destinationCoordinates = destinationCoordinates,
-                        durationCached = ::durationCached,
                     )
                 },
                 quota = ORIGIN_HIGH_AVAILABILITY_QUOTA,
@@ -218,9 +189,6 @@ class Get20BestTripListUseCaseFlow(
                         originStation = originStation,
                         destinationStation = dest,
                         destination = destination,
-                        userCoordinates = userCoordinates,
-                        destinationCoordinates = destinationCoordinates,
-                        durationCached = ::durationCached,
                     )
                 },
                 quota = DESTINATION_HIGH_AVAILABILITY_QUOTA,
@@ -240,16 +208,7 @@ class Get20BestTripListUseCaseFlow(
         originStation: Station,
         destinationStation: Station,
         destination: TripStep.Destination,
-        userCoordinates: Coordinates,
-        destinationCoordinates: Coordinates,
-        durationCached: (Coordinates, Coordinates, VehicleType) -> Duration,
     ): Trip? {
-        val walkToOrigin = durationCached(userCoordinates, originStation.coordinates, Legs)
-        val bikeBetween = durationCached(originStation.coordinates, destinationStation.coordinates, Bike)
-        val walkToDest = durationCached(destinationStation.coordinates, destinationCoordinates, Legs)
-
-        val totalDuration: Duration = walkToOrigin.plus(bikeBetween).plus(walkToDest)
-
         val originStationStep =
             TripStep.OriginStationStep(
                 coordinates = originStation.coordinates,
@@ -267,21 +226,18 @@ class Get20BestTripListUseCaseFlow(
             TripLeg.Defined(
                 depart = origin,
                 arrival = originStationStep,
-                duration = walkToOrigin,
                 mode = Legs,
             )
         val secondLeg =
             TripLeg.Defined(
                 depart = originStationStep,
                 arrival = destinationStationStep,
-                duration = bikeBetween,
                 mode = Bike,
             )
         val thirdLeg =
             TripLeg.Defined(
                 depart = destinationStationStep,
                 arrival = destination,
-                duration = walkToDest,
                 mode = Legs,
             )
 
@@ -289,19 +245,12 @@ class Get20BestTripListUseCaseFlow(
             firstLeg = firstLeg,
             secondLeg = secondLeg,
             thirdLeg = thirdLeg,
-            totalDuration = totalDuration,
         )
     }
 
     private data class DistanceKey(
         val from: Coordinates,
         val to: Coordinates,
-    )
-
-    private data class DurationKey(
-        val from: Coordinates,
-        val to: Coordinates,
-        val mode: VehicleType,
     )
 }
 

@@ -121,6 +121,7 @@ class FindHorizontalPagerTest {
                             getTripDestinationUseCase = get(),
                             isFavoriteDestinationFlowUseCase = get(),
                             getStationStatusByIdFlowUseCase = get(),
+                            getTripDestinationStationFlowUseCase = get(),
                         )
                     }
                     single<FavoriteDataSource> { FakeFavoriteDataSource() }

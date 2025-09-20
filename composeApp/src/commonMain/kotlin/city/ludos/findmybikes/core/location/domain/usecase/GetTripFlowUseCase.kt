@@ -7,7 +7,6 @@
 
 package city.ludos.findmybikes.core.location.domain.usecase
 
-import city.ludos.findmybikes.core.domain.navigation.extension.durationTo
 import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
@@ -42,11 +41,6 @@ class GetTripFlowUseCase(
                             TripLeg.Defined(
                                 depart = userOrigin,
                                 arrival = originStation,
-                                duration =
-                                    userOrigin.coordinates.durationTo(
-                                        to = originStation.coordinates,
-                                        by = Legs,
-                                    ),
                                 mode = Legs,
                             )
                         }
@@ -54,11 +48,6 @@ class GetTripFlowUseCase(
                             TripLeg.Defined(
                                 depart = userOrigin,
                                 arrival = destination,
-                                duration =
-                                    userOrigin.coordinates.durationTo(
-                                        to = destination.coordinates,
-                                        by = Legs,
-                                    ),
                                 mode = Legs,
                             )
                         }
@@ -66,11 +55,6 @@ class GetTripFlowUseCase(
                             TripLeg.Defined(
                                 depart = userOrigin,
                                 arrival = originStation,
-                                duration =
-                                    userOrigin.coordinates.durationTo(
-                                        to = originStation.coordinates,
-                                        by = Legs,
-                                    ),
                                 mode = Legs,
                             )
                         }
@@ -81,11 +65,6 @@ class GetTripFlowUseCase(
                         TripLeg.Defined(
                             depart = originStation,
                             arrival = destinationStation,
-                            duration =
-                                originStation.coordinates.durationTo(
-                                    to = destinationStation.coordinates,
-                                    by = Bike,
-                                ),
                             mode = Bike,
                         )
                     } else {
@@ -99,11 +78,6 @@ class GetTripFlowUseCase(
                         TripLeg.Defined(
                             depart = destinationStation,
                             arrival = destination,
-                            duration =
-                                destinationStation.coordinates.durationTo(
-                                    to = destination.coordinates,
-                                    by = Legs,
-                                ),
                             mode = Legs,
                         )
                     } else {

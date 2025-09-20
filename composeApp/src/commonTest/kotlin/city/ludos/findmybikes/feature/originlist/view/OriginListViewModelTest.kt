@@ -48,7 +48,7 @@ import kotlin.time.ExperimentalTime
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class OriginListViewModelTest {
     private fun buildViewModel(
-        mobilityRepo: FakeSuccessMobilityRepository,
+        mobilityRepo: city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface,
         userOriginSuccess: Boolean = true,
         destination: Destination? = null,
     ): OriginListViewModel {
@@ -58,21 +58,23 @@ class OriginListViewModelTest {
         val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
         val getStationStatusByIdFlowUseCase = GetStationStatusByIdFlowUseCase(mobilityRepo)
 
-        // UPDATED ctor: include current-network flow uc
         val refreshMobilityNetworkStatusUseCase =
             RefreshMobilityNetworkStatusUseCase(
                 mobilityRepository = mobilityRepo,
                 appStateRepository = appStateRepository,
             )
 
-        // Use ONE repo for trip-origin/destination so row clicks reflect in flows VM observes
+        // One repo backing all trip-related flows so the VM observes consistent state
         val tripRepo = FakeEmptyLocationRepository(initialDestination = destination)
         val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(tripRepo)
         val setTripOriginStationUseCase = SetTripOriginStationUseCase(tripRepo)
         val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(tripRepo)
+        val getTripDestinationStationFlowUseCase =
+            city.ludos.findmybikes.core.location.domain.usecase
+                .GetTripDestinationStationFlowUseCase(tripRepo)
 
-        // User origin flow
-        val userOriginRepo = if (userOriginSuccess) FakeSuccessLocationRepository() else FakeEmptyLocationRepository()
+        val userOriginRepo =
+            if (userOriginSuccess) FakeSuccessLocationRepository() else FakeEmptyLocationRepository()
         val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(userOriginRepo)
 
         val get20BestTripListUseCaseFlow =
@@ -84,29 +86,27 @@ class OriginListViewModelTest {
             )
 
         val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
-
         val isFavoriteDestinationFlowUseCase =
             IsFavoriteDestinationFlowUseCase(
-                FakeFavoriteRepository(
-                    toFavorite = { dest ->
-                        city.ludos.findmybikes.core.domain.favorite.entity.Favorite(
-                            id = "fav-${dest.hashCode().toString(16)}",
-                            displayName = dest.name,
-                            uiIndex = 0,
-                            destination = dest,
-                        )
-                    },
-                ),
+                FakeFavoriteRepository { dest ->
+                    city.ludos.findmybikes.core.domain.favorite.entity.Favorite(
+                        id = "fav-${dest.hashCode()}",
+                        displayName = dest.name,
+                        uiIndex = 0,
+                        destination = dest,
+                    )
+                },
             )
 
         return OriginListViewModel(
             getCurrentMobilityNetworkDetailsFlowUseCase = getCurrentMobilityNetworkDetailsFlowUseCase,
-            getStationStatusByIdFlowUseCase = getStationStatusByIdFlowUseCase, // NEW dep
+            getStationStatusByIdFlowUseCase = getStationStatusByIdFlowUseCase,
             getCurrentMobilityNetworkStationListFlowUseCase = getCurrentMobilityNetworkStationListFlowUseCase,
             refreshMobilityNetworkStatusUseCase = refreshMobilityNetworkStatusUseCase,
             getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
             get20BestTripListUseCaseFlow = get20BestTripListUseCaseFlow,
             setTripOriginStationUseCase = setTripOriginStationUseCase,
+            getTripDestinationStationFlowUseCase = getTripDestinationStationFlowUseCase,
             getUserOriginFlowUseCase = getUserOriginFlowUseCase,
             getTripDestinationUseCase = getTripDestinationFlowUseCase,
             getRowStylingUseCase = getRowStylingUseCase,
@@ -222,77 +222,17 @@ class OriginListViewModelTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             Dispatchers.setMain(dispatcher)
 
-            // Failing mobility repo path
+            // Failing mobility repo
             val mobilityRepo = FakeFailureMobilityRepository(RuntimeException("fail"))
+            // Seed a current network so downstream filterNotNull().first() can complete
+            val currentNet = dummyMobilityNetworkDetailsList().first()
+            mobilityRepo.setCurrentMobilityNetworkId(currentNet.id)
 
-            // Seed a current network so filterNotNull().first() completes
-            val currentNetwork = dummyMobilityNetworkDetailsList().first()
-            mobilityRepo.setCurrentMobilityNetworkId(currentNetwork.id)
-
-            val appStateRepository = FakeEmptyAppStateRepository()
-
-            val getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
-            val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
-            val getStationStatusByIdFlowUseCase = GetStationStatusByIdFlowUseCase(mobilityRepo)
-
-            val refreshMobilityNetworkStatusUseCase =
-                RefreshMobilityNetworkStatusUseCase(
-                    mobilityRepository = mobilityRepo,
-                    appStateRepository = appStateRepository,
-                )
-
-            // Single trip repo to back all trip-related flows so VM sees the same data
-            val tripRepo = FakeEmptyLocationRepository()
-            val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(tripRepo)
-            val setTripOriginStationUseCase = SetTripOriginStationUseCase(tripRepo)
-            val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(tripRepo)
-
-            // User origin success
-            val userOriginRepo = FakeSuccessLocationRepository()
-            val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(userOriginRepo)
-
-            val get20BestTripListUseCaseFlow =
-                Get20BestTripListUseCaseFlow(
-                    getUserOriginFlowUseCase = getUserOriginFlowUseCase,
-                    getCurrentMobilityNetworkStationListFlowUseCase = getCurrentMobilityNetworkStationListFlowUseCase,
-                    getTripDestinationUseCase = getTripDestinationFlowUseCase,
-                    scope = backgroundScope,
-                )
-
-            val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
-
-            val isFavoriteDestinationFlowUseCase =
-                IsFavoriteDestinationFlowUseCase(
-                    FakeFavoriteRepository(
-                        toFavorite = { dest ->
-                            city.ludos.findmybikes.core.domain.favorite.entity.Favorite(
-                                id = "fav-${dest.hashCode()}",
-                                displayName = dest.name,
-                                uiIndex = 0,
-                                destination = dest,
-                            )
-                        },
-                    ),
-                )
-
-            val vm =
-                OriginListViewModel(
-                    getCurrentMobilityNetworkDetailsFlowUseCase = getCurrentMobilityNetworkDetailsFlowUseCase,
-                    getStationStatusByIdFlowUseCase = getStationStatusByIdFlowUseCase, // NEW dep
-                    getCurrentMobilityNetworkStationListFlowUseCase = getCurrentMobilityNetworkStationListFlowUseCase,
-                    refreshMobilityNetworkStatusUseCase = refreshMobilityNetworkStatusUseCase,
-                    getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase,
-                    get20BestTripListUseCaseFlow = get20BestTripListUseCaseFlow,
-                    setTripOriginStationUseCase = setTripOriginStationUseCase,
-                    getUserOriginFlowUseCase = getUserOriginFlowUseCase,
-                    getTripDestinationUseCase = getTripDestinationFlowUseCase,
-                    getRowStylingUseCase = getRowStylingUseCase,
-                    isFavoriteDestinationFlowUseCase = isFavoriteDestinationFlowUseCase,
-                )
+            val vm = buildViewModel(mobilityRepo = mobilityRepo)
 
             try {
                 vm.onPullToRefresh()
-                advanceUntilIdle() // let the launched coroutine run to finally{}
+                advanceUntilIdle() // let the launched refresh coroutine hit finally { isRefreshing = false }
 
                 assertFalse(vm.uiState.value.isRefreshing, "Expected refreshing to be cleared even on failure")
             } finally {

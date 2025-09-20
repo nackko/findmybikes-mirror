@@ -15,7 +15,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
-import kotlin.time.Duration.Companion.minutes
 
 class OpenNavigationAppUseCaseTest {
     private fun leg(
@@ -36,7 +35,6 @@ class OpenNavigationAppUseCaseTest {
                     name = "$name end",
                     stationId = "station-2",
                 ),
-            duration = 5.minutes,
             mode = VehicleType.Legs,
         )
 

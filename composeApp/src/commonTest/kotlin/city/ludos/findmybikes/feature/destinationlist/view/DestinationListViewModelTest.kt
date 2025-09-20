@@ -56,7 +56,7 @@ import kotlin.time.ExperimentalTime
 // Helper to construct a Favorite from a TripStep.Destination for the FakeFavoriteRepository.
 private fun asFavorite(dest: TripStep.Destination): Favorite =
     Favorite(
-        id = "fav:${dest.name}", // any stable id is fine for tests
+        id = "fav:${dest.name}",
         displayName = dest.name,
         uiIndex = 0,
         destination = dest,
@@ -74,9 +74,8 @@ class DestinationListViewModelTest {
                     FakeSuccessMobilityRepository(
                         stationList = dummyMobilityNetworkSingleStation().stationList,
                     )
-                // Seed a current network id so downstream flows (e.g., station status) are non-empty if used
-                SetCurrentMobilityNetworkUseCase(mobilityRepo)
-                (dummyMobilityNetworkDetailsList().first())
+                // ✅ Fix: actually set the current network
+                SetCurrentMobilityNetworkUseCase(mobilityRepo)(dummyMobilityNetworkDetailsList().first())
 
                 val getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
                 val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
@@ -96,7 +95,7 @@ class DestinationListViewModelTest {
                 val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(destinationFlowRepo)
                 val getTripDestinationStationFlowUseCase = GetTripDestinationStationFlowUseCase(dstRepo)
 
-                val userOriginRepo = FakeSuccessLocationRepository() // provides user origin so trip flow can emit
+                val userOriginRepo = FakeSuccessLocationRepository() // provides user origin
                 val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(userOriginRepo)
                 val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(FakeEmptyLocationRepository())
 
@@ -128,6 +127,7 @@ class DestinationListViewModelTest {
                         setTripDestinationStationUseCase = setTripDestinationStationUseCase,
                         get20BestTripListUseCaseFlow = bestTripFlowUseCase,
                         getTripDestinationUseCase = getTripDestinationFlowUseCase,
+                        getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase, // ✅ new param
                         getTripDestinationStationUseCase = getTripDestinationStationFlowUseCase,
                         getRowStylingUseCase = getRowStylingUseCase,
                         isFavoriteDestinationFlowUseCase = isFavoriteDestinationFlowUseCase,
@@ -206,6 +206,7 @@ class DestinationListViewModelTest {
                         setTripDestinationStationUseCase = setTripDestinationStationUseCase,
                         get20BestTripListUseCaseFlow = bestTripFlowUseCase,
                         getTripDestinationUseCase = getTripDestinationFlowUseCase,
+                        getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase, // ✅ new param
                         getTripDestinationStationUseCase = getTripDestinationStationFlowUseCase,
                         getRowStylingUseCase = getRowStylingUseCase,
                         isFavoriteDestinationFlowUseCase = isFavoriteDestinationFlowUseCase,
@@ -286,6 +287,7 @@ class DestinationListViewModelTest {
                         setTripDestinationStationUseCase = setTripDestinationStationUseCase,
                         get20BestTripListUseCaseFlow = bestTripFlowUseCase,
                         getTripDestinationUseCase = getTripDestinationFlowUseCase,
+                        getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase, // ✅ new param
                         getTripDestinationStationUseCase = getTripDestinationStationFlowUseCase,
                         getRowStylingUseCase = getRowStylingUseCase,
                         isFavoriteDestinationFlowUseCase = isFavoriteDestinationFlowUseCase,
@@ -368,6 +370,7 @@ class DestinationListViewModelTest {
                         setTripDestinationStationUseCase = setTripDestinationStationUseCase,
                         get20BestTripListUseCaseFlow = bestTripFlowUseCase,
                         getTripDestinationUseCase = getTripDestinationFlowUseCase,
+                        getTripOriginStationFlowUseCase = getTripOriginStationFlowUseCase, // ✅ new param
                         getTripDestinationStationUseCase = getTripDestinationStationFlowUseCase,
                         getRowStylingUseCase = getRowStylingUseCase,
                         isFavoriteDestinationFlowUseCase = isFavoriteDestinationFlowUseCase,
@@ -385,7 +388,7 @@ class DestinationListViewModelTest {
             }
         }
 
-    // ---------- New coverage for favorite status in DestinationListViewModel ----------
+    // ---------- favorite status coverage ----------
 
     @Test
     fun `isTripDestinationFavorite is true when destination is favorite initially`() =
@@ -466,6 +469,7 @@ class DestinationListViewModelTest {
                         setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locRepo),
                         get20BestTripListUseCaseFlow = bestTripFlowUseCase,
                         getTripDestinationUseCase = getDestFlow,
+                        getTripOriginStationFlowUseCase = getOriginStationFlow, // ✅ new param
                         getTripDestinationStationUseCase = getDestStationFlow,
                         getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy()),
                         isFavoriteDestinationFlowUseCase = isFavorite,
@@ -556,6 +560,7 @@ class DestinationListViewModelTest {
                         setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locRepo),
                         get20BestTripListUseCaseFlow = bestTripFlowUseCase,
                         getTripDestinationUseCase = getDestFlow,
+                        getTripOriginStationFlowUseCase = getOriginStationFlow, // ✅ new param
                         getTripDestinationStationUseCase = getDestStationFlow,
                         getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy()),
                         isFavoriteDestinationFlowUseCase = isFavorite,

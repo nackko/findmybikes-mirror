@@ -225,6 +225,7 @@ class FindUiTest : KoinTest {
                             getTripDestinationUseCase = get(),
                             isFavoriteDestinationFlowUseCase = get(),
                             getStationStatusByIdFlowUseCase = get(),
+                            getTripDestinationStationFlowUseCase = get(),
                         )
                     }
                     single { GetCurrentMobilityNetworkIdUseCase(repository = get()) }

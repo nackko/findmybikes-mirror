@@ -105,9 +105,7 @@ class IosMapLibreController(
 
         style.layerWithIdentifier(identifier = TRIP_MARKERS_LAYER_ID)?.let { originLayer ->
             style.insertLayer(layer = buildLayer(source), belowLayer = originLayer)
-        } ?: run {
-            style.addLayer(layer = buildLayer(source))
-        }
+        } ?: style.addLayer(layer = buildLayer(source))
     }
 
     override fun setTripStepMarkerList(tripStepMarkerList: List<TripStepMarkerInfo>) {
@@ -237,8 +235,9 @@ class IosMapLibreController(
         // Insert layers above the circle layer
         style.layerWithIdentifier(identifier = CIRCLES_LAYER_ID)?.let { circleLayer ->
             style.insertLayer(symbolLayer, aboveLayer = circleLayer)
-            style.insertLayer(textLayer, aboveLayer = symbolLayer)
-        }
+        } ?: style.addLayer(symbolLayer)
+
+        style.insertLayer(textLayer, aboveLayer = symbolLayer)
     }
 
     override fun animateToFrame(

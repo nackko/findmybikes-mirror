@@ -7,8 +7,8 @@
 
 package city.ludos.findmybikes.framework.network.mobility.api
 
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkListResponseDto
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
+import city.ludos.findmybikes.data.remote.citybikes.dto.MobilityNetworkListResponseDto
+import city.ludos.findmybikes.data.remote.citybikes.dto.MobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.framework.network.executeToResult
 import city.ludos.findmybikes.framework.network.mobility.api.MobilityNetworkListResource.MobilityNetworkStatusResource
 import io.ktor.client.HttpClient

@@ -8,8 +8,8 @@
 package city.ludos.findmybikes.framework.database.location.datasource
 
 import city.ludos.findmybikes.core.data.database.FindmybikesDatabase
-import city.ludos.findmybikes.core.data.database.newTestDatabase
 import city.ludos.findmybikes.core.location.data.datasource.foldForSearch
+import city.ludos.findmybikes.data.local.database.newTestDatabase
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

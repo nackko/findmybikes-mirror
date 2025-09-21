@@ -9,7 +9,7 @@ package city.ludos.findmybikes.framework.device.location.datasource
 
 import app.cash.turbine.test
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException
-import city.ludos.findmybikes.fake.core.location.data.datasource.FakeGeolocator
+import city.ludos.findmybikes.fake.data.local.compass.FakeGeolocator
 import dev.jordond.compass.Coordinates
 import dev.jordond.compass.Location
 import dev.jordond.compass.geolocation.GeolocatorResult

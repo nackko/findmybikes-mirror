@@ -7,8 +7,8 @@
 
 package city.ludos.findmybikes.framework.network.mobility.api
 
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
-import city.ludos.findmybikes.fake.core.mobility.data.datasource.dto.dummyMobilityNetworkStatusResponseDto
+import city.ludos.findmybikes.data.remote.citybikes.dto.MobilityNetworkStatusResponseDto
+import city.ludos.findmybikes.fake.data.local.citybikes.dto.dummyMobilityNetworkStatusResponseDto
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond

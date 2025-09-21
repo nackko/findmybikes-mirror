@@ -8,6 +8,8 @@
 package city.ludos.findmybikes.core.location.data.datasource.dto
 
 import city.ludos.findmybikes.core.domain.location.entity.Address
+import city.ludos.findmybikes.data.remote.osmnominatim.dto.SearchResultAddressDto
+import city.ludos.findmybikes.data.remote.osmnominatim.dto.toDomain
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals

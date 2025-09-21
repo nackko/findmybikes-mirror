@@ -14,11 +14,9 @@ import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
-import city.ludos.findmybikes.core.location.data.datasource.LocalSearchLocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.LocalSearchLocationDataSourceInterface
 import city.ludos.findmybikes.core.location.data.datasource.RemoteSearchLocationDataSource
 import city.ludos.findmybikes.core.location.data.datasource.UserLocationDataSource
-import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResponseDto
-import city.ludos.findmybikes.core.location.data.datasource.dto.toDomain
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.entity.TripStep.OriginStationStep
 import city.ludos.findmybikes.core.mobility.domain.entity.toSearchResult
@@ -39,7 +37,7 @@ import kotlinx.coroutines.launch
 class LocationRepository(
     userLocationDataSource: UserLocationDataSource,
     private val remoteSearchLocationDataSource: RemoteSearchLocationDataSource,
-    private val localSearchLocationDataSource: LocalSearchLocationDataSource,
+    private val localSearchLocationDataSourceInterface: LocalSearchLocationDataSourceInterface,
     userLocationResultMapper: (
         Result<Coordinates>,
     ) -> Result<TripStep.Origin> = { locationResult ->
@@ -58,13 +56,6 @@ class LocationRepository(
                 )
             },
         )
-    },
-    private val remoteSearchResultListMapper: (
-        SearchResponseDto,
-    ) -> List<SearchResult> = { responseDto ->
-        responseDto.map { searchResultDto ->
-            searchResultDto.toDomain()
-        }
     },
     private val scope: CoroutineScope,
 ) : LocationRepositoryInterface {
@@ -140,7 +131,7 @@ class LocationRepository(
         query: String,
     ): List<SearchResult> =
         try {
-            localSearchLocationDataSource
+            localSearchLocationDataSourceInterface
                 .searchStationByNameContains(networkId, query)
                 .map { it.toSearchResult() }
         } catch (exception: CancellationException) {
@@ -154,9 +145,6 @@ class LocationRepository(
         try {
             remoteSearchLocationDataSource
                 .submitSearchQuery(query)
-                .getOrNull()
-                ?.let { remoteSearchResultListMapper(it) }
-                ?: emptyList()
         } catch (exception: CancellationException) {
             throw exception
         } catch (t: Exception) {

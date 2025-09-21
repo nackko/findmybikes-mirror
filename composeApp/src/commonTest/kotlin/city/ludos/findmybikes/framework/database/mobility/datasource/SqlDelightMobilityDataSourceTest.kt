@@ -7,11 +7,11 @@
 
 package city.ludos.findmybikes.framework.database.mobility.datasource
 
-import city.ludos.findmybikes.core.data.database.newTestDatabase
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.entity.StationAvailability
+import city.ludos.findmybikes.data.local.database.newTestDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first

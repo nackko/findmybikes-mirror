@@ -10,6 +10,7 @@ package city.ludos.findmybikes.di
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.di.coreModules
 import city.ludos.findmybikes.core.mobility.domain.usecase.initializeNavigationAppContext
+import city.ludos.findmybikes.data.di.dataModules
 import city.ludos.findmybikes.feature.di.featureModules
 import city.ludos.findmybikes.framework.di.frameworkModules
 import city.ludos.findmybikes.initializeMapSdk
@@ -31,7 +32,8 @@ object KoinStarter {
                             initializeNavigationAppContext(platformContext)
                         }
                     } +
-                        coreModules(platformContext = platformContext) +
+                        coreModules() +
+                        dataModules(platformContext = platformContext) +
                         frameworkModules().flatten() +
                         featureModules() +
                         module {

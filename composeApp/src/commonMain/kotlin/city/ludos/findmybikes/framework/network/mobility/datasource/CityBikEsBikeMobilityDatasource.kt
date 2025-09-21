@@ -8,12 +8,12 @@
 package city.ludos.findmybikes.framework.network.mobility.datasource
 
 import city.ludos.findmybikes.core.mobility.data.datasource.RemoteMobilityDataSource
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkListResponseDto
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.core.mobility.data.toDomain
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
+import city.ludos.findmybikes.data.remote.citybikes.dto.MobilityNetworkListResponseDto
+import city.ludos.findmybikes.data.remote.citybikes.dto.MobilityNetworkStatusResponseDto
 import city.ludos.findmybikes.framework.network.mobility.api.CityBikEsApi
 
 class CityBikEsBikeMobilityDatasource(

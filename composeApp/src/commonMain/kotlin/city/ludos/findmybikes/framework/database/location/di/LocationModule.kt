@@ -8,14 +8,14 @@
 package city.ludos.findmybikes.framework.database.location.di
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
-import city.ludos.findmybikes.core.location.data.datasource.LocalSearchLocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.LocalSearchLocationDataSourceInterface
 import city.ludos.findmybikes.framework.database.location.datasource.SqlDelightLocalSearchLocationDataSource
 import org.koin.dsl.module
 
 @KoverExclude
 fun locationModule() =
     module {
-        single<LocalSearchLocationDataSource> {
+        single<LocalSearchLocationDataSourceInterface> {
             SqlDelightLocalSearchLocationDataSource(
                 database = get(),
             )

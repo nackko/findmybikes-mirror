@@ -13,18 +13,18 @@ import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.CRITICAL
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.HIGH
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.LOW
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkDto
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkListResponseDto
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusDto
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.MobilityNetworkStatusResponseDto
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.StationDto
-import city.ludos.findmybikes.core.mobility.data.datasource.dto.VehicleDto
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkStatus
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.entity.StationAvailability
 import city.ludos.findmybikes.core.mobility.domain.entity.Vehicle
 import city.ludos.findmybikes.core.mobility.domain.entity.VehicleType
+import city.ludos.findmybikes.data.remote.citybikes.dto.MobilityNetworkDto
+import city.ludos.findmybikes.data.remote.citybikes.dto.MobilityNetworkListResponseDto
+import city.ludos.findmybikes.data.remote.citybikes.dto.MobilityNetworkStatusDto
+import city.ludos.findmybikes.data.remote.citybikes.dto.MobilityNetworkStatusResponseDto
+import city.ludos.findmybikes.data.remote.citybikes.dto.StationDto
+import city.ludos.findmybikes.data.remote.citybikes.dto.VehicleDto
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import city.ludos.findmybikes.core.data.database.Station as DatabaseStation

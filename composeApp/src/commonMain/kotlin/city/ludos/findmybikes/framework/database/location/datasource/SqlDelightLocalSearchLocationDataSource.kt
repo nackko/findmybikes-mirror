@@ -9,7 +9,7 @@ package city.ludos.findmybikes.framework.database.location.datasource
 
 import city.ludos.findmybikes.core.data.database.FindmybikesDatabase
 import city.ludos.findmybikes.core.data.database.Station
-import city.ludos.findmybikes.core.location.data.datasource.LocalSearchLocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.LocalSearchLocationDataSourceInterface
 import city.ludos.findmybikes.core.location.data.datasource.escapeForSearch
 import city.ludos.findmybikes.core.location.data.datasource.foldForSearch
 import city.ludos.findmybikes.core.mobility.data.toDomain
@@ -18,7 +18,7 @@ class SqlDelightLocalSearchLocationDataSource(
     private val database: FindmybikesDatabase,
     private val stationMapper: (Station) -> city.ludos.findmybikes.core.mobility.domain.entity.Station =
         { station -> station.toDomain() },
-) : LocalSearchLocationDataSource {
+) : LocalSearchLocationDataSourceInterface {
     override suspend fun searchStationByNameContains(
         networkId: String,
         query: String,

@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.framework.database.appstate.datasource
 
-import city.ludos.findmybikes.core.data.database.newTestDatabase
+import city.ludos.findmybikes.data.local.database.newTestDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

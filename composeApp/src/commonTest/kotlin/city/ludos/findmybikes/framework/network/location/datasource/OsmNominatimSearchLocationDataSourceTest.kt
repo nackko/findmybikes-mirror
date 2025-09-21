@@ -7,9 +7,10 @@
 
 package city.ludos.findmybikes.framework.network.location.datasource
 
-import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResponseDto
-import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResultAddressDto
-import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResultLocationDto
+import city.ludos.findmybikes.data.remote.osmnominatim.dto.SearchResponseDto
+import city.ludos.findmybikes.data.remote.osmnominatim.dto.SearchResultAddressDto
+import city.ludos.findmybikes.data.remote.osmnominatim.dto.SearchResultLocationDto
+import city.ludos.findmybikes.data.remote.osmnominatim.dto.toDomain
 import city.ludos.findmybikes.framework.network.location.api.OsmNominatimApi
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -27,7 +28,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.assertFailsWith
 
 class OsmNominatimSearchLocationDataSourceTest {
     private val json =
@@ -37,7 +38,7 @@ class OsmNominatimSearchLocationDataSourceTest {
         }
 
     @Test
-    fun `submitSearchQuery delegates to API and returns success`() =
+    fun `submitSearchQuery delegates to API and returns result`() =
         runTest {
             // Given: a dummy SearchResponseDto
             val dto: SearchResponseDto =
@@ -91,45 +92,43 @@ class OsmNominatimSearchLocationDataSourceTest {
             val result = dataSource.submitSearchQuery("query1")
 
             // Then
-            assertTrue(result.isSuccess)
-            assertEquals(dto, result.getOrNull())
+            assertEquals(dto.map { it -> it.toDomain() }, result)
         }
 
     @Test
-    fun `submitSearchQuery returns failure on HTTP error`() =
+    fun `submitSearchQuery throws on HTTP error`() =
         runTest {
             // Given: client always returns 500
             val client =
-                HttpClient(MockEngine.Companion) {
+                HttpClient(MockEngine) {
                     install(Resources)
                     install(ContentNegotiation) { json(json) }
                     engine {
-                        addHandler { respondError(HttpStatusCode.Companion.InternalServerError) }
+                        addHandler { respondError(HttpStatusCode.InternalServerError) }
                     }
                 }
             val api = OsmNominatimApi(client)
             val dataSource = OsmNominatimRemoteSearchLocationDataSource(api)
 
-            // When
-            val result = dataSource.submitSearchQuery("any")
-
-            // Then
-            assertTrue(result.isFailure)
+            // When/Then
+            assertFailsWith<Throwable> {
+                dataSource.submitSearchQuery("any")
+            }
         }
 
     @Test
-    fun `submitSearchQuery returns failure on malformed JSON`() =
+    fun `submitSearchQuery throws on malformed JSON`() =
         runTest {
             // Given: client returns invalid JSON
             val client =
-                HttpClient(MockEngine.Companion) {
+                HttpClient(MockEngine) {
                     install(Resources)
                     install(ContentNegotiation) { json(json) }
                     engine {
                         addHandler {
                             respond(
                                 content = "not json",
-                                status = HttpStatusCode.Companion.OK,
+                                status = HttpStatusCode.OK,
                                 headers =
                                     headersOf(
                                         HttpHeaders.ContentType,
@@ -142,10 +141,9 @@ class OsmNominatimSearchLocationDataSourceTest {
             val api = OsmNominatimApi(client)
             val dataSource = OsmNominatimRemoteSearchLocationDataSource(api)
 
-            // When
-            val result = dataSource.submitSearchQuery("q")
-
-            // Then
-            assertTrue(result.isFailure)
+            // When/Then
+            assertFailsWith<Throwable> {
+                dataSource.submitSearchQuery("q")
+            }
         }
 }

@@ -11,15 +11,15 @@ import city.ludos.findmybikes.core.domain.MobilityNetworkException
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
-import city.ludos.findmybikes.core.location.data.datasource.LocalSearchLocationDataSource
+import city.ludos.findmybikes.core.location.data.datasource.LocalSearchLocationDataSourceInterface
 import city.ludos.findmybikes.core.location.data.datasource.UserLocationDataSource
-import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResponseDto
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
+import city.ludos.findmybikes.data.remote.osmnominatim.dto.toDomain
 import city.ludos.findmybikes.fake.core.location.data.datasource.FakeRemoteSearchLocationDataSource
 import city.ludos.findmybikes.fake.core.location.data.datasource.FakeUserLocationDataSource
-import city.ludos.findmybikes.fake.core.location.data.datasource.dto.dummySearchResponseDto
-import city.ludos.findmybikes.fake.core.location.data.datasource.dto.dummySearchResultAddressDto
-import city.ludos.findmybikes.fake.core.location.data.datasource.dto.dummySearchResultLocationDto
+import city.ludos.findmybikes.fake.data.remote.nominatim.dto.dummySearchResponseDto
+import city.ludos.findmybikes.fake.data.remote.nominatim.dto.dummySearchResultAddressDto
+import city.ludos.findmybikes.fake.data.remote.nominatim.dto.dummySearchResultLocationDto
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -37,7 +37,7 @@ import city.ludos.findmybikes.core.domain.location.entity.Address as DomainAddre
 private const val MN_ID = "mn-1"
 
 /** Minimal local DS stub for these tests: always returns empty, so no partial emission. */
-private class EmptyLocalSearchLocationDataSource : LocalSearchLocationDataSource {
+private class EmptyLocalSearchLocationDataSource : LocalSearchLocationDataSourceInterface {
     override suspend fun searchStationByNameContains(
         networkId: String,
         query: String,
@@ -47,7 +47,7 @@ private class EmptyLocalSearchLocationDataSource : LocalSearchLocationDataSource
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocationRepositorySearchTest {
     private val userDs: UserLocationDataSource = FakeUserLocationDataSource(emptyFlow())
-    private val localDs: LocalSearchLocationDataSource = EmptyLocalSearchLocationDataSource()
+    private val localDs: LocalSearchLocationDataSourceInterface = EmptyLocalSearchLocationDataSource()
 
     @Test
     fun `searchResultListFlow initial state is null`() =
@@ -57,7 +57,7 @@ class LocationRepositorySearchTest {
                 LocationRepository(
                     userLocationDataSource = userDs,
                     remoteSearchLocationDataSource = remoteDs,
-                    localSearchLocationDataSource = localDs,
+                    localSearchLocationDataSourceInterface = localDs,
                     scope = this,
                 )
 
@@ -82,12 +82,12 @@ class LocationRepositorySearchTest {
                             country = "Pays",
                         ),
                 )
-            val remoteDs = FakeRemoteSearchLocationDataSource { Result.success(dummySearchResponseDto(dto)) }
+            val remoteDs = FakeRemoteSearchLocationDataSource { dummySearchResponseDto(dto).map { it.toDomain() } }
             val repo =
                 LocationRepository(
                     userLocationDataSource = userDs,
                     remoteSearchLocationDataSource = remoteDs,
-                    localSearchLocationDataSource = localDs,
+                    localSearchLocationDataSourceInterface = localDs,
                     scope = this,
                 )
 
@@ -110,7 +110,7 @@ class LocationRepositorySearchTest {
                 LocationRepository(
                     userLocationDataSource = userDs,
                     remoteSearchLocationDataSource = remoteDs,
-                    localSearchLocationDataSource = localDs,
+                    localSearchLocationDataSourceInterface = localDs,
                     scope = this,
                 )
 
@@ -144,13 +144,13 @@ class LocationRepositorySearchTest {
             val remoteDs =
                 FakeRemoteSearchLocationDataSource { query ->
                     assertEquals("foo", query, "Repository must forward the query to remote DS")
-                    Result.success(dummySearchResponseDto(dto))
+                    dummySearchResponseDto(dto).map { it.toDomain() }
                 }
             val repo =
                 LocationRepository(
                     userLocationDataSource = userDs,
                     remoteSearchLocationDataSource = remoteDs,
-                    localSearchLocationDataSource = localDs, // empty local
+                    localSearchLocationDataSourceInterface = localDs, // empty local
                     scope = this,
                 )
 
@@ -179,12 +179,12 @@ class LocationRepositorySearchTest {
     @Test
     fun `remote empty and local empty → final is non-partial with empty list`() =
         runTest {
-            val remoteDs = FakeRemoteSearchLocationDataSource { Result.success(emptyList()) }
+            val remoteDs = FakeRemoteSearchLocationDataSource { emptyList() }
             val repo =
                 LocationRepository(
                     userLocationDataSource = userDs,
                     remoteSearchLocationDataSource = remoteDs,
-                    localSearchLocationDataSource = localDs, // empty local
+                    localSearchLocationDataSourceInterface = localDs, // empty local
                     scope = this,
                 )
 
@@ -201,12 +201,12 @@ class LocationRepositorySearchTest {
     fun `remote failure is tolerated → final is non-partial with empty list`() =
         runTest {
             val ex = IllegalStateException("boom")
-            val remoteDs = FakeRemoteSearchLocationDataSource { Result.failure(ex) }
+            val remoteDs = FakeRemoteSearchLocationDataSource { throw ex }
             val repo =
                 LocationRepository(
                     userLocationDataSource = userDs,
                     remoteSearchLocationDataSource = remoteDs,
-                    localSearchLocationDataSource = localDs, // empty local
+                    localSearchLocationDataSourceInterface = localDs, // empty local
                     scope = this,
                 )
 
@@ -217,53 +217,5 @@ class LocationRepositorySearchTest {
             assertNotNull(value, "Failures are swallowed and converted to an empty final result")
             assertFalse(value.isPartial)
             assertTrue(value.resultList.isEmpty())
-        }
-
-    @Test
-    fun `custom mapper is applied to remote response`() =
-        runTest {
-            // Stub always returns two DTOs
-            val dtos =
-                dummySearchResponseDto(
-                    dummySearchResultLocationDto(name = "A"),
-                    dummySearchResultLocationDto(name = "B"),
-                )
-            val remoteDs = FakeRemoteSearchLocationDataSource { Result.success(dtos) }
-
-            // custom mapper ignores DTOs and returns a singleton list as a SearchResult.Place
-            val customMapper: (SearchResponseDto) -> List<SearchResult> = {
-                listOf(
-                    SearchResult.Place(
-                        id = "",
-                        coordinates = Coordinates(9.9, 9.9),
-                        name = "X",
-                        address = DomainAddress(houseNumber = "Y"),
-                    ),
-                )
-            }
-
-            val repo =
-                LocationRepository(
-                    userLocationDataSource = userDs,
-                    remoteSearchLocationDataSource = remoteDs,
-                    localSearchLocationDataSource = localDs, // empty local
-                    remoteSearchResultListMapper = customMapper,
-                    scope = this,
-                )
-
-            repo.submitSearchQuery(MN_ID, "ignored")
-            advanceUntilIdle()
-            val value = repo.searchResultListFlow.value
-
-            assertNotNull(value)
-            assertFalse(value.isPartial)
-            val mapped = value.resultList
-            assertEquals(1, mapped.size)
-            val only = mapped.first()
-            assertTrue(only is SearchResult.Place)
-            only
-            assertEquals("X", only.name)
-            assertEquals(Coordinates(9.9, 9.9), only.coordinates)
-            assertEquals(DomainAddress(houseNumber = "Y"), only.address)
         }
 }

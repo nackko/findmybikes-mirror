@@ -1,13 +1,15 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (c) 2025 ludos.city
+ * Copyright (c) 2025 ludos.city Inc.
+ *
+ * Created on September 06, 2025 by nackko.
  */
 
 package city.ludos.findmybikes.framework.database.favorite.datasource
 
 import app.cash.turbine.test
-import city.ludos.findmybikes.core.data.database.newTestDatabase
 import city.ludos.findmybikes.core.domain.location.entity.Address
+import city.ludos.findmybikes.data.local.database.newTestDatabase
 import city.ludos.findmybikes.framework.database.favorite.data.datasource.SqlDelightFavoriteDataSource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest

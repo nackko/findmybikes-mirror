@@ -9,7 +9,9 @@ package city.ludos.findmybikes.core.location.data.datasource.dto
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
-import city.ludos.findmybikes.fake.core.location.data.datasource.dto.dummySearchResultAddressDto
+import city.ludos.findmybikes.data.remote.osmnominatim.dto.SearchResultLocationDto
+import city.ludos.findmybikes.data.remote.osmnominatim.dto.toDomain
+import city.ludos.findmybikes.fake.data.remote.nominatim.dto.dummySearchResultAddressDto
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals

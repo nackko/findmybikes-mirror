@@ -8,10 +8,21 @@
 package city.ludos.findmybikes.framework.network.location.datasource
 
 import city.ludos.findmybikes.core.location.data.datasource.RemoteSearchLocationDataSource
+import city.ludos.findmybikes.data.remote.osmnominatim.dto.toDomain
 import city.ludos.findmybikes.framework.network.location.api.OsmNominatimApi
 
 class OsmNominatimRemoteSearchLocationDataSource(
     private val api: OsmNominatimApi,
 ) : RemoteSearchLocationDataSource {
-    override suspend fun submitSearchQuery(query: String) = api.getSearchResult(query = query)
+    override suspend fun submitSearchQuery(query: String) =
+        api.getSearchResult(query = query).fold(
+            onSuccess = { searchResponse ->
+                searchResponse.map { searchResult ->
+                    searchResult.toDomain()
+                }
+            },
+            onFailure = { exception ->
+                throw exception
+            },
+        )
 }

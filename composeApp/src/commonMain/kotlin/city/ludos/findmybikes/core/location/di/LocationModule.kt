@@ -37,7 +37,7 @@ fun locationModule() =
             LocationRepository(
                 userLocationDataSource = get(),
                 remoteSearchLocationDataSource = get(),
-                localSearchLocationDataSource = get(),
+                localSearchLocationDataSourceInterface = get(),
                 scope = get(),
             )
         }

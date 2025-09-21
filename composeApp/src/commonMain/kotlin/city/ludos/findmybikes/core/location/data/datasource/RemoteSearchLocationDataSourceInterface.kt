@@ -7,8 +7,8 @@
 
 package city.ludos.findmybikes.core.location.data.datasource
 
-import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResponseDto
+import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 
 fun interface RemoteSearchLocationDataSource {
-    suspend fun submitSearchQuery(query: String): Result<SearchResponseDto>
+    suspend fun submitSearchQuery(query: String): List<SearchResult>
 }

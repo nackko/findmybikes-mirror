@@ -7,7 +7,7 @@
 
 package city.ludos.findmybikes.framework.network.location.api
 
-import city.ludos.findmybikes.core.location.data.datasource.dto.SearchResponseDto
+import city.ludos.findmybikes.data.remote.osmnominatim.dto.SearchResponseDto
 import city.ludos.findmybikes.framework.network.executeToResult
 import io.ktor.client.HttpClient
 

@@ -51,6 +51,7 @@ fun FindFavoriteListEditButton(
                 Icon(
                     painter = painterResource(resource = Icons.Action.Edit.begin),
                     contentDescription = stringResource(resource = Res.string.edit_favorite_list_button_content_description),
+                    tint = MaterialTheme.colorScheme.onPrimary,
                 )
             },
             modifier =

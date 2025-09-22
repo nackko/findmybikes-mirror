@@ -104,7 +104,7 @@ internal fun DestinationSheetFavoriteListItemName(
             textStyle =
                 LocalTextStyle.current.copy(
                     textAlign = textAlign,
-                    color = LocalTextStyle.current.color.copy(alpha = textAlpha),
+                    color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = textAlpha),
                 ),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.secondary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

@@ -51,6 +51,7 @@ fun FindAddFavoriteActionButton(
                 Icon(
                     painter = painterResource(resource = Icons.Action.Favorite.add),
                     contentDescription = stringResource(resource = Res.string.add_favorite_button_content_description),
+                    tint = MaterialTheme.colorScheme.onPrimary,
                 )
             },
             modifier =

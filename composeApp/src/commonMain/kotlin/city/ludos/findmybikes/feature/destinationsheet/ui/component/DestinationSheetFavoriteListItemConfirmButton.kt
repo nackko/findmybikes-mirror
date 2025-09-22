@@ -30,7 +30,7 @@ internal fun DestinationSheetFavoriteListItemConfirmButton(
         onClick = onClick,
         enableContainerColor = MaterialTheme.colorScheme.primary,
         disableContainerColor = Color.Gray,
-        iconPainter = painterResource(resource = Icons.Action.Edit.done),
+        iconPainter = painterResource(resource = Icons.Action.Edit.save),
         iconContentDescription =
             stringResource(
                 resource = Res.string.favorite_list_item_edition_confirm_button_content_description,

@@ -75,7 +75,8 @@ internal fun DestinationListContent(
                             if (isFavoriteDestination) Icons.Pin.Favorite.inverse else Icons.Pin.Search.inverse,
                     ),
                 durationIconContentDescription = stringResource(resource = Res.string.walk_duration_header_content_description), // nope
-                availabilityText = stringResource(resource = Res.string.dock_availability_count),
+                availabilityIconPainter = painterResource(resource = Icons.Bike.Dashed.default),
+                availabilityIconContentDescription = stringResource(resource = Res.string.dock_availability_count),
                 modifier =
                     Modifier
                         .testTag(tag = ORIGIN_CONTENT_HEADER_ROW_TAG)

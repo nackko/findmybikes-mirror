@@ -24,7 +24,7 @@ import city.ludos.findmybikes.core.domain.list.usecase.OnSurface
 import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.Surface
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
-import city.ludos.findmybikes.core.list.ui.component.LIST_HEADER_AVAILABILITY_TAG
+import city.ludos.findmybikes.core.list.ui.component.LIST_HEADER_AVAILABILITY_ICON_TAG
 import city.ludos.findmybikes.core.list.ui.component.LIST_HEADER_DURATION_ICON_TAG
 import city.ludos.findmybikes.core.list.ui.component.LIST_ITEM_AVAILABILITY_TAG_PREFIX
 import city.ludos.findmybikes.core.list.ui.component.LIST_ITEM_DURATION_TAG_PREFIX
@@ -76,7 +76,7 @@ class DestinationListContentTest {
 
             onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
             onNodeWithTag(LIST_HEADER_DURATION_ICON_TAG).assertIsDisplayed()
-            onNodeWithTag(LIST_HEADER_AVAILABILITY_TAG).assertIsDisplayed()
+            onNodeWithTag(LIST_HEADER_AVAILABILITY_ICON_TAG).assertIsDisplayed()
         }
 
     @Test
@@ -97,7 +97,7 @@ class DestinationListContentTest {
 
             onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
             onNodeWithTag(LIST_HEADER_DURATION_ICON_TAG).assertIsDisplayed()
-            onNodeWithTag(LIST_HEADER_AVAILABILITY_TAG).assertIsDisplayed()
+            onNodeWithTag(LIST_HEADER_AVAILABILITY_ICON_TAG).assertIsDisplayed()
         }
 
     @Test

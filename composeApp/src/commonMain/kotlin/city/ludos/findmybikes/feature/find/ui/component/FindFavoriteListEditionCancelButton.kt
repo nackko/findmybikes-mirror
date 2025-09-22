@@ -45,12 +45,13 @@ fun FindFavoriteListDiscardButton(
         exit = scaleOut() + fadeOut(),
     ) {
         FloatingActionButton(
-            containerColor = MaterialTheme.colorScheme.secondary,
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
             onClick = onclick,
             content = {
                 Icon(
                     painter = painterResource(resource = Icons.Action.Edit.discard),
                     contentDescription = stringResource(resource = Res.string.cancel_favorite_list_edition_button_content_description),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
             },
             modifier =

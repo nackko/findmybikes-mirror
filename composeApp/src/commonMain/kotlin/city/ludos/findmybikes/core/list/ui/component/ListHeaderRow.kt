@@ -9,18 +9,22 @@ package city.ludos.findmybikes.core.list.ui.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
-import city.ludos.findmybikes.core.design.component.ListContentHeaderDuration
+import city.ludos.findmybikes.core.design.component.ListContentHeaderIcon
+import city.ludos.findmybikes.core.design.layout.Size
 
 @Composable
 fun ListHeaderRow(
     durationIconPainter: Painter,
     durationIconContentDescription: String,
-    availabilityText: String,
+    availabilityIconPainter: Painter,
+    availabilityIconContentDescription: String,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier) {
@@ -30,7 +34,7 @@ fun ListHeaderRow(
                     .weight(DURATION_COLUMN_WIDTH_PERCENTAGE),
             contentAlignment = Center,
         ) {
-            ListContentHeaderDuration(
+            ListContentHeaderIcon(
                 iconPainter = durationIconPainter,
                 contentDescription = durationIconContentDescription,
                 modifier =
@@ -50,17 +54,19 @@ fun ListHeaderRow(
             modifier =
                 Modifier
                     .weight(VEHICLE_COUNT_COLUMN_WIDTH_PERCENTAGE),
-            contentAlignment = Center,
+            contentAlignment = Alignment.BottomCenter,
         ) {
-            ListContentHeaderAvailability(
-                text = availabilityText,
+            ListContentHeaderIcon(
+                iconPainter = availabilityIconPainter,
+                contentDescription = availabilityIconContentDescription,
                 modifier =
                     Modifier
-                        .testTag(tag = LIST_HEADER_AVAILABILITY_TAG),
+                        .size(Size.Medium.M)
+                        .testTag(tag = LIST_HEADER_AVAILABILITY_ICON_TAG),
             )
         }
     }
 }
 
 internal const val LIST_HEADER_DURATION_ICON_TAG = "ListHeaderRow:durationIson"
-internal const val LIST_HEADER_AVAILABILITY_TAG = "ListHeaderRow:availability"
+internal const val LIST_HEADER_AVAILABILITY_ICON_TAG = "ListHeaderRow:availability"

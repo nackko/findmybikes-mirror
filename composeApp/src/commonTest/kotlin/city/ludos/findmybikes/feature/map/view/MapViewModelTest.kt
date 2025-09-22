@@ -336,8 +336,8 @@ class MapViewModelTest {
 
             val markers = vm.uiState.value.tripStepMarkerInfoList
             assertEquals(3, markers.size)
-            assertEquals("files/icon_pin_a_black.png", markers[0].iconResourcePath) // Origin station
-            assertEquals("files/icon_pin_b_black.png", markers[1].iconResourcePath) // Destination station
+            assertEquals("files/icon_pin_up_black.png", markers[0].iconResourcePath) // Origin station
+            assertEquals("files/icon_pin_down_black.png", markers[1].iconResourcePath) // Destination station
             assertEquals("files/icon_pin_search_black.png", markers[2].iconResourcePath) // Destination (not favorite)
 
             vm.viewModelScope.cancel()

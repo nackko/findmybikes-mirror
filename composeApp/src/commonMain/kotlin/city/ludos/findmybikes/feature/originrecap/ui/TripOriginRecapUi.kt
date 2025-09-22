@@ -18,8 +18,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
-import city.ludos.findmybikes.feature.originrecap.ui.component.TripOriginRecapIcon
 import city.ludos.findmybikes.feature.originrecap.ui.component.TripOriginRecapInfo
+import city.ludos.findmybikes.feature.originrecap.ui.component.TripOriginRecapOriginIcon
 import city.ludos.findmybikes.feature.originrecap.view.OriginRecapViewModel
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.mp.KoinPlatform.getKoin
@@ -63,7 +63,7 @@ fun TripOriginRecapUi(
                 .testTag(ROW_TAG),
         verticalAlignment = CenterVertically,
     ) {
-        TripOriginRecapIcon(
+        TripOriginRecapOriginIcon(
             modifier =
                 Modifier
                     .testTag(tag = ICON_TAG),

@@ -128,11 +128,11 @@ enum class FindTabResources(
     val contentDescriptionResource: StringResource,
 ) {
     ORIGIN(
-        iconResource = Icons.Pin.A.default,
+        iconResource = Icons.Pin.Origin.default,
         contentDescriptionResource = Res.string.tab_origin_icon_content_description,
     ),
     DESTINATION(
-        iconResource = Icons.Pin.B.default,
+        iconResource = Icons.Pin.Destination.default,
         contentDescriptionResource = Res.string.tab_destination_icon_content_description,
     ),
 }

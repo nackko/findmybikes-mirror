@@ -12,8 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import city.ludos.findmybikes.core.design.graphic.Icons
-import findmybikes.composeapp.generated.resources.Res
-import findmybikes.composeapp.generated.resources.heart_in_circle
 import org.jetbrains.compose.resources.painterResource
 
 @Composable

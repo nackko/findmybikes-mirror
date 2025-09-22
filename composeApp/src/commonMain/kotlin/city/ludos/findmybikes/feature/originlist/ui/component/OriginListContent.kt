@@ -83,7 +83,8 @@ internal fun OriginListContent(
                             },
                     ),
                 durationIconContentDescription = stringResource(resource = Res.string.walk_duration_header_content_description),
-                availabilityText = stringResource(resource = Res.string.vehicle_availability_count),
+                availabilityIconPainter = painterResource(resource = Icons.Bike.Plain.default),
+                availabilityIconContentDescription = stringResource(resource = Res.string.vehicle_availability_count),
                 modifier =
                     Modifier
                         .testTag(tag = ORIGIN_CONTENT_HEADER_ROW_TAG)

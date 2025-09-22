@@ -51,6 +51,7 @@ fun FindClearActionButton(
                 Icon(
                     painter = painterResource(resource = Icons.Action.clear),
                     contentDescription = stringResource(resource = Res.string.clear_button_content_description),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
             },
             modifier =

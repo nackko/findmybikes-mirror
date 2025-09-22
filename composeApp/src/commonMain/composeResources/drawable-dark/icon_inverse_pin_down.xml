@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:autoMirrored="true"
+        android:height="20dp"
+        android:viewportHeight="20"
+        android:viewportWidth="14"
+        android:width="14dp">
+
+    <path android:fillColor="#ffffff" android:pathData="M7,0C3.134,0 0,3.134 0,7 0,12.25 7,20 7,20 7,20 14,12.25 14,7 14,3.134 10.866,0 7,0"/>
+
+    <path android:fillColor="#000000" android:pathData="M2.5,8H5V3h4v5h2.5L7,12.5Z"/>
+
+</vector>

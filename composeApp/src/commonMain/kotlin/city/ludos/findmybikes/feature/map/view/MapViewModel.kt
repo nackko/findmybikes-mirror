@@ -422,8 +422,8 @@ private const val TRIP_STATION_ICON_SIZE = 1.2f
 private const val TRIP_STATION_ICON_SCALE_IOS = 0.45f // todo: FMB-174 -- use expect/actual
 private const val TRIP_DESTINATION_ICON_SIZE = 0.9f
 private const val TRIP_DESTINATION_ICON_SCALE_IOS = 0.3f // todo: FMB-174 -- use expect/actual
-private const val TRIP_ORIGIN_STATION_ICON_PATH = "files/icon_pin_a_black.png"
-private const val TRIP_DESTINATION_STATION_ICON_PATH = "files/icon_pin_b_black.png"
+private const val TRIP_ORIGIN_STATION_ICON_PATH = "files/icon_pin_up_black.png"
+private const val TRIP_DESTINATION_STATION_ICON_PATH = "files/icon_pin_down_black.png"
 private const val TRIP_DESTINATION_ICON_PATH = "files/icon_pin_search_black.png"
 
 private const val TRIP_DESTINATION_FAVORITE_PIN_ICON_PATH = "files/icon_pin_favorite_black.png"

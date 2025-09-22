@@ -73,7 +73,7 @@ fun TripRecapCard(
                     if (isDestinationFirstLegEnd == true) {
                         painterResource(resource = Icons.Pin.Search.default)
                     } else {
-                        painterResource(resource = Icons.Pin.A.inverse)
+                        painterResource(resource = Icons.Pin.Origin.inverse)
                     }
 
                 val isFirstRowVisible =
@@ -116,10 +116,10 @@ fun TripRecapCard(
 
                 if (isSecondRowVisible) {
                     TripRecapDetailRow(
-                        startIconPainter = painterResource(resource = Icons.Pin.A.inverse),
+                        startIconPainter = painterResource(resource = Icons.Pin.Origin.inverse),
                         startIconContentDescription = stringResource(resource = secondLegStartIconContentDescriptionResource),
                         directionsIconPainter = painterResource(resource = Icons.Directions.biking),
-                        endIconPainter = painterResource(resource = Icons.Pin.B.inverse),
+                        endIconPainter = painterResource(resource = Icons.Pin.Destination.inverse),
                         endIconContentDescription = stringResource(resource = secondLegEndIconContentDescriptionResource),
                         durationString = secondLegBikeDuration,
                         onDirectionsClick = onDirectionsSecondLeg,
@@ -140,7 +140,7 @@ fun TripRecapCard(
 
                 if (isThirdRowVisible) {
                     TripRecapDetailRow(
-                        startIconPainter = painterResource(resource = Icons.Pin.B.inverse),
+                        startIconPainter = painterResource(resource = Icons.Pin.Destination.inverse),
                         startIconContentDescription = stringResource(resource = thirdLegStartIconContentDescriptionResource),
                         directionsIconPainter = painterResource(resource = Icons.Directions.walking),
                         endIconPainter =
@@ -209,6 +209,6 @@ internal const val TOTAL_DURATION_TEST_TAG = "TripRecapCard:TotalDuration"
 internal const val TOTAL_DURATION_DIVIDER_TEST_TAG = "TripRecapCard:TotalDurationDivider"
 internal const val TOTAL_DURATION_SPACER_TEST_TAG = "TripRecapCard:TotalDurationSpacer"
 
-private val CARD_ELEVATION = 4.dp
+private val CARD_ELEVATION = 6.dp
 private val SUM_DIVIDER_THICKNESS = 3.dp
 private const val SUM_DIVIDER_ALPHA = 0.1f

@@ -70,7 +70,7 @@ internal fun DestinationSheetFavoriteListItemDragHandle(
                 modifier =
                     Modifier
                         .testTag(tag = DESTINATION_FAVORITE_ITEM_DRAG_ICON_TAG),
-                painter = painterResource(resource = Icons.Action.drag),
+                painter = painterResource(resource = Icons.Action.Edit.drag),
                 contentDescription = stringResource(resource = Res.string.reorder_favorite_list_item_button_content_description),
                 tint = Color.Gray,
             )

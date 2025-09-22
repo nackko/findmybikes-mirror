@@ -10,14 +10,15 @@ package city.ludos.findmybikes.core.design.graphic
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.down_arrow_in_tray
-import findmybikes.composeapp.generated.resources.icon_action_add_favorite
-import findmybikes.composeapp.generated.resources.icon_action_biking_directions
-import findmybikes.composeapp.generated.resources.icon_action_clear
-import findmybikes.composeapp.generated.resources.icon_action_confirm
-import findmybikes.composeapp.generated.resources.icon_action_edit
-import findmybikes.composeapp.generated.resources.icon_action_walking_directions
-import findmybikes.composeapp.generated.resources.icon_drag_handle
+import findmybikes.composeapp.generated.resources.heart_in_circle
+import findmybikes.composeapp.generated.resources.icon_checkmark
+import findmybikes.composeapp.generated.resources.icon_crayon
+import findmybikes.composeapp.generated.resources.icon_cross
+import findmybikes.composeapp.generated.resources.icon_directions_bike
+import findmybikes.composeapp.generated.resources.icon_directions_walk
 import findmybikes.composeapp.generated.resources.icon_garbage_can
+import findmybikes.composeapp.generated.resources.icon_hamburger
+import findmybikes.composeapp.generated.resources.icon_heart_outline
 import findmybikes.composeapp.generated.resources.icon_inverse_pin_a
 import findmybikes.composeapp.generated.resources.icon_inverse_pin_b
 import findmybikes.composeapp.generated.resources.icon_inverse_pin_favorite
@@ -32,21 +33,36 @@ import findmybikes.composeapp.generated.resources.icon_walk
 
 @KoverExclude
 object Icons {
-    object Action {
-        val edit = Res.drawable.icon_action_edit
-        val done = Res.drawable.icon_action_confirm
-        val save = Res.drawable.down_arrow_in_tray
 
-        val drag = Res.drawable.icon_drag_handle
-        val delete = Res.drawable.icon_garbage_can
+    val favoriteBackground = Res.drawable.heart_in_circle
+
+    object Action {
         val walk = Res.drawable.icon_walk
-        val clear = Res.drawable.icon_action_clear
-        val addFavorite = Res.drawable.icon_action_add_favorite
-        val walkingDirection = Res.drawable.icon_action_walking_directions
-        val bikingDirection = Res.drawable.icon_action_biking_directions
+
+        val clear = Res.drawable.icon_cross
+
+        object Favorite {
+            val add = Res.drawable.icon_heart_outline
+        }
+
+        object Edit {
+            val begin = Res.drawable.icon_crayon
+            val done = Res.drawable.icon_checkmark
+            val save = Res.drawable.down_arrow_in_tray
+            val discard = Res.drawable.icon_cross
+            val drag = Res.drawable.icon_hamburger
+            val delete = Res.drawable.icon_garbage_can
+        }
+    }
+
+    object Directions {
+        val walking = Res.drawable.icon_directions_walk
+        val biking = Res.drawable.icon_directions_bike
+        val myLocation = Res.drawable.icon_my_location
     }
 
     object Pin {
+
         object A {
             val default = Res.drawable.icon_pin_a
             val inverse = Res.drawable.icon_inverse_pin_a
@@ -68,6 +84,4 @@ object Icons {
             val inverse = Res.drawable.icon_inverse_pin_favorite
         }
     }
-
-    val myLocationTripRecap = Res.drawable.icon_my_location
 }

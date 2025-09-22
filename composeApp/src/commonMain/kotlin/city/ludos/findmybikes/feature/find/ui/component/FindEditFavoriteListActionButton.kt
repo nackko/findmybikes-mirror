@@ -49,7 +49,7 @@ fun FindFavoriteListEditButton(
             onClick = onclick,
             content = {
                 Icon(
-                    painter = painterResource(resource = Icons.Action.edit),
+                    painter = painterResource(resource = Icons.Action.Edit.begin),
                     contentDescription = stringResource(resource = Res.string.edit_favorite_list_button_content_description),
                 )
             },

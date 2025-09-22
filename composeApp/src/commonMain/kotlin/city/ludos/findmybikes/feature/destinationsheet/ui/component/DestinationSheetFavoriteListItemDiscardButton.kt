@@ -40,7 +40,7 @@ internal fun DestinationSheetFavoriteListItemDiscardButton(
             onClick = onClick,
             enableContainerColor = MaterialTheme.colorScheme.secondary,
             disableContainerColor = Color.Gray,
-            iconPainter = painterResource(resource = Icons.Action.clear),
+            iconPainter = painterResource(resource = Icons.Action.Edit.discard),
             iconContentDescription =
                 stringResource(
                     resource = Res.string.favorite_list_item_edition_cancel_button_content_description,

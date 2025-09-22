@@ -9,7 +9,6 @@ package city.ludos.findmybikes.feature.destinationsheet.ui.component
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import city.ludos.findmybikes.core.design.graphic.Icons
@@ -32,7 +31,7 @@ internal fun DestinationSheetFavoriteListItemEditButton(
         onClick = onClick,
         enableContainerColor = MaterialTheme.colorScheme.primary,
         disableContainerColor = Color.Gray,
-        iconPainter = painterResource(resource = Icons.Action.edit),
+        iconPainter = painterResource(resource = Icons.Action.Edit.begin),
         iconContentDescription =
             stringResource(resource = Res.string.edit_favorite_list_item_button_content_description),
     )

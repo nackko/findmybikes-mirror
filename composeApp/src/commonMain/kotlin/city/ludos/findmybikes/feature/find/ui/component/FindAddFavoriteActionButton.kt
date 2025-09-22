@@ -49,7 +49,7 @@ fun FindAddFavoriteActionButton(
             onClick = onclick,
             content = {
                 Icon(
-                    painter = painterResource(resource = Icons.Action.addFavorite),
+                    painter = painterResource(resource = Icons.Action.Favorite.add),
                     contentDescription = stringResource(resource = Res.string.add_favorite_button_content_description),
                 )
             },

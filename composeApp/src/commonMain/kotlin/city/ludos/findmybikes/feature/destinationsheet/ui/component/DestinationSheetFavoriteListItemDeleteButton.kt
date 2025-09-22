@@ -31,7 +31,7 @@ internal fun DestinationSheetFavoriteListItemDeleteButton(
         onClick = onClick,
         enableContainerColor = Colors.negativeAction,
         disableContainerColor = Color.Gray,
-        iconPainter = painterResource(resource = Icons.Action.delete),
+        iconPainter = painterResource(resource = Icons.Action.Edit.delete),
         iconContentDescription =
             stringResource(resource = Res.string.delete_favorite_list_item_button_content_description),
     )

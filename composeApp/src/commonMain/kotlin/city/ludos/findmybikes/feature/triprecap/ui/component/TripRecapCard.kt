@@ -93,9 +93,9 @@ fun TripRecapCard(
 
                 if (isFirstRowVisible) {
                     TripRecapDetailRow(
-                        startIconPainter = painterResource(resource = Icons.myLocationTripRecap),
+                        startIconPainter = painterResource(resource = Icons.Directions.myLocation),
                         startIconContentDescription = stringResource(resource = firstLegStartIconContentDescriptionResource),
-                        directionsIconPainter = painterResource(resource = Icons.Action.walkingDirection),
+                        directionsIconPainter = painterResource(resource = Icons.Directions.walking),
                         endIconPainter = firstLegEndIconPainter,
                         endIconContentDescription = stringResource(resource = firstLegEndIconContentDescriptionResource),
                         durationString = firstLegWalkDuration,
@@ -118,7 +118,7 @@ fun TripRecapCard(
                     TripRecapDetailRow(
                         startIconPainter = painterResource(resource = Icons.Pin.A.inverse),
                         startIconContentDescription = stringResource(resource = secondLegStartIconContentDescriptionResource),
-                        directionsIconPainter = painterResource(resource = Icons.Action.bikingDirection),
+                        directionsIconPainter = painterResource(resource = Icons.Directions.biking),
                         endIconPainter = painterResource(resource = Icons.Pin.B.inverse),
                         endIconContentDescription = stringResource(resource = secondLegEndIconContentDescriptionResource),
                         durationString = secondLegBikeDuration,
@@ -142,7 +142,7 @@ fun TripRecapCard(
                     TripRecapDetailRow(
                         startIconPainter = painterResource(resource = Icons.Pin.B.inverse),
                         startIconContentDescription = stringResource(resource = thirdLegStartIconContentDescriptionResource),
-                        directionsIconPainter = painterResource(resource = Icons.Action.walkingDirection),
+                        directionsIconPainter = painterResource(resource = Icons.Directions.walking),
                         endIconPainter =
                             painterResource(
                                 resource = if (isDestinationFavorite) Icons.Pin.Favorite.default else Icons.Pin.Search.default,

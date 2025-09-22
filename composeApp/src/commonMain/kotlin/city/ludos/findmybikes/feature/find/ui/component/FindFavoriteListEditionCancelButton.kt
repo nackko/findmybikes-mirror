@@ -49,7 +49,7 @@ fun FindFavoriteListDiscardButton(
             onClick = onclick,
             content = {
                 Icon(
-                    painter = painterResource(resource = Icons.Action.clear),
+                    painter = painterResource(resource = Icons.Action.Edit.discard),
                     contentDescription = stringResource(resource = Res.string.cancel_favorite_list_edition_button_content_description),
                 )
             },

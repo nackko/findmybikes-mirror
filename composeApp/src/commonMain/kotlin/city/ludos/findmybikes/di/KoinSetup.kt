@@ -13,6 +13,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.initializeNavigationA
 import city.ludos.findmybikes.data.di.dataModules
 import city.ludos.findmybikes.feature.di.featureModules
 import city.ludos.findmybikes.framework.di.frameworkModules
+import city.ludos.findmybikes.initializeCurrentLanguageBcp47
 import city.ludos.findmybikes.initializeMapSdk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,8 +29,9 @@ object KoinStarter {
                 modules =
                     module {
                         single(createdAtStart = true) {
-                            initializeMapSdk(platformContext)
-                            initializeNavigationAppContext(platformContext)
+                            initializeCurrentLanguageBcp47(platformContext = platformContext)
+                            initializeMapSdk(platformContext = platformContext)
+                            initializeNavigationAppContext(platformContext = platformContext)
                         }
                     } +
                         coreModules() +

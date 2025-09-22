@@ -264,12 +264,14 @@ buildkonfig {
     val versionName = getEnvVar("VERSION_NAME") ?: "local_build"
     val citybikEsBaseUrl = getEnvVar(key = "CITYBIK_ES_BASE_URL")
     val nominatimBaseUrl = getEnvVar(key = "NOMINATIM_BASE_URL")
+    val hereBaseUrl = getEnvVar(key = "HERE_BASE_URL")
     val connectTimeoutMillis = getEnvVar(key = getConnectTimeoutMillisEnvKey())
     val requestTimeoutMillis = getEnvVar(key = getRequestTimeoutMillisEnvKey())
     val socketTimeoutMillis = getEnvVar(key = getSocketTimeoutMillisEnvKey())
     val mobilityNetworkListTtlSeconds = getEnvVar(key = getMobilityNetworkListTtlSecondsKey())
     val mobilityNetworkStatusTtlMinutes = getEnvVar(key = getMobilityNetworkStatusTtlMinutesKey())
     val mapTilerApiKey = getEnvVar(key = "MAPTILER_API_KEY")
+    val hereApiKey = getEnvVar(key = "HERE_API_KEY")
 
     packageName = "city.ludos.findmybikes"
 
@@ -278,12 +280,13 @@ buildkonfig {
         println("ℹ️ Version name")
         buildConfigField(type = STRING, name = "VERSION_NAME", value = versionName)
         println("   ↳ set VERSION_NAME as $versionName")
-        println("ℹ️ Citybik.es Base Url")
+        println("ℹ️ Api urls")
         buildConfigField(type = STRING, name = "CITYBIK_ES_BASE_URL", value = citybikEsBaseUrl.orEmpty())
         println("   ↳ set CITYBIK_ES_BASE_URL as $citybikEsBaseUrl")
-        println("ℹ️ openstreetmap nominatim Base Url")
         buildConfigField(type = STRING, name = "NOMINATIM_BASE_URL", value = nominatimBaseUrl.orEmpty())
         println("   ↳ set NOMINATIM_BASE_URL as $nominatimBaseUrl")
+        buildConfigField(type = STRING, name = "HERE_BASE_URL", value = hereBaseUrl.orEmpty())
+        println("   ↳ set HERE_BASE_URL as $hereBaseUrl")
         println("ℹ️ Network Timeout Configuration")
         buildConfigField(type = LONG, name = "CONNECT_TIMEOUT_MILLIS", value = connectTimeoutMillis)
         println("   ↳ set CONNECT_TIMEOUT_MILLIS as $connectTimeoutMillis")
@@ -295,8 +298,10 @@ buildkonfig {
         println("   ↳ set MOBILITY_NETWORK_LIST_TTL_SECONDS as $mobilityNetworkListTtlSeconds")
         buildConfigField(type = LONG, name = "MOBILITY_NETWORK_STATUS_TTL_MINUTES", value = mobilityNetworkStatusTtlMinutes)
         println("   ↳ set MOBILITY_NETWORK_STATUS_TTL_MINUTES as $mobilityNetworkStatusTtlMinutes")
+        println("ℹ️ Api keys (not great security)")
         buildConfigField(type = STRING, name = "MAPTILER_API_KEY", value = mapTilerApiKey.orEmpty())
-        println("   ↳ set MAPTILER_API_KEY as ***")
+        buildConfigField(type = STRING, name = "HERE_API_KEY", value = hereApiKey.orEmpty())
+        println("   ↳ done")
     }
 
     println("✅ BuildKonfig configured successfully 🎉")
@@ -311,7 +316,9 @@ fun loadEnvironment() {
         setOf(
             "CITYBIK_ES_BASE_URL",
             "NOMINATIM_BASE_URL",
+            "HERE_BASE_URL",
             "MAPTILER_API_KEY",
+            "HERE_API_KEY",
             getConnectTimeoutMillisEnvKey(),
             getRequestTimeoutMillisEnvKey(),
             getSocketTimeoutMillisEnvKey(),

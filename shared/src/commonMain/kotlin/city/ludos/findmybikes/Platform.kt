@@ -13,6 +13,10 @@ interface Platform {
 
 expect fun getPlatform(): Platform
 
+expect var languageTagBcp47: String
+
+expect fun initializeCurrentLanguageBcp47(platformContext: Any?)
+
 expect fun initializeMapSdk(platformContext: Any?)
 
 expect object CameraPaddingConstants {

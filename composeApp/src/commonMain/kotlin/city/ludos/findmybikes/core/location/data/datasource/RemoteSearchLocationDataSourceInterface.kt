@@ -7,8 +7,12 @@
 
 package city.ludos.findmybikes.core.location.data.datasource
 
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 
 fun interface RemoteSearchLocationDataSource {
-    suspend fun submitSearchQuery(query: String): List<SearchResult>
+    suspend fun submitSearchQuery(
+        query: String,
+        narrowingCircleCenter: Coordinates,
+    ): List<SearchResult>
 }

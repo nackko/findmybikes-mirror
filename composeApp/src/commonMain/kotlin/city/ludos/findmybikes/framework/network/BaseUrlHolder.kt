@@ -23,3 +23,9 @@ object NominatimUrlHolder {
     @Volatile
     var baseUrl: String = BuildKonfig.NOMINATIM_BASE_URL
 }
+
+@KoverExclude
+object HereUrlHolder {
+    @Volatile
+    var baseUrl: String = BuildKonfig.HERE_BASE_URL
+}

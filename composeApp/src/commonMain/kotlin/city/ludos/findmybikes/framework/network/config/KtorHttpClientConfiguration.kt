@@ -12,6 +12,7 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.framework.network.ActiveNetworkRequestCounter
 import city.ludos.findmybikes.framework.network.ActiveNetworkRequestCounterPlugin
 import city.ludos.findmybikes.framework.network.CityBikEsUrlHolder
+import city.ludos.findmybikes.framework.network.HereUrlHolder
 import city.ludos.findmybikes.framework.network.NominatimUrlHolder
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.ClientRequestException
@@ -28,6 +29,7 @@ import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.resources.Resources
 import io.ktor.client.request.header
+import io.ktor.client.request.headers
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType.Application.Json
 import io.ktor.http.HttpHeaders
@@ -38,6 +40,7 @@ import io.ktor.http.userAgent
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
+import kotlin.uuid.ExperimentalUuidApi
 
 @KoverExclude
 fun HttpClientConfig<*>.configureBase() {
@@ -116,6 +119,29 @@ fun HttpClientConfig<*>.configureNominatim() {
         userAgent("#findmybikes/${BuildKonfig.VERSION_NAME} (contact@ludos.city)")
         url {
             takeFrom(urlString = NominatimUrlHolder.baseUrl)
+        }
+    }
+}
+
+@OptIn(ExperimentalUuidApi::class)
+@KoverExclude
+fun HttpClientConfig<*>.configureHere() {
+    configureBase()
+    install(plugin = DefaultRequest) {
+        header(HttpHeaders.ContentType, Json)
+        header(HttpHeaders.Accept, Json)
+        userAgent(content = "#findmybikes/${BuildKonfig.VERSION_NAME} (contact@ludos.city)")
+        url {
+            takeFrom(urlString = HereUrlHolder.baseUrl)
+        }
+        headers {
+            append(
+                name = HttpHeaders.XRequestId,
+                value =
+                    kotlin.uuid.Uuid
+                        .random()
+                        .toString(),
+            )
         }
     }
 }

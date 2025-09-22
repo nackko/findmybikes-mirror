@@ -37,7 +37,7 @@ import city.ludos.findmybikes.core.favorite.domain.usecase.SetPendingFavoriteCha
 import city.ludos.findmybikes.core.list.data.DefaultRowStylingStrategy
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
-import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetSearchStateFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripFlowUseCase
@@ -45,8 +45,6 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationF
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
@@ -171,9 +169,8 @@ class FindUiTest : KoinTest {
 
                     // Use cases used by DestinationSheetViewModel
                     single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
-                    single { GetSearchResultFlowUseCase(repository = get()) }
+                    single { GetSearchStateFlowUseCase(repository = get()) }
                     single { SubmitSearchQueryUseCase(repository = get()) }
-                    single<ThrottledSearchUseCaseInterface> { ThrottledSearchUseCase() }
                     single { GetFavoriteListFlowUseCase(repository = get()) }
 
                     // (Optional) other use cases referenced by other UI bits (kept to avoid crashes)

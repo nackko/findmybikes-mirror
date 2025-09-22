@@ -47,17 +47,17 @@ import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUs
 import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.SavePendingFavoriteChangesUseCase
+import city.ludos.findmybikes.core.location.domain.entity.SearchState
+import city.ludos.findmybikes.core.location.domain.entity.SearchState.Error
+import city.ludos.findmybikes.core.location.domain.entity.SearchState.Idle
+import city.ludos.findmybikes.core.location.domain.entity.SearchState.Loading
+import city.ludos.findmybikes.core.location.domain.entity.SearchState.Success
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetSearchStateFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState
-import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Error
-import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Idle
-import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Loading
-import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Success
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
@@ -115,7 +115,7 @@ internal class FindViewModel(
     private val autoSelectTripOriginStationUseCase: AutoSelectTripOriginStationUseCase,
     private val setOptimalTripUseCase: SetOptimalTripUseCase,
     private val setTripDestinationUseCase: SetTripDestinationUseCase,
-    getSearchResultFlowUseCase: GetSearchResultFlowUseCase,
+    getSearchStateFlowUseCase: GetSearchStateFlowUseCase,
     private val clearTripUseCase: ClearTripUseCase,
     private val getMobilityNetworkStationListLastUpdatedInstantUseCase: GetMobilityNetworkStationListLastUpdatedInstantUseCase,
     private val getMobilityNetworkStationListAgeDurationUseCase: GetMobilityNetworkStationListAgeDurationUseCase,
@@ -143,7 +143,7 @@ internal class FindViewModel(
     private var statusUpdateJob: Job? = null
 
     private val searchState: StateFlow<SearchState> =
-        getSearchResultFlowUseCase()
+        getSearchStateFlowUseCase()
             .stateIn(
                 scope = viewModelScope,
                 started = Eagerly,

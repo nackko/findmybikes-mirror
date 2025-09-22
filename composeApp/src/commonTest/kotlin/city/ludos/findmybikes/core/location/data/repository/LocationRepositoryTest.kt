@@ -7,12 +7,13 @@
 
 package city.ludos.findmybikes.core.location.data.repository
 
+import app.cash.turbine.test
 import city.ludos.findmybikes.core.domain.MobilityNetworkException
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
-import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
 import city.ludos.findmybikes.core.location.data.datasource.LocalSearchLocationDataSourceInterface
 import city.ludos.findmybikes.core.location.data.datasource.UserLocationDataSource
+import city.ludos.findmybikes.core.location.domain.entity.SearchState
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.data.remote.osmnominatim.dto.toDomain
 import city.ludos.findmybikes.fake.core.location.data.datasource.FakeRemoteSearchLocationDataSource
@@ -22,26 +23,23 @@ import city.ludos.findmybikes.fake.data.remote.nominatim.dto.dummySearchResultAd
 import city.ludos.findmybikes.fake.data.remote.nominatim.dto.dummySearchResultLocationDto
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import city.ludos.findmybikes.core.domain.location.entity.Address as DomainAddress
 
 private const val MN_ID = "mn-1"
+private val MN_COORDS = Coordinates(45.5017, -73.5673)
 
-/** Minimal local DS stub for these tests: always returns empty, so no partial emission. */
+/** Local DS stub: always empty → no local hits. */
 private class EmptyLocalSearchLocationDataSource : LocalSearchLocationDataSourceInterface {
     override suspend fun searchStationByNameContains(
         networkId: String,
         query: String,
-    ): List<Station> = emptyList()
+    ): List<city.ludos.findmybikes.core.mobility.domain.entity.Station> = emptyList()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,7 +48,7 @@ class LocationRepositorySearchTest {
     private val localDs: LocalSearchLocationDataSourceInterface = EmptyLocalSearchLocationDataSource()
 
     @Test
-    fun `searchResultListFlow initial state is null`() =
+    fun `searchStateFlow emits Idle before any search`() =
         runTest {
             val remoteDs = FakeRemoteSearchLocationDataSource()
             val repo =
@@ -61,73 +59,41 @@ class LocationRepositorySearchTest {
                     scope = this,
                 )
 
-            val initial = repo.searchResultListFlow.value
-            assertNull(initial, "Initial state should be null (no search yet)")
-        }
-
-    @Test
-    fun `blank query clears the flow to null`() =
-        runTest {
-            // Arrange a successful remote response first to set a non-null value
-            val dto =
-                dummySearchResultLocationDto(
-                    lat = "45.0",
-                    lon = "-73.0",
-                    name = "Test Place",
-                    address =
-                        dummySearchResultAddressDto(
-                            houseNumber = "123",
-                            road = "Main St",
-                            city = "Ville",
-                            country = "Pays",
-                        ),
-                )
-            val remoteDs = FakeRemoteSearchLocationDataSource { dummySearchResponseDto(dto).map { it.toDomain() } }
-            val repo =
-                LocationRepository(
-                    userLocationDataSource = userDs,
-                    remoteSearchLocationDataSource = remoteDs,
-                    localSearchLocationDataSourceInterface = localDs,
-                    scope = this,
-                )
-
-            // Non-blank first → becomes non-null
-            repo.submitSearchQuery(MN_ID, "foo")
-            advanceUntilIdle()
-            assertNotNull(repo.searchResultListFlow.value)
-
-            // Blank query clears to null
-            repo.submitSearchQuery(MN_ID, "")
-            advanceUntilIdle()
-            assertNull(repo.searchResultListFlow.value, "Blank query should reset state to null")
-        }
-
-    @Test
-    fun `null mobilityNetworkId throws MobilityNetworkException_NullId and leaves flow unchanged`() =
-        runTest {
-            val remoteDs = FakeRemoteSearchLocationDataSource()
-            val repo =
-                LocationRepository(
-                    userLocationDataSource = userDs,
-                    remoteSearchLocationDataSource = remoteDs,
-                    localSearchLocationDataSourceInterface = localDs,
-                    scope = this,
-                )
-
-            assertNull(repo.searchResultListFlow.value, "Precondition: starts null")
-
-            assertFailsWith<MobilityNetworkException.NullId> {
-                repo.submitSearchQuery(null, "x")
+            repo.searchStateFlow.test {
+                assertIs<SearchState.Idle>(awaitItem())
+                cancelAndConsumeRemainingEvents()
             }
-            advanceUntilIdle()
-
-            assertNull(repo.searchResultListFlow.value, "Flow remains null after NullId error")
         }
 
     @Test
-    fun `remote non-empty and local empty → final is non-partial with mapped results`() =
+    fun `null mobilityNetworkId emits Error(NullId)`() =
         runTest {
-            // Arrange: one DTO with a full address
+            val remoteDs = FakeRemoteSearchLocationDataSource()
+            val repo =
+                LocationRepository(
+                    userLocationDataSource = userDs,
+                    remoteSearchLocationDataSource = remoteDs,
+                    localSearchLocationDataSourceInterface = localDs,
+                    scope = this,
+                )
+
+            repo.submitSearchQuery(null, MN_COORDS, "x").test {
+                // First emission is still Loading
+                assertIs<SearchState.Loading>(awaitItem())
+
+                // Now the repository reports a validation failure as an Error with NullId
+                val second = awaitItem()
+                assertIs<SearchState.Error>(second)
+                assertIs<MobilityNetworkException.NullId>(second.exception)
+
+                // Don't wait for completion (shared/replayed flow)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `remote non-empty and local empty → Success with mapped results`() =
+        runTest {
             val dto =
                 dummySearchResultLocationDto(
                     lat = "45.0",
@@ -142,80 +108,104 @@ class LocationRepositorySearchTest {
                         ),
                 )
             val remoteDs =
-                FakeRemoteSearchLocationDataSource { query ->
-                    assertEquals("foo", query, "Repository must forward the query to remote DS")
+                FakeRemoteSearchLocationDataSource { query, center ->
+                    assertEquals("foo", query, "Query must be forwarded")
+                    assertEquals(MN_COORDS, center, "narrowingCircleCenter must be forwarded")
                     dummySearchResponseDto(dto).map { it.toDomain() }
                 }
             val repo =
                 LocationRepository(
                     userLocationDataSource = userDs,
                     remoteSearchLocationDataSource = remoteDs,
-                    localSearchLocationDataSourceInterface = localDs, // empty local
+                    localSearchLocationDataSourceInterface = localDs,
                     scope = this,
                 )
 
-            // Act
-            repo.submitSearchQuery(MN_ID, "foo")
-            advanceUntilIdle()
-            val value: SearchResultList? = repo.searchResultListFlow.value
+            repo.submitSearchQuery(MN_ID, MN_COORDS, "foo").test {
+                // 1) Initial UI state
+                assertIs<SearchState.Loading>(awaitItem())
 
-            // Assert
-            assertNotNull(value, "Should emit a SearchResultList")
-            assertFalse(value.isPartial, "Final emission must be non-partial when remote completes")
-            val sr = value.resultList.single()
-            when (sr) {
-                is SearchResult.Place -> {
-                    assertEquals(Coordinates(45.0, -73.0), sr.coordinates)
-                    assertEquals("Test Place", sr.name)
-                    assertEquals(
-                        DomainAddress(houseNumber = "123", road = "Main St", city = "Ville", country = "Pays"),
-                        sr.address,
-                    )
+                // 2) Some repos emit an intermediate Success(empty) (local cache) before the remote result.
+                //    Consume until we get a non-empty Success.
+                val nonEmpty =
+                    buildList {
+                        var got: SearchState.Success? = null
+                        while (got == null) {
+                            when (val next = awaitItem()) {
+                                is SearchState.Success ->
+                                    if (next.resultList.isNotEmpty()) {
+                                        got = next
+                                    } // else keep looping
+                                else -> { /* no op */ }
+                            }
+                        }
+                        addAll(got!!.resultList)
+                    }
+
+                val sr = nonEmpty.singleOrNull() ?: fail("Expected exactly one result after remote mapping")
+                when (sr) {
+                    is SearchResult.Place -> {
+                        assertEquals(Coordinates(45.0, -73.0), sr.coordinates)
+                        assertEquals("Test Place", sr.name)
+                        assertEquals(
+                            DomainAddress(houseNumber = "123", road = "Main St", city = "Ville", country = "Pays"),
+                            sr.address,
+                        )
+                    }
+                    else -> fail("Expected a SearchResult.Place")
                 }
-                else -> fail("Expected a SearchResult.Place")
+
+                // Shared/replayed flows may not complete; stop here.
+                cancelAndIgnoreRemainingEvents()
             }
         }
 
     @Test
-    fun `remote empty and local empty → final is non-partial with empty list`() =
+    fun `remote empty and local empty → Success with empty list`() =
         runTest {
-            val remoteDs = FakeRemoteSearchLocationDataSource { emptyList() }
+            val remoteDs = FakeRemoteSearchLocationDataSource { _, _ -> emptyList() }
             val repo =
                 LocationRepository(
                     userLocationDataSource = userDs,
                     remoteSearchLocationDataSource = remoteDs,
-                    localSearchLocationDataSourceInterface = localDs, // empty local
+                    localSearchLocationDataSourceInterface = localDs,
                     scope = this,
                 )
 
-            repo.submitSearchQuery(MN_ID, "anything")
-            advanceUntilIdle()
-            val value = repo.searchResultListFlow.value
-
-            assertNotNull(value, "Repository still emits a final value even if both sides are empty")
-            assertFalse(value.isPartial, "Final emission must be non-partial")
-            assertTrue(value.resultList.isEmpty(), "Result list should be empty when both local & remote are empty")
+            repo.submitSearchQuery(MN_ID, MN_COORDS, "anything").test {
+                assertIs<SearchState.Loading>(awaitItem())
+                val success = awaitItem()
+                assertIs<SearchState.Success>(success)
+                assertTrue((success as SearchState.Success).resultList.isEmpty())
+                // Flow may not complete (shared/replayed); don't awaitComplete().
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 
     @Test
-    fun `remote failure is tolerated → final is non-partial with empty list`() =
+    fun `remote failure is tolerated → Success with empty list`() =
         runTest {
             val ex = IllegalStateException("boom")
-            val remoteDs = FakeRemoteSearchLocationDataSource { throw ex }
+            val remoteDs = FakeRemoteSearchLocationDataSource { _, _ -> throw ex }
             val repo =
                 LocationRepository(
                     userLocationDataSource = userDs,
                     remoteSearchLocationDataSource = remoteDs,
-                    localSearchLocationDataSourceInterface = localDs, // empty local
+                    localSearchLocationDataSourceInterface = localDs,
                     scope = this,
                 )
 
-            repo.submitSearchQuery(MN_ID, "bar")
-            advanceUntilIdle()
-            val value = repo.searchResultListFlow.value
-
-            assertNotNull(value, "Failures are swallowed and converted to an empty final result")
-            assertFalse(value.isPartial)
-            assertTrue(value.resultList.isEmpty())
+            repo.submitSearchQuery(MN_ID, MN_COORDS, "bar").test {
+                assertIs<SearchState.Loading>(awaitItem())
+                val success = awaitItem()
+                assertIs<SearchState.Success>(success)
+                assertTrue(
+                    (success as SearchState.Success).resultList.isEmpty(),
+                    "Failure should degrade to Success(empty)",
+                )
+                // The search stream can continue emitting (shared flow replays/updates),
+                // so don't await completion here.
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 }

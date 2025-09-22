@@ -7,135 +7,106 @@
 
 package city.ludos.findmybikes.core.location.domain.usecase
 
+import app.cash.turbine.test
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.location.domain.entity.SearchState
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertSame
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class SubmitSearchQueryUseCaseTest {
+    private fun mn(): MobilityNetworkDetails =
+        MobilityNetworkDetails(
+            id = "mn-123",
+            name = "TestNet",
+            location = Coordinates(45.0, -73.0),
+            city = "City",
+            country = "Country",
+        )
+
     @Test
-    fun `short queries (len 0,1,2) do not call repository and succeed`() =
+    fun `short or blank queries emit Idle and do not call repository`() =
         runTest {
-            val calls = mutableListOf<Pair<String?, String>>()
+            val calls = mutableListOf<Triple<String?, Coordinates, String>>()
             val repo =
                 FakeEmptyLocationRepository(
-                    onSubmit = { mnId, q -> calls += (mnId to q) },
+                    onSubmit = { id, coords, q -> calls += Triple(id, coords, q) },
                 )
             val useCase = SubmitSearchQueryUseCase(repo)
+            val details = mn()
 
-            assertTrue(useCase(mobilityNetworkId = "mn", query = "").isSuccess)
-            assertTrue(useCase(mobilityNetworkId = "mn", query = "a").isSuccess)
-            assertTrue(useCase(mobilityNetworkId = "mn", query = "ab").isSuccess)
+            listOf("", "a", "ab", "   ").forEach { q ->
+                useCase(details, q).test {
+                    assertIs<SearchState.Idle>(awaitItem())
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
 
-            assertTrue(calls.isEmpty(), "Repository must not be called for queries shorter than 3 chars")
+            assertTrue(calls.isEmpty(), "Repository must not be called for queries shorter than 3 chars (after trim) or blank")
         }
 
     @Test
-    fun `blank query (only spaces) does not call repository and succeeds`() =
+    fun `valid query calls repository once with TRIMMED query and forwards repository flow`() =
         runTest {
-            val calls = mutableListOf<Pair<String?, String>>()
+            val calls = mutableListOf<Triple<String?, Coordinates, String>>()
+
             val repo =
                 FakeEmptyLocationRepository(
-                    onSubmit = { mnId, q -> calls += (mnId to q) },
+                    onSubmit = { id, coords, q -> calls += Triple(id, coords, q) },
+                    searchStub = { _, _, _, emit ->
+                        emit(SearchState.Loading)
+                        emit(SearchState.Success(resultList = emptyList(), isLoadingMore = false))
+                    },
                 )
+
             val useCase = SubmitSearchQueryUseCase(repo)
+            val details = mn()
 
-            val result = useCase(mobilityNetworkId = "mn", query = "   ")
-            assertTrue(result.isSuccess)
-            assertTrue(calls.isEmpty(), "Repository must not be called for blank queries")
-        }
+            useCase(details, "  foo  ").test {
+                assertIs<SearchState.Loading>(awaitItem())
+                val s = awaitItem()
+                assertIs<SearchState.Success>(s)
+                cancelAndIgnoreRemainingEvents()
+            }
 
-    @Test
-    fun `valid query (len sup or equal 3, non-blank) calls repository once with same args`() =
-        runTest {
-            val calls = mutableListOf<Pair<String?, String>>()
-            val repo =
-                FakeEmptyLocationRepository(
-                    onSubmit = { mnId, q -> calls += (mnId to q) },
-                )
-            val useCase = SubmitSearchQueryUseCase(repo)
-
-            val res = useCase(mobilityNetworkId = "mn-123", query = "foo")
-            assertTrue(res.isSuccess)
             assertEquals(1, calls.size)
-            assertEquals("mn-123" to "foo", calls.last())
-        }
-
-    @Test
-    fun `use case forwards query as-is (no trimming)`() =
-        runTest {
-            val calls = mutableListOf<Pair<String?, String>>()
-            val repo =
-                FakeEmptyLocationRepository(
-                    onSubmit = { mnId, q -> calls += (mnId to q) },
-                )
-            val useCase = SubmitSearchQueryUseCase(repo)
-
-            val q = "  foo  " // contains spaces; still len >= 3 and non-blank
-            val res = useCase(mobilityNetworkId = "mn", query = q)
-            assertTrue(res.isSuccess)
-            assertEquals(1, calls.size)
-            assertEquals("mn" to q, calls.single(), "Query must be forwarded without trimming")
-        }
-
-    @Test
-    fun `null mobilityNetworkId is forwarded unchanged`() =
-        runTest {
-            val calls = mutableListOf<Pair<String?, String>>()
-            val repo =
-                FakeEmptyLocationRepository(
-                    onSubmit = { mnId, q -> calls += (mnId to q) },
-                )
-            val useCase = SubmitSearchQueryUseCase(repo)
-
-            val res = useCase(mobilityNetworkId = null, query = "good")
-            assertTrue(res.isSuccess)
-            assertEquals(1, calls.size)
-            val (mnId, q) = calls.last()
-            assertNull(mnId)
-            assertEquals("good", q)
-        }
-
-    @Test
-    fun `repository exception is surfaced as failure`() =
-        runTest {
-            val calls = mutableListOf<Pair<String?, String>>()
-            val boom = IllegalStateException("boom")
-
-            val repo =
-                FakeEmptyLocationRepository(
-                    onSubmit = { mnId, q -> calls += (mnId to q) },
-                    searchStub = { _, _, _ -> throw boom },
-                )
-            val useCase = SubmitSearchQueryUseCase(repo)
-
-            val res = useCase(mobilityNetworkId = "mn", query = "good")
-            assertTrue(res.isFailure)
-            assertSame(boom, res.exceptionOrNull())
-            // onSubmit is invoked before stub throws
-            assertEquals<List<Pair<String?, String>>>(listOf("mn" to "good"), calls)
+            val (id, coords, forwardedQuery) = calls.single()
+            assertEquals(details.id, id)
+            assertEquals(details.location, coords)
+            assertEquals("foo", forwardedQuery, "Use case must TRIM the query before forwarding")
         }
 
     @Test
     fun `multiple valid invocations call repository each time`() =
         runTest {
-            val calls = mutableListOf<Pair<String?, String>>()
+            val calls = mutableListOf<Triple<String?, Coordinates, String>>()
             val repo =
                 FakeEmptyLocationRepository(
-                    onSubmit = { mnId, q -> calls += (mnId to q) },
+                    onSubmit = { id, coords, q -> calls += Triple(id, coords, q) },
+                    searchStub = { _, _, _, emit ->
+                        emit(SearchState.Loading)
+                        emit(SearchState.Success(emptyList(), isLoadingMore = false))
+                    },
                 )
             val useCase = SubmitSearchQueryUseCase(repo)
+            val details = mn()
 
-            assertTrue(useCase("mn", "foo").isSuccess)
-            assertTrue(useCase("mn", "bar").isSuccess)
-            assertTrue(useCase("mn", "baz").isSuccess)
+            val queries = listOf("foo", "bar", "baz")
+            for (q in queries) {
+                useCase(details, q).test {
+                    assertIs<SearchState.Loading>(awaitItem())
+                    assertIs<SearchState.Success>(awaitItem())
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
 
-            assertEquals<List<Pair<String?, String>>>(
-                listOf("mn" to "foo", "mn" to "bar", "mn" to "baz"),
-                calls,
-            )
+            assertEquals(3, calls.size)
+            val expected: List<Triple<String?, Coordinates, String>> =
+                queries.map { q -> Triple(details.id, details.location, q) }
+            assertEquals(expected, calls)
         }
 }

@@ -25,7 +25,7 @@ import city.ludos.findmybikes.core.design.layout.Size.Medium
 import city.ludos.findmybikes.core.design.layout.Size.Small
 import city.ludos.findmybikes.feature.destinationsheet.ui.SEARCH_FIELD_TAG
 import findmybikes.composeapp.generated.resources.Res
-import findmybikes.composeapp.generated.resources.openstreetmap_power
+import findmybikes.composeapp.generated.resources.here_power
 import findmybikes.composeapp.generated.resources.search_field_label
 import org.jetbrains.compose.resources.stringResource
 
@@ -82,7 +82,7 @@ internal fun DestinationSheetSearchField(
                     .fillMaxWidth(),
         ) {
             Text(
-                text = stringResource(Res.string.openstreetmap_power),
+                text = stringResource(Res.string.here_power),
                 style = MaterialTheme.typography.labelSmall,
             )
         }

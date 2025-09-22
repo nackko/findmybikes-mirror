@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.fake.core.location.data.datasource
 
 import city.ludos.findmybikes.core.domain.LocationSearchException
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.location.data.datasource.RemoteSearchLocationDataSource
 
@@ -16,8 +17,16 @@ import city.ludos.findmybikes.core.location.data.datasource.RemoteSearchLocation
  * By default it always fails with NoQuery.
  */
 internal class FakeRemoteSearchLocationDataSource(
-    private val stub: suspend (String) -> List<SearchResult> =
-        { throw LocationSearchException.NoQuery },
+    private val stub: suspend (query: String, narrowingCircleCenter: Coordinates) -> List<SearchResult> =
+        { _, _ -> throw LocationSearchException.NoQuery },
 ) : RemoteSearchLocationDataSource {
-    override suspend fun submitSearchQuery(query: String): List<SearchResult> = stub(query)
+    // Back-compat: allow providing a stub that only depends on the query.
+    constructor(
+        stub: suspend (String) -> List<SearchResult>,
+    ) : this(stub = { q, _ -> stub(q) })
+
+    override suspend fun submitSearchQuery(
+        query: String,
+        narrowingCircleCenter: Coordinates,
+    ): List<SearchResult> = stub(query, narrowingCircleCenter)
 }

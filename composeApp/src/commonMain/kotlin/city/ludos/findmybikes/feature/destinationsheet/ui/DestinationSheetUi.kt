@@ -37,8 +37,6 @@ internal fun DestinationSheetView(
     val viewModel: DestinationSheetViewModel =
         viewModel {
             DestinationSheetViewModel(
-                getSearchResultFlowUseCase = getKoin().get(),
-                throttledSearchUseCase = getKoin().get(),
                 submitSearchQueryUseCase = getKoin().get(),
                 getCurrentMobilityNetworkDetailsUseCase = getKoin().get(),
                 getFavoriteListFlowUseCase = getKoin().get(),

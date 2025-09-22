@@ -1,0 +1,22 @@
+meta {
+  name: autosuggest
+  type: http
+  seq: 1
+}
+
+get {
+  url: https://autosuggest.search.hereapi.com/v1/autosuggest?apiKey={{apiKey}}&q=centre eaton&in=circle:45.50884,-73.58781;r=10000&lang=en
+  body: none
+  auth: inherit
+}
+
+params:query {
+  apiKey: {{apiKey}}
+  q: centre eaton
+  in: circle:45.50884,-73.58781;r=10000
+  lang: en
+}
+
+settings {
+  encodeUrl: true
+}

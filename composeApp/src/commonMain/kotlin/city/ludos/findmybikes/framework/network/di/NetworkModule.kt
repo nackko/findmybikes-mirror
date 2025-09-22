@@ -22,3 +22,4 @@ fun networkModule() =
 
 const val CITYBIKES_HTTP_CLIENT_NAME = "citybikes"
 const val NOMINATIM_HTTP_CLIENT_NAME = "nominatim"
+const val HERE_HTTP_CLIENT_NAME = "here"

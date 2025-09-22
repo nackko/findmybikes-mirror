@@ -13,22 +13,18 @@ import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditM
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.design.theme.Alpha.OPAQUE
 import city.ludos.findmybikes.core.design.theme.Alpha.TWENTY_FIVE_PERCENT
-import city.ludos.findmybikes.core.domain.LocationSearchException.NoResult
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
-import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.SetPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
-import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
 import city.ludos.findmybikes.fake.core.favorite.data.repository.FakeFavoriteRepository
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeEmptyLocationRepository
-import city.ludos.findmybikes.fake.core.location.domain.usecase.FakeThrottledSearchUseCase
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
@@ -46,7 +42,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -93,16 +88,13 @@ class DestinationSheetViewModelTest {
     private fun newVm(
         repo: FakeEmptyLocationRepository = FakeEmptyLocationRepository(),
         mn: GetCurrentMobilityNetworkDetailsFlowUseCase = getCurrentMnUseCase(),
-        throttled: FakeThrottledSearchUseCase = FakeThrottledSearchUseCase(),
         favoriteRepo: FakeFavoriteRepository = makeFavoriteRepo(),
         appStateRepo: FakeEmptyAppStateRepository = FakeEmptyAppStateRepository(),
     ): DestinationSheetViewModel =
         DestinationSheetViewModel(
-            getSearchResultFlowUseCase = GetSearchResultFlowUseCase(repo),
             submitSearchQueryUseCase = SubmitSearchQueryUseCase(repo),
             getCurrentMobilityNetworkDetailsUseCase = mn,
             getFavoriteListFlowUseCase = GetFavoriteListFlowUseCase(favoriteRepo),
-            throttledSearchUseCase = throttled,
             isFavoriteListInEditModeUseCase = IsFavoriteListInEditModeUseCase(appStateRepo),
             setEditingFavoriteIdUseCase = SetEditingFavoriteIdUseCase(appStateRepo),
             setPendingFavoriteChangesUseCase = SetPendingFavoriteChangesUseCase(appStateRepo),
@@ -147,17 +139,21 @@ class DestinationSheetViewModelTest {
         }
 
     @Test
-    fun `onSearchFieldValueChange trims whitespace for latestQuery (throttler sees trimmed)`() =
+    fun `onSearchFieldValueChange trims whitespace for latestQuery (repo sees trimmed)`() =
         runTest {
-            val throttled = FakeThrottledSearchUseCase()
-            val vm = newVm(throttled = throttled)
+            val seen = mutableListOf<String>()
+            val repo =
+                FakeEmptyLocationRepository(
+                    onSubmit = { _, _, q -> seen += q },
+                    // return a single Idle so VM clears spinner if needed
+                    searchStub = { _, _, _, emit -> emit(city.ludos.findmybikes.core.location.domain.entity.SearchState.Idle) },
+                )
+            val vm = newVm(repo = repo)
 
             vm.onSearchFieldValueChange("  test query  ")
             advanceUntilIdle()
 
-            // UI keeps exact text, throttler receives trimmed version
-            assertEquals("  test query  ", vm.uiState.value.searchFieldText)
-            assertTrue(throttled.lastReceivedQueries.contains("test query"))
+            assertEquals(listOf("test query"), seen)
             vm.viewModelScope.cancel()
         }
 
@@ -172,11 +168,16 @@ class DestinationSheetViewModelTest {
                     address = DomainAddress(houseNumber = "A", road = "B"),
                 )
 
-            val repo =
-                FakeEmptyLocationRepository(
-                    searchStub = { _, _, emit -> emit(SearchResultList(listOf(place), isPartial = false)) },
-                )
+            val repo = FakeEmptyLocationRepository()
             val vm = newVm(repo)
+
+            // Next submit will emit a Success
+            repo.enqueueSearchStates(
+                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                    resultList = listOf(place),
+                    isLoadingMore = false,
+                ),
+            )
 
             // show a result
             vm.onSearchFieldValueChange("test")
@@ -207,12 +208,20 @@ class DestinationSheetViewModelTest {
                     name = "Place Name",
                     address = DomainAddress(houseNumber = "123", road = "Main St"),
                 )
+
+            // Fake repo now queues SearchState emissions per submit
             val repo =
-                FakeEmptyLocationRepository(
-                    initialSearchResultList = SearchResultList(listOf(place), isPartial = false),
-                )
+                FakeEmptyLocationRepository().apply {
+                    enqueueSearchStates(
+                        city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                            resultList = listOf(place),
+                            isLoadingMore = false,
+                        ),
+                    )
+                }
             val vm = newVm(repo)
 
+            // Trigger a search so the queued Success is emitted and rendered
             vm.onSearchFieldValueChange("test")
             advanceUntilIdle()
             assertTrue(
@@ -220,8 +229,10 @@ class DestinationSheetViewModelTest {
                     .isNotEmpty(),
             )
 
+            // Clicking a result clears text, results, and hides spinner
             vm.onSearchResultClick()
             advanceUntilIdle()
+
             assertEquals("", vm.uiState.value.searchFieldText)
             assertTrue(
                 vm.uiState.value.searchResultList
@@ -233,38 +244,40 @@ class DestinationSheetViewModelTest {
         }
 
     @Test
-    fun `throttledSearchUseCase is wired with latestQuery flow`() =
-        runTest {
-            val throttled = FakeThrottledSearchUseCase()
-            val vm = newVm(throttled = throttled)
-            assertNotNull(throttled.invokedWithFlow)
-            vm.viewModelScope.cancel()
-        }
-
-    @Test
-    fun `throttled search filters blank queries before submit`() =
+    fun `blank or whitespace queries do not call repository`() =
         runTest(dispatcher) {
             val submitted = mutableListOf<String>()
-            val repo = FakeEmptyLocationRepository(onSubmit = { _, q -> submitted.add(q) })
-            val vm = newVm(repo, throttled = FakeThrottledSearchUseCase())
+            val repo =
+                FakeEmptyLocationRepository(
+                    onSubmit = { _, _, q -> submitted += q },
+                    searchStub = { _, _, _, _ -> }, // no-op
+                )
+            val vm = newVm(repo)
 
             vm.onSearchFieldValueChange("")
             vm.onSearchFieldValueChange("   ")
-            vm.onSearchFieldValueChange("valid query")
             advanceUntilIdle()
 
-            assertEquals(listOf("valid query"), submitted)
+            assertTrue(submitted.isEmpty())
             vm.viewModelScope.cancel()
         }
 
     @Test
-    fun `executeSearch is called when throttled emits a query`() =
+    fun `typing a non-blank query triggers repository submit once`() =
         runTest(dispatcher) {
             var count = 0
-            val repo = FakeEmptyLocationRepository(onSubmit = { _, _ -> count++ })
-            newVm(repo, throttled = FakeThrottledSearchUseCase(queriesToEmit = listOf("test query")))
+            val repo =
+                FakeEmptyLocationRepository(
+                    onSubmit = { _, _, _ -> count++ },
+                    searchStub = { _, _, _, emit -> emit(city.ludos.findmybikes.core.location.domain.entity.SearchState.Idle) },
+                )
+            val vm = newVm(repo)
+
+            vm.onSearchFieldValueChange("test query")
             advanceUntilIdle()
+
             assertEquals(1, count)
+            vm.viewModelScope.cancel()
         }
 
     @Test
@@ -277,11 +290,16 @@ class DestinationSheetViewModelTest {
                     name = "Place Name",
                     address = DomainAddress(houseNumber = "123", road = "Main St"),
                 )
-            val repo =
-                FakeEmptyLocationRepository(
-                    searchStub = { _, _, emit -> emit(SearchResultList(listOf(place), isPartial = false)) },
-                )
-            val vm = newVm(repo, throttled = FakeThrottledSearchUseCase(queriesToEmit = listOf("test")))
+            val repo = FakeEmptyLocationRepository()
+            val vm = newVm(repo)
+
+            // Next submit emits Success with our place
+            repo.enqueueSearchStates(
+                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                    resultList = listOf(place),
+                    isLoadingMore = false,
+                ),
+            )
 
             vm.onSearchFieldValueChange("test")
             advanceUntilIdle()
@@ -290,7 +308,7 @@ class DestinationSheetViewModelTest {
             assertEquals(1, uiList.size)
             val uiModel = uiList.first() as SearchResultUiModel.Result
             assertEquals("Place Name", uiModel.title)
-            assertEquals("123 Main St", uiModel.subtitle) // display string
+            assertEquals("123 Main St", uiModel.subtitle)
             assertEquals("42", uiModel.id)
 
             vm.viewModelScope.cancel()
@@ -305,11 +323,15 @@ class DestinationSheetViewModelTest {
                     coordinates = Coordinates(1.0, 2.0),
                     address = DomainAddress(houseNumber = "456", road = "Oak Ave"),
                 )
-            val repo =
-                FakeEmptyLocationRepository(
-                    searchStub = { _, _, emit -> emit(SearchResultList(listOf(addr), isPartial = false)) },
-                )
+            val repo = FakeEmptyLocationRepository()
             val vm = newVm(repo)
+
+            repo.enqueueSearchStates(
+                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                    resultList = listOf(addr),
+                    isLoadingMore = false,
+                ),
+            )
 
             vm.onSearchFieldValueChange("test")
             advanceUntilIdle()
@@ -317,7 +339,7 @@ class DestinationSheetViewModelTest {
             val uiModel =
                 vm.uiState.value.searchResultList
                     .first() as SearchResultUiModel.Result
-            assertEquals("456 Oak Ave", uiModel.title) // display string
+            assertEquals("456 Oak Ave", uiModel.title)
             assertEquals("", uiModel.subtitle)
             assertEquals("123", uiModel.id)
 
@@ -333,11 +355,15 @@ class DestinationSheetViewModelTest {
                     coordinates = Coordinates(0.0, 0.0),
                     name = "Station A",
                 )
-            val repo =
-                FakeEmptyLocationRepository(
-                    searchStub = { _, _, emit -> emit(SearchResultList(listOf(st), isPartial = false)) },
-                )
+            val repo = FakeEmptyLocationRepository()
             val vm = newVm(repo)
+
+            repo.enqueueSearchStates(
+                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                    resultList = listOf(st),
+                    isLoadingMore = false,
+                ),
+            )
 
             vm.onSearchFieldValueChange("sta")
             advanceUntilIdle()
@@ -370,11 +396,15 @@ class DestinationSheetViewModelTest {
                         address = DomainAddress(houseNumber = "Second", road = "Address"),
                     ),
                 )
-            val repo =
-                FakeEmptyLocationRepository(
-                    searchStub = { _, _, emit -> emit(SearchResultList(results, isPartial = false)) },
-                )
-            val vm = newVm(repo, throttled = FakeThrottledSearchUseCase(queriesToEmit = listOf("test")))
+            val repo = FakeEmptyLocationRepository()
+            val vm = newVm(repo)
+
+            repo.enqueueSearchStates(
+                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                    resultList = results,
+                    isLoadingMore = false,
+                ),
+            )
 
             vm.onSearchFieldValueChange("test")
             advanceUntilIdle()
@@ -388,48 +418,63 @@ class DestinationSheetViewModelTest {
         }
 
     @Test
-    fun `Idle and Loading map to cleared or spinner states`() =
+    fun `Idle and Loading map to spinner off or on`() =
         runTest(dispatcher) {
             val repo = FakeEmptyLocationRepository()
             val vm = newVm(repo)
 
-            // Loading: partial result → spinner true (set by VM observe)
-            repo.updateSearchResults(SearchResultList(emptyList(), isPartial = true))
+            // For a short query (len < 3), use case returns Idle → spinner false, results untouched.
+            vm.onSearchFieldValueChange("ab") // trimmed length 2
             advanceUntilIdle()
+            assertFalse(vm.uiState.value.isSearchProgressIndicatorVisible)
             assertTrue(
                 vm.uiState.value.searchResultList
                     .isEmpty(),
             )
 
-            // Idle: null → cleared & spinner false
-            repo.updateSearchResults(null)
+            // Next submit: Loading then Success
+            repo.enqueueSearchStates(
+                city.ludos.findmybikes.core.location.domain.entity.SearchState.Loading,
+                city.ludos.findmybikes.core.location.domain.entity.SearchState
+                    .Success(emptyList(), isLoadingMore = false),
+            )
+
+            vm.onSearchFieldValueChange("longer")
             advanceUntilIdle()
+
+            // After final Success(empty, final) → spinner false, list empty
+            assertFalse(vm.uiState.value.isSearchProgressIndicatorVisible)
             assertTrue(
                 vm.uiState.value.searchResultList
                     .isEmpty(),
             )
-            assertFalse(vm.uiState.value.isSearchProgressIndicatorVisible)
 
             vm.viewModelScope.cancel()
         }
 
     @Test
-    fun `NoResult maps to NoResult UI model and hides spinner`() =
+    fun `Error state maps to a single Result item with the exception message and hides spinner`() =
         runTest(dispatcher) {
-            val vm = newVm()
-
             val repo = FakeEmptyLocationRepository()
-            val vm2 = newVm(repo)
-            repo.updateSearchResults(SearchResultList(emptyList(), isPartial = false))
+            val vm = newVm(repo)
+
+            repo.enqueueSearchStates(
+                city.ludos.findmybikes.core.location.domain.entity.SearchState.Error(
+                    exception = IllegalStateException("No result"),
+                ),
+            )
+
+            vm.onSearchFieldValueChange("test")
             advanceUntilIdle()
 
-            val list = vm2.uiState.value.searchResultList
+            val list = vm.uiState.value.searchResultList
             assertEquals(1, list.size)
-            assertIs<SearchResultUiModel.NoResult>(list.first())
-            assertFalse(vm2.uiState.value.isSearchProgressIndicatorVisible)
+            val r = list.first() as SearchResultUiModel.Result
+            assertEquals("No result", r.title)
+            assertEquals("NO_ID", r.id)
+            assertFalse(vm.uiState.value.isSearchProgressIndicatorVisible)
 
             vm.viewModelScope.cancel()
-            vm2.viewModelScope.cancel()
         }
 
     @Test

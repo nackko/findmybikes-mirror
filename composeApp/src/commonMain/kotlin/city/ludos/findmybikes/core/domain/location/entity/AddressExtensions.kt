@@ -8,13 +8,16 @@
 package city.ludos.findmybikes.core.domain.location.entity
 
 fun Address.toCompleteDisplayString() =
-    "$houseNumber " +
-        listOfNotNull(
-            road?.takeIf { it.isNotEmpty() },
-            city?.takeIf { it.isNotEmpty() },
-            state?.takeIf { it.isNotEmpty() },
-            country?.takeIf { it.isNotEmpty() },
-        ).joinToString(separator = ", ")
+    completeString
+        ?: (
+            "$houseNumber " +
+                listOfNotNull(
+                    road?.takeIf { it.isNotEmpty() },
+                    city?.takeIf { it.isNotEmpty() },
+                    state?.takeIf { it.isNotEmpty() },
+                    country?.takeIf { it.isNotEmpty() },
+                ).joinToString(separator = ", ")
+        )
 
 fun Address.toCompleteString() =
     listOf(
@@ -37,7 +40,20 @@ fun String.toAddress(): Address {
 }
 
 fun Address.toHouseNumberAndRoadDisplayString() =
-    listOf(
-        houseNumber,
-        road?.takeIf { it.isNotEmpty() },
-    ).joinToString(separator = " ")
+    if (houseNumber == null || road == null) {
+        completeString?.extractStreetAndCity().orEmpty()
+    } else {
+        listOf(
+            houseNumber,
+            road.takeIf { it.isNotEmpty() },
+        ).joinToString(separator = " ")
+    }
+
+private fun String.extractStreetAndCity(): String? {
+    val parts = this.split(",").map { it.trim() }
+    return if (parts.size >= 3) {
+        "${parts[1]}, ${parts[2]}"
+    } else {
+        null
+    }
+}

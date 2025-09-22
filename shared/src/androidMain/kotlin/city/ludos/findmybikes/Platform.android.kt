@@ -7,10 +7,13 @@
 
 package city.ludos.findmybikes
 
+import android.app.LocaleManager
 import android.content.Context
 import android.os.Build
 import org.maplibre.android.MapLibre
 import org.maplibre.android.WellKnownTileServer
+import java.util.Locale
+import kotlin.concurrent.Volatile
 
 class AndroidPlatform : Platform {
     override val name: String = "Android ${Build.VERSION.SDK_INT}"
@@ -45,4 +48,21 @@ actual object CameraPaddingConstants {
         get() = 250
     actual val FAB_VERTICAL_PADDING: Int
         get() = 250
+}
+
+@Volatile
+actual var languageTagBcp47: String = Locale.getDefault().toLanguageTag()
+
+actual fun initializeCurrentLanguageBcp47(platformContext: Any?) {
+    languageTagBcp47 = platformContext?.let {
+        @Suppress("UNCHECKED_CAST")
+        val ctx = platformContext as Context
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            val localeManager = ctx.getSystemService(LocaleManager::class.java)
+            localeManager?.applicationLocales?.get(0)?.toLanguageTag() ?: Locale.getDefault().toLanguageTag()
+        } else {
+            Locale.getDefault().toLanguageTag()
+        }
+    } ?: Locale.getDefault().toLanguageTag()
 }

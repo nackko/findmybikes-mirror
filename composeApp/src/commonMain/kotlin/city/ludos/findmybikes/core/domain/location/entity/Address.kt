@@ -11,6 +11,7 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 
 @KoverExclude
 data class Address(
+    val completeString: String? = null,
     val houseNumber: String? = null,
     val road: String? = null,
     val city: String? = null,

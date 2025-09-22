@@ -10,8 +10,10 @@ package city.ludos.findmybikes.framework.network.config.di
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.framework.network.ActiveNetworkRequestCounter
 import city.ludos.findmybikes.framework.network.config.configureCitybikEs
+import city.ludos.findmybikes.framework.network.config.configureHere
 import city.ludos.findmybikes.framework.network.config.configureNominatim
 import city.ludos.findmybikes.framework.network.di.CITYBIKES_HTTP_CLIENT_NAME
+import city.ludos.findmybikes.framework.network.di.HERE_HTTP_CLIENT_NAME
 import city.ludos.findmybikes.framework.network.di.NOMINATIM_HTTP_CLIENT_NAME
 import io.ktor.client.HttpClient
 import org.koin.core.qualifier.named
@@ -29,6 +31,11 @@ fun configModule() =
         single<HttpClient>(qualifier = named(NOMINATIM_HTTP_CLIENT_NAME)) {
             HttpClient {
                 configureNominatim()
+            }
+        }
+        single<HttpClient>(qualifier = named(HERE_HTTP_CLIENT_NAME)) {
+            HttpClient {
+                configureHere()
             }
         }
     }

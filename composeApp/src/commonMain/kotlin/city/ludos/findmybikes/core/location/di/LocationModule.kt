@@ -13,7 +13,7 @@ import city.ludos.findmybikes.core.location.data.UserLocationUpdateStarter
 import city.ludos.findmybikes.core.location.data.repository.LocationRepository
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
-import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetSearchStateFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripFlowUseCase
@@ -23,8 +23,6 @@ import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationSta
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LocationUpdateStarterInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.StartLocationUpdateUseCase
@@ -43,8 +41,6 @@ fun locationModule() =
         }
 
         single<LocationUpdateStarterInterface> { UserLocationUpdateStarter(dataSource = get()) }
-
-        single<ThrottledSearchUseCaseInterface> { ThrottledSearchUseCase() }
 
         single {
             AutoSelectTripOriginStationUseCase(
@@ -99,7 +95,7 @@ fun locationModule() =
             )
         }
 
-        single { GetSearchResultFlowUseCase(repository = get()) }
+        single { GetSearchStateFlowUseCase(repository = get()) }
 
         single { SubmitSearchQueryUseCase(repository = get()) }
     }

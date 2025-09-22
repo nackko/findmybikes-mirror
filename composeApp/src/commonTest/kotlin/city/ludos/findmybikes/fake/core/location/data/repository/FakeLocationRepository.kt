@@ -8,23 +8,24 @@
 package city.ludos.findmybikes.fake.core.location.data.repository
 
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
-import city.ludos.findmybikes.core.domain.location.entity.SearchResult
-import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
+import city.ludos.findmybikes.core.location.domain.entity.SearchState
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.flow
 
 // -----------------------------
 // Shared helper (internal only)
 // -----------------------------
-private class SearchQueue {
-    private val queue: ArrayDeque<SearchResultList?> = ArrayDeque()
+private class SearchQueue<S> {
+    private val queue: ArrayDeque<S> = ArrayDeque()
 
-    fun enqueue(vararg responses: SearchResultList?) {
+    fun enqueue(vararg responses: S) {
         responses.forEach { queue.addLast(it) }
     }
 
@@ -34,21 +35,16 @@ private class SearchQueue {
 
     fun hasResponses(): Boolean = queue.isNotEmpty()
 
-    fun nextOr(default: SearchResultList?): SearchResultList? = if (queue.isNotEmpty()) queue.removeFirst() else default
+    fun removeFirst(): S = queue.removeFirst()
 }
 
 /**
- * Fake LocationRepository with fully configurable flows, search behavior, and test hooks.
+ * Fake LocationRepository with fully configurable flows and search behavior (no initial user origin).
  *
- * - `searchResultListFlow` starts at [initialSearchResultList] (default: `null` == no search yet).
- * - `submitSearchQuery(mobilityNetworkId, query)` invokes [onSubmit] then:
- *     1) If there are queued responses (via [enqueueSearchResponses]), it emits them in order.
- *     2) Otherwise it uses [searchStub] which can emit one or more values through the `emit` callback.
- *
- * Extra test helpers:
- * - [enqueueSearchResponses] to deterministically drive Loading/partial/final sequences on next submit.
- * - [emitSearchSuccess] to push a final "success" style value immediately (no submit required).
- * - [emitSearch] (and legacy [updateSearchResults]) to push any value immediately.
+ * - `searchStateFlow` replays the latest `SearchState` (if any).
+ * - `submitSearchQuery(...)` invokes [onSubmit] then:
+ *     1) If there are queued states (via [enqueueSearchStates]), emits them in order (to both the returned Flow and the shared flow).
+ *     2) Otherwise calls [searchStub], which may push 0..n states through the provided `emit`.
  */
 internal class FakeEmptyLocationRepository(
     // trip-origin
@@ -57,16 +53,21 @@ internal class FakeEmptyLocationRepository(
     initialDestinationStationStep: TripStep.DestinationStationStep? = null,
     // initial destination
     initialDestination: TripStep.Destination? = null,
-    // initial value for searchResultListFlow; null means "no search yet"
-    private val initialSearchResultList: SearchResultList? = null,
-    // stub invoked on submit; use `emit(...)` to publish partial/final results
+    // optional initial search state (if you want searchStateFlow to have a value immediately)
+    private val initialSearchState: SearchState? = null,
+    // stub invoked on submit; use `emit(state)` to publish states
     private val searchStub: suspend (
         mobilityNetworkId: String?,
+        mobilityNetworkCoordinates: Coordinates,
         query: String,
-        emit: suspend (SearchResultList?) -> Unit,
-    ) -> Unit = { _, _, emit -> emit(initialSearchResultList) },
+        emit: suspend (SearchState) -> Unit,
+    ) -> Unit = { _, _, _, _ -> },
     // optional callback invoked on each submitSearchQuery
-    private val onSubmit: suspend (mobilityNetworkId: String?, query: String) -> Unit = { _, _ -> },
+    private val onSubmit: suspend (
+        mobilityNetworkId: String?,
+        mobilityNetworkCoordinates: Coordinates,
+        query: String,
+    ) -> Unit = { _, _, _ -> },
 ) : LocationRepositoryInterface {
     // user-location = empty SharedFlow with replay=1 (no initial emission)
     private val _originFlow = MutableSharedFlow<Result<TripStep.Origin>>(replay = 1)
@@ -96,55 +97,53 @@ internal class FakeEmptyLocationRepository(
         _tripDestinationFlow.value = destination
     }
 
-    // search results
-    private val _searchResultListFlow = MutableStateFlow(initialSearchResultList)
-    override val searchResultListFlow: StateFlow<SearchResultList?> = _searchResultListFlow
+    // search state (shared)
+    private val _searchStateFlow =
+        MutableSharedFlow<SearchState>(replay = 1).apply {
+            initialSearchState?.let { tryEmit(it) }
+        }
+    override val searchStateFlow: Flow<SearchState> = _searchStateFlow
 
-    private val queued = SearchQueue()
+    private val queued = SearchQueue<SearchState>()
 
-    override suspend fun submitSearchQuery(
+    override fun submitSearchQuery(
         mobilityNetworkId: String?,
+        mobilityNetworkCoordinates: Coordinates,
         query: String,
-    ) {
-        onSubmit(mobilityNetworkId, query)
+    ): Flow<SearchState> =
+        flow {
+            onSubmit(mobilityNetworkId, mobilityNetworkCoordinates, query)
 
-        if (queued.hasResponses()) {
-            // deterministic: emit exactly what the test queued for this submit
-            while (queued.hasResponses()) {
-                _searchResultListFlow.value = queued.nextOr(null)
-            }
-        } else {
-            // fallback: delegate to the stub (can emit 0..n values)
-            searchStub(mobilityNetworkId, query) { emission ->
-                _searchResultListFlow.value = emission
+            if (queued.hasResponses()) {
+                while (queued.hasResponses()) {
+                    val next = queued.removeFirst()
+                    _searchStateFlow.emit(next)
+                    emit(next)
+                }
+            } else {
+                searchStub(mobilityNetworkId, mobilityNetworkCoordinates, query) { state ->
+                    _searchStateFlow.emit(state)
+                    emit(state)
+                }
             }
         }
+
+    /** Test helper: queue states that will be emitted on the NEXT submitSearchQuery (in order). */
+    fun enqueueSearchStates(vararg states: SearchState) {
+        queued.enqueue(*states)
     }
 
-    /** Test helper: queue responses that will be emitted on the NEXT submitSearchQuery (in order). */
-    fun enqueueSearchResponses(vararg responses: SearchResultList?) {
-        queued.enqueue(*responses)
+    /** Test helper: clear queued states (no effect on the current flow). */
+    fun clearQueuedSearchStates() = queued.clear()
+
+    /** Test helper: immediately push a state to the shared flow (no submit required). */
+    fun emitSearchState(state: SearchState) {
+        _searchStateFlow.tryEmit(state)
     }
-
-    /** Test helper: clear queued responses (no effect on the current flow). */
-    fun clearQueuedSearchResponses() = queued.clear()
-
-    /** Test helper: immediately push a "final" success value (no submit required). */
-    fun emitSearchSuccess(results: List<SearchResult>) {
-        _searchResultListFlow.value = SearchResultList(resultList = results, isPartial = false)
-    }
-
-    /** Test helper: immediately push any search value (partial or final). */
-    fun emitSearch(value: SearchResultList?) {
-        _searchResultListFlow.value = value
-    }
-
-    /** Legacy name kept for backward compatibility. */
-    fun updateSearchResults(value: SearchResultList?) = emitSearch(value)
 }
 
 /**
- * Fake LocationRepository that emits one successful user-location, supports trip-origin/destination,
+ * Fake LocationRepository that emits a successful user-origin once, supports trip-origin/destination,
  * and provides configurable search behavior and test hooks.
  */
 internal open class FakeSuccessLocationRepository(
@@ -153,13 +152,18 @@ internal open class FakeSuccessLocationRepository(
     initialTripOrigin: TripStep.OriginStationStep? = null,
     initialDestinationStationStep: TripStep.DestinationStationStep? = null,
     initialDestination: TripStep.Destination? = null,
-    private val initialSearchResultList: SearchResultList? = null,
+    private val initialSearchState: SearchState? = null,
     private val searchStub: suspend (
         mobilityNetworkId: String?,
+        mobilityNetworkCoordinates: Coordinates,
         query: String,
-        emit: suspend (SearchResultList?) -> Unit,
-    ) -> Unit = { _, _, emit -> emit(initialSearchResultList) },
-    private val onSubmit: suspend (mobilityNetworkId: String?, query: String) -> Unit = { _, _ -> },
+        emit: suspend (SearchState) -> Unit,
+    ) -> Unit = { _, _, _, _ -> },
+    private val onSubmit: suspend (
+        mobilityNetworkId: String?,
+        mobilityNetworkCoordinates: Coordinates,
+        query: String,
+    ) -> Unit = { _, _, _ -> },
 ) : LocationRepositoryInterface {
     // user-location (success)
     private val _originFlow =
@@ -195,48 +199,50 @@ internal open class FakeSuccessLocationRepository(
         _tripDestinationFlow.value = destination
     }
 
-    // search results
-    private val _searchResultListFlow = MutableStateFlow(initialSearchResultList)
-    override val searchResultListFlow: StateFlow<SearchResultList?> = _searchResultListFlow
+    // search state (shared)
+    private val _searchStateFlow =
+        MutableSharedFlow<SearchState>(replay = 1).apply {
+            initialSearchState?.let { tryEmit(it) }
+        }
+    override val searchStateFlow: Flow<SearchState> = _searchStateFlow
 
-    private val queued = SearchQueue()
+    private val queued = SearchQueue<SearchState>()
 
-    override suspend fun submitSearchQuery(
+    override fun submitSearchQuery(
         mobilityNetworkId: String?,
+        mobilityNetworkCoordinates: Coordinates,
         query: String,
-    ) {
-        onSubmit(mobilityNetworkId, query)
+    ): Flow<SearchState> =
+        flow {
+            onSubmit(mobilityNetworkId, mobilityNetworkCoordinates, query)
 
-        if (queued.hasResponses()) {
-            while (queued.hasResponses()) {
-                _searchResultListFlow.value = queued.nextOr(null)
-            }
-        } else {
-            searchStub(mobilityNetworkId, query) { emission ->
-                _searchResultListFlow.value = emission
+            if (queued.hasResponses()) {
+                while (queued.hasResponses()) {
+                    val next = queued.removeFirst()
+                    _searchStateFlow.emit(next)
+                    emit(next)
+                }
+            } else {
+                searchStub(mobilityNetworkId, mobilityNetworkCoordinates, query) { state ->
+                    _searchStateFlow.emit(state)
+                    emit(state)
+                }
             }
         }
+
+    fun enqueueSearchStates(vararg states: SearchState) {
+        queued.enqueue(*states)
     }
 
-    fun enqueueSearchResponses(vararg responses: SearchResultList?) {
-        queued.enqueue(*responses)
+    fun clearQueuedSearchStates() = queued.clear()
+
+    fun emitSearchState(state: SearchState) {
+        _searchStateFlow.tryEmit(state)
     }
-
-    fun clearQueuedSearchResponses() = queued.clear()
-
-    fun emitSearchSuccess(results: List<SearchResult>) {
-        _searchResultListFlow.value = SearchResultList(resultList = results, isPartial = false)
-    }
-
-    fun emitSearch(value: SearchResultList?) {
-        _searchResultListFlow.value = value
-    }
-
-    fun updateSearchResults(value: SearchResultList?) = emitSearch(value)
 }
 
 /**
- * Fake LocationRepository that emits one failure for user-location, supports trip-origin/destination,
+ * Fake LocationRepository that emits a failure for user-origin once, supports trip-origin/destination,
  * and provides configurable search behavior and test hooks.
  */
 internal class FakeFailureLocationRepository(
@@ -244,13 +250,18 @@ internal class FakeFailureLocationRepository(
     initialTripOrigin: TripStep.OriginStationStep? = null,
     initialDestinationStationStep: TripStep.DestinationStationStep? = null,
     initialDestination: TripStep.Destination? = null,
-    private val initialSearchResultList: SearchResultList? = null,
+    private val initialSearchState: SearchState? = null,
     private val searchStub: suspend (
         mobilityNetworkId: String?,
+        mobilityNetworkCoordinates: Coordinates,
         query: String,
-        emit: suspend (SearchResultList?) -> Unit,
-    ) -> Unit = { _, _, emit -> emit(initialSearchResultList) },
-    private val onSubmit: suspend (mobilityNetworkId: String?, query: String) -> Unit = { _, _ -> },
+        emit: suspend (SearchState) -> Unit,
+    ) -> Unit = { _, _, _, _ -> },
+    private val onSubmit: suspend (
+        mobilityNetworkId: String?,
+        mobilityNetworkCoordinates: Coordinates,
+        query: String,
+    ) -> Unit = { _, _, _ -> },
 ) : LocationRepositoryInterface {
     // user-location (failure)
     private val _originFlow =
@@ -283,42 +294,44 @@ internal class FakeFailureLocationRepository(
         _tripDestinationFlow.value = destination
     }
 
-    // search results
-    private val _searchResultListFlow = MutableStateFlow(initialSearchResultList)
-    override val searchResultListFlow: StateFlow<SearchResultList?> = _searchResultListFlow
+    // search state (shared)
+    private val _searchStateFlow =
+        MutableSharedFlow<SearchState>(replay = 1).apply {
+            initialSearchState?.let { tryEmit(it) }
+        }
+    override val searchStateFlow: Flow<SearchState> = _searchStateFlow
 
-    private val queued = SearchQueue()
+    private val queued = SearchQueue<SearchState>()
 
-    override suspend fun submitSearchQuery(
+    override fun submitSearchQuery(
         mobilityNetworkId: String?,
+        mobilityNetworkCoordinates: Coordinates,
         query: String,
-    ) {
-        onSubmit(mobilityNetworkId, query)
+    ): Flow<SearchState> =
+        flow {
+            onSubmit(mobilityNetworkId, mobilityNetworkCoordinates, query)
 
-        if (queued.hasResponses()) {
-            while (queued.hasResponses()) {
-                _searchResultListFlow.value = queued.nextOr(null)
-            }
-        } else {
-            searchStub(mobilityNetworkId, query) { emission ->
-                _searchResultListFlow.value = emission
+            if (queued.hasResponses()) {
+                while (queued.hasResponses()) {
+                    val next = queued.removeFirst()
+                    _searchStateFlow.emit(next)
+                    emit(next)
+                }
+            } else {
+                searchStub(mobilityNetworkId, mobilityNetworkCoordinates, query) { state ->
+                    _searchStateFlow.emit(state)
+                    emit(state)
+                }
             }
         }
+
+    fun enqueueSearchStates(vararg states: SearchState) {
+        queued.enqueue(*states)
     }
 
-    fun enqueueSearchResponses(vararg responses: SearchResultList?) {
-        queued.enqueue(*responses)
+    fun clearQueuedSearchStates() = queued.clear()
+
+    fun emitSearchState(state: SearchState) {
+        _searchStateFlow.tryEmit(state)
     }
-
-    fun clearQueuedSearchResponses() = queued.clear()
-
-    fun emitSearchSuccess(results: List<SearchResult>) {
-        _searchResultListFlow.value = SearchResultList(resultList = results, isPartial = false)
-    }
-
-    fun emitSearch(value: SearchResultList?) {
-        _searchResultListFlow.value = value
-    }
-
-    fun updateSearchResults(value: SearchResultList?) = emitSearch(value)
 }

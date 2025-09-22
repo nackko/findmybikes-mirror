@@ -71,21 +71,39 @@ class AddressExtensionsTest {
     // ---------- toHouseNumberAndRoadDisplayString() ----------
 
     @Test
-    fun `houseRoad - both null leads to 'null null' (current behavior)`() {
+    fun `houseRoad - both null leads to 'empty string'`() {
         val a = Address()
-        assertEquals("null null", a.toHouseNumberAndRoadDisplayString())
+        assertEquals("", a.toHouseNumberAndRoadDisplayString())
     }
 
     @Test
-    fun `houseRoad - only houseNumber leads to '123 null' (road missing prints 'null')`() {
+    fun `houseRoad - only houseNumber leads to empty string`() {
         val a = Address(houseNumber = "123")
-        assertEquals("123 null", a.toHouseNumberAndRoadDisplayString())
+        assertEquals("", a.toHouseNumberAndRoadDisplayString())
     }
 
     @Test
-    fun `houseRoad - only road leads to 'null Main St'`() {
+    fun `houseRoad - only road leads to emptyString`() {
         val a = Address(road = "Main St")
-        assertEquals("null Main St", a.toHouseNumberAndRoadDisplayString())
+        assertEquals("", a.toHouseNumberAndRoadDisplayString())
+    }
+
+    @Test
+    fun `houseRoad - null completeString leads to empty string`() {
+        val a = Address(road = "Main St", completeString = null)
+        assertEquals("", a.toHouseNumberAndRoadDisplayString())
+    }
+
+    @Test
+    fun `houseRoad - completeString leads to split string`() {
+        val a = Address(road = "Main St", completeString = "part1, part2, part3")
+        assertEquals("part2, part3", a.toHouseNumberAndRoadDisplayString())
+    }
+
+    @Test
+    fun `houseRoad - malformed completeString leads to empty string`() {
+        val a = Address(road = "Main St", completeString = "part1, part2")
+        assertEquals("", a.toHouseNumberAndRoadDisplayString())
     }
 
     @Test
@@ -150,13 +168,5 @@ class AddressExtensionsTest {
             )
         val roundtrip = original.toCompleteString().toAddress()
         assertEquals(original, roundtrip)
-    }
-
-    @Test
-    fun `roundtrip - with null fields is NOT identity (string 'null' becomes literal strings)`() {
-        val original = Address() // all nulls
-        val roundtrip = original.toCompleteString().toAddress()
-        // Current behavior: "null" tokens are non-blank, so they become literal "null" strings.
-        assertEquals(Address("null", "null", "null", "null", "null"), roundtrip)
     }
 }

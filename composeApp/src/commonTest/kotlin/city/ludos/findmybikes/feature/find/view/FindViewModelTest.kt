@@ -40,7 +40,6 @@ import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
-import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
 import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.DiscardPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
@@ -51,7 +50,7 @@ import city.ludos.findmybikes.core.favorite.domain.usecase.SavePendingFavoriteCh
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
-import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetSearchStateFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
@@ -98,7 +97,6 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -187,7 +185,7 @@ class FindViewModelTest {
         val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
         val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
         val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(locationRepo)
-        val getSearchResultFlowUseCase = GetSearchResultFlowUseCase(locationRepo)
+        val getSearchResultFlowUseCase = GetSearchStateFlowUseCase(locationRepo)
         val addFavoriteUseCase = AddFavoriteUseCase(favoriteRepo)
         val isFavoriteDestinationFlowUseCase = IsFavoriteDestinationFlowUseCase(favoriteRepo)
         val getFavoriteListUseCase = GetFavoriteListFlowUseCase(favoriteRepo)
@@ -290,7 +288,7 @@ class FindViewModelTest {
             autoSelectTripOriginStationUseCase = autoSelectTripOriginStationUseCase,
             setOptimalTripUseCase = setOptimalTripUseCase,
             setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-            getSearchResultFlowUseCase = getSearchResultFlowUseCase,
+            getSearchStateFlowUseCase = getSearchResultFlowUseCase,
             clearTripUseCase = clearTripUseCase,
             getMobilityNetworkStationListLastUpdatedInstantUseCase = getMobilityNetworkStationListLastUpdatedUseCase,
             getMobilityNetworkStationListAgeDurationUseCase = calculateMobilityNetworkStationListAgeUseCase,
@@ -435,20 +433,6 @@ class FindViewModelTest {
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
             try {
                 vm.stopPeriodicUpdates()
-                advanceUntilIdle()
-
-                val other =
-                    SearchResult.Station(
-                        id = "other-id",
-                        coordinates = Coordinates(0.0, 0.0),
-                        name = "Other",
-                    )
-                (locationRepo as FakeSuccessLocationRepository).updateSearchResults(
-                    SearchResultList(
-                        resultList = listOf(other),
-                        isPartial = false,
-                    ),
-                )
                 advanceUntilIdle()
 
                 vm.uiEventChannel.test {
@@ -1509,13 +1493,16 @@ class FindViewModelTest {
         }
 
     @Test
-    @Ignore
     fun `onSearchResultClick hides AddFavorite FAB when clicked result is already favorite`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val mobilityRepo =
                 FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = DESTINATION)
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED, // avoid bootstrap SetPagerSelection
+                )
             val favoriteRepo = makeFavoriteRepo()
 
             val vm =
@@ -1551,9 +1538,14 @@ class FindViewModelTest {
                         name = "Fav Place",
                         address = null,
                     )
-                (locationRepo as FakeSuccessLocationRepository).updateSearchResults(
-                    SearchResultList(resultList = listOf(placeResult), isPartial = false),
+
+                // Push search results through the fake repo
+                (locationRepo as FakeSuccessLocationRepository).emitSearchState(
+                    city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                        resultList = listOf(placeResult),
+                    ),
                 )
+                advanceUntilIdle()
 
                 val dest =
                     TripStep.Destination.DestinationPlace(
@@ -1570,7 +1562,12 @@ class FindViewModelTest {
                 // Click that result
                 vm.uiEventChannel.test {
                     vm.onSearchResultClick("place-123")
-                    assertEquals(FindUiEvent.HideBottomSheet, awaitItem())
+
+                    // Tolerate a possible initial SetPagerSelection emission, then expect HideBottomSheet.
+                    val first = awaitItem()
+                    val event = if (first is FindUiEvent.SetPagerSelection) awaitItem() else first
+
+                    assertEquals(FindUiEvent.HideBottomSheet, event)
                     cancelAndIgnoreRemainingEvents()
                 }
 
@@ -1585,13 +1582,17 @@ class FindViewModelTest {
         }
 
     @Test
-    @Ignore
     fun `onFavoriteClick selects favorite destination, hides AddFavorite FAB, shows Clear FAB, and hides bottom sheet`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val mobilityRepo =
                 FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = DESTINATION)
+            // Start EXPANDED to avoid an initial SetPagerSelection emission on init
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialTabSelection = DESTINATION,
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
+                )
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -1636,7 +1637,12 @@ class FindViewModelTest {
 
                 vm.uiEventChannel.test {
                     vm.onFavoriteClick("fav-1")
-                    assertEquals(FindUiEvent.HideBottomSheet, awaitItem())
+
+                    // Some setups may still emit a SetPagerSelection first; tolerate it.
+                    val first = awaitItem()
+                    val event = if (first is FindUiEvent.SetPagerSelection) awaitItem() else first
+
+                    assertEquals(FindUiEvent.HideBottomSheet, event)
                     cancelAndIgnoreRemainingEvents()
                 }
 
@@ -1885,7 +1891,6 @@ class FindViewModelTest {
         }
 
     @Test
-    @Ignore
     fun `edit FAB hidden when sheet is EXPANDED but favorites list is empty`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0)))

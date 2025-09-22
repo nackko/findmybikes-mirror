@@ -14,7 +14,6 @@ import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditM
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.design.theme.Alpha.OPAQUE
 import city.ludos.findmybikes.core.design.theme.Alpha.TWENTY_FIVE_PERCENT
-import city.ludos.findmybikes.core.domain.LocationSearchException
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Address
@@ -25,19 +24,15 @@ import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadDi
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.SetPendingFavoriteChangesUseCase
+import city.ludos.findmybikes.core.location.domain.entity.SearchState
+import city.ludos.findmybikes.core.location.domain.entity.SearchState.Idle
+import city.ludos.findmybikes.core.location.domain.entity.SearchState.Loading
+import city.ludos.findmybikes.core.location.domain.entity.SearchState.Success
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
-import city.ludos.findmybikes.core.location.domain.usecase.GetSearchResultFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState
-import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Idle
-import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Loading
-import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase.SearchState.Success
-import city.ludos.findmybikes.core.location.domain.usecase.ThrottledSearchUseCaseInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.feature.destinationsheet.ui.FavoriteUiModel
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel
-import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel.Error
-import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel.NoResult
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -50,7 +45,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -68,11 +63,9 @@ import kotlin.time.TimeSource
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 internal class DestinationSheetViewModel(
-    private val getSearchResultFlowUseCase: GetSearchResultFlowUseCase,
     private val submitSearchQueryUseCase: SubmitSearchQueryUseCase,
     private val getCurrentMobilityNetworkDetailsUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
     private val getFavoriteListFlowUseCase: GetFavoriteListFlowUseCase,
-    throttledSearchUseCase: ThrottledSearchUseCaseInterface,
     private val isFavoriteListInEditModeUseCase: IsFavoriteListInEditModeUseCase,
     private val setEditingFavoriteIdUseCase: SetEditingFavoriteIdUseCase,
     private val setPendingFavoriteChangesUseCase: SetPendingFavoriteChangesUseCase,
@@ -100,16 +93,16 @@ internal class DestinationSheetViewModel(
             )
 
     init {
-        latestQuery
-            .filter { query -> query.isBlank() }
-            .onEach { clearResults() }
-            .launchIn(viewModelScope)
+        viewModelScope.launch {
+            latestQuery.collectLatest { query ->
+                if (query.isBlank()) {
+                    clearResults()
+                } else {
+                    executeSearch(query = query)
+                }
+            }
+        }
 
-        throttledSearchUseCase(latestQuery)
-            .onEach { query -> executeSearch(query) }
-            .launchIn(viewModelScope)
-
-        observeSearchResults()
         observeFavoriteList()
         observeFavoriteListEditMode()
         observeFavoriteListPendingChanges()
@@ -252,61 +245,6 @@ internal class DestinationSheetViewModel(
             )
         }
         setPendingFavoriteChanges()
-    }
-
-    private fun observeSearchResults() {
-        getSearchResultFlowUseCase()
-            .map { domainSearchState ->
-                when (domainSearchState) {
-                    is SearchState.Error -> {
-                        when (domainSearchState.exception) {
-                            is LocationSearchException.NoResult -> {
-                                _uiState.update { currentUiState ->
-                                    currentUiState.copy(
-                                        isSearchProgressIndicatorVisible = false,
-                                        searchResultList = listOf(NoResult),
-                                    )
-                                }
-                            }
-                            else -> {
-                                // todo FMB-127 -- error management and user feedback
-                                _uiState.update { currentUiState ->
-                                    currentUiState.copy(
-                                        isSearchProgressIndicatorVisible = false,
-                                        searchResultList =
-                                            listOf(
-                                                Error(title = domainSearchState.exception.message.orEmpty()),
-                                            ),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Idle -> {
-                        _uiState.update { currentUiState ->
-                            currentUiState.copy(
-                                isSearchProgressIndicatorVisible = false,
-                                searchResultList = emptyList(),
-                            )
-                        }
-                    }
-                    Loading -> {
-                        _uiState.update { currentUiState ->
-                            currentUiState.copy(
-                                isSearchProgressIndicatorVisible = true,
-                            )
-                        }
-                    }
-                    is Success -> {
-                        _uiState.update { currentUiState ->
-                            currentUiState.copy(
-                                searchResultList = domainSearchState.resultList.toUiModels(),
-                                isSearchProgressIndicatorVisible = domainSearchState.isLoadingMore,
-                            )
-                        }
-                    }
-                }
-            }.launchIn(viewModelScope)
     }
 
     private fun observeFavoriteListEditMode() {
@@ -480,29 +418,47 @@ internal class DestinationSheetViewModel(
     }
 
     private suspend fun executeSearch(query: String) {
-        try {
-            _uiState.update { it.copy(isSearchProgressIndicatorVisible = true) }
-            submitSearchQueryUseCase(
-                mobilityNetworkId =
-                    getCurrentMobilityNetworkDetailsUseCase()
-                        .filterNotNull()
-                        .first()
-                        .id,
-                query = query,
-            )
-        } catch (exception: Exception) {
-            _uiState.update { previousUiState ->
-                previousUiState.copy(
-                    isSearchProgressIndicatorVisible = false,
-                    searchResultList =
-                        listOf(
-                            SearchResultUiModel.Result(
-                                title = "${exception.message}",
-                                subtitle = "",
-                                id = "NO_ID",
-                            ),
-                        ),
-                )
+        submitSearchQueryUseCase(
+            mobilityNetworkDetails =
+                getCurrentMobilityNetworkDetailsUseCase()
+                    .filterNotNull()
+                    .first(),
+            query = query,
+        ).collect { searchState ->
+            when (searchState) {
+                Idle -> {
+                    _uiState.update { previousState ->
+                        previousState.copy(isSearchProgressIndicatorVisible = false)
+                    }
+                }
+                Loading -> {
+                    _uiState.update { previousState ->
+                        previousState.copy(isSearchProgressIndicatorVisible = true)
+                    }
+                }
+                is Success -> {
+                    _uiState.update { previousState ->
+                        previousState.copy(
+                            isSearchProgressIndicatorVisible = searchState.isLoadingMore,
+                            searchResultList = searchState.resultList.toUiModels(),
+                        )
+                    }
+                }
+                is SearchState.Error -> {
+                    _uiState.update { previousUiState ->
+                        previousUiState.copy(
+                            isSearchProgressIndicatorVisible = false,
+                            searchResultList =
+                                listOf(
+                                    SearchResultUiModel.Result(
+                                        title = "${searchState.exception.message}",
+                                        subtitle = "",
+                                        id = "NO_ID",
+                                    ),
+                                ),
+                        )
+                    }
+                }
             }
         }
     }

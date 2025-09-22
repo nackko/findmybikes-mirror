@@ -7,7 +7,8 @@
 
 package city.ludos.findmybikes.core.domain.location.repository
 
-import city.ludos.findmybikes.core.domain.location.entity.SearchResultList
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.location.domain.entity.SearchState
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
@@ -26,12 +27,13 @@ interface LocationRepositoryInterface {
 
     fun setTripDestination(destination: TripStep.Destination?)
 
-    val searchResultListFlow: StateFlow<SearchResultList?>
+    val searchStateFlow: Flow<SearchState>
 
-    suspend fun submitSearchQuery(
+    fun submitSearchQuery(
         mobilityNetworkId: String?,
+        mobilityNetworkCoordinates: Coordinates,
         query: String,
-    )
+    ): Flow<SearchState>
 
     val originFlow: SharedFlow<Result<TripStep.Origin>>
 }

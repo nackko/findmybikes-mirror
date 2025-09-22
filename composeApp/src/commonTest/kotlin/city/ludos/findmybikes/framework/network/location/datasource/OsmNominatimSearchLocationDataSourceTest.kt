@@ -7,6 +7,7 @@
 
 package city.ludos.findmybikes.framework.network.location.datasource
 
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.data.remote.osmnominatim.dto.SearchResponseDto
 import city.ludos.findmybikes.data.remote.osmnominatim.dto.SearchResultAddressDto
 import city.ludos.findmybikes.data.remote.osmnominatim.dto.SearchResultLocationDto
@@ -89,7 +90,11 @@ class OsmNominatimSearchLocationDataSourceTest {
             val dataSource = OsmNominatimRemoteSearchLocationDataSource(api)
 
             // When
-            val result = dataSource.submitSearchQuery("query1")
+            val result =
+                dataSource.submitSearchQuery(
+                    query = "query1",
+                    narrowingCircleCenter = Coordinates(0.0, 0.0),
+                )
 
             // Then
             assertEquals(dto.map { it -> it.toDomain() }, result)
@@ -112,7 +117,14 @@ class OsmNominatimSearchLocationDataSourceTest {
 
             // When/Then
             assertFailsWith<Throwable> {
-                dataSource.submitSearchQuery("any")
+                dataSource.submitSearchQuery(
+                    query = "any",
+                    narrowingCircleCenter =
+                        Coordinates(
+                            latitude = 0.0,
+                            longitude = 0.0,
+                        ),
+                )
             }
         }
 
@@ -143,7 +155,14 @@ class OsmNominatimSearchLocationDataSourceTest {
 
             // When/Then
             assertFailsWith<Throwable> {
-                dataSource.submitSearchQuery("q")
+                dataSource.submitSearchQuery(
+                    query = "q",
+                    narrowingCircleCenter =
+                        Coordinates(
+                            latitude = 0.0,
+                            longitude = 0.0,
+                        ),
+                )
             }
         }
 }

@@ -8,7 +8,6 @@
 package city.ludos.findmybikes.feature.destinationsheet.ui.component
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -18,7 +17,7 @@ fun DestinationSheetSearchResultListItemTitle(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    Text(
+    OverflowScrollText(
         text = text,
         style = MaterialTheme.typography.titleMedium,
         modifier =

@@ -8,22 +8,21 @@
 package city.ludos.findmybikes.feature.find.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.BottomSheetScaffoldState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SheetValue.Expanded
+import androidx.compose.material3.SheetValue.Hidden
+import androidx.compose.material3.SheetValue.PartiallyExpanded
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
@@ -31,10 +30,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,7 +43,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -63,10 +63,10 @@ import city.ludos.findmybikes.feature.find.ui.component.FindNaughtyButton
 import city.ludos.findmybikes.feature.find.ui.component.FindTopAppBar
 import city.ludos.findmybikes.feature.find.ui.component.StatusText
 import city.ludos.findmybikes.feature.find.view.FindUiEvent
-import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.HideBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.LaunchLocationPermissionRequest
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
+import city.ludos.findmybikes.feature.find.view.FindUiEvent.PartialExpandBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindViewModel
 import city.ludos.findmybikes.feature.originlist.ui.ERROR_TAG
 import city.ludos.findmybikes.feature.originlist.ui.PROGRESS_TAG
@@ -77,6 +77,8 @@ import com.mohamedrejeb.calf.permissions.isGranted
 import com.mohamedrejeb.calf.permissions.isNotGranted
 import com.mohamedrejeb.calf.permissions.rememberPermissionState
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform.getKoin
 
@@ -106,8 +108,6 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 addFavoriteUseCase = getKoin().get(),
                 isFavoriteDestinationFlowUseCase = getKoin().get(),
                 getFavoriteListUseCase = getKoin().get(),
-                destinationSheetVisibilityUseCase = getKoin().get(),
-                updateDestinationSheetVisibilityUseCase = getKoin().get(),
                 isFavoriteListInEditModeUseCase = getKoin().get(),
                 setIsFavoriteListInEditModeUseCase = getKoin().get(),
                 getEditingFavoriteIdUseCase = getKoin().get(),
@@ -144,20 +144,18 @@ internal fun FindView(modifier: Modifier = Modifier) {
         rememberBottomSheetScaffoldState(
             bottomSheetState =
                 rememberStandardBottomSheetState(
-                    initialValue = SheetValue.Hidden,
+                    initialValue = Hidden,
                     skipHiddenState = false,
                 ),
         )
 
     LaunchedEffect(bottomSheetState.bottomSheetState.currentValue) {
         when (bottomSheetState.bottomSheetState.currentValue) {
-            SheetValue.Expanded -> viewModel.onDestinationSheetDidExpand()
-            SheetValue.PartiallyExpanded -> {
-                focusManager.clearFocus()
-                keyboardController?.hide()
+            Expanded -> viewModel.onDestinationSheetDidExpand()
+            Hidden -> {
                 viewModel.onDestinationSheetDidHide()
             }
-            SheetValue.Hidden -> { /* no op */ }
+            PartiallyExpanded -> viewModel.onDestinationSheetDidPartialExpand()
         }
     }
 
@@ -176,7 +174,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
         isDestinationSheetSwipeEnabled = uiState.isDestinationSheetSwipeEnabled,
         isClearFloatingActionButtonVisible = uiState.isClearFloatingActionButtonVisible,
         isAddToFavoriteFloatingActionButtonVisible = uiState.isAddFavoriteFloatingActionButtonVisible,
-        isEditFavoriteListFloatingActionButtonVisible = uiState.isEditFavoriteListFabVisible,
+        isEditFavoriteListFloatingActionButtonVisible = uiState.isFavoriteListEditFabVisible,
         isFavoriteListSaveFabVisible = uiState.isFavoriteListSaveFabVisible,
         isFavoriteListDiscardFabVisible = uiState.isFavoriteListDiscardFabVisible,
         isTripRecapVisible = uiState.isTripRecapVisible,
@@ -194,15 +192,16 @@ internal fun FindView(modifier: Modifier = Modifier) {
         openAppSettings = { permissionState.openAppSettings() },
         onTabSelected = viewModel::onPageSelected,
         onSearchResultClick = viewModel::onSearchResultClick,
+        onSearchFieldFocusChange = viewModel::onSearchFieldFocusChange,
         onFavoriteClick = viewModel::onFavoriteClick,
-        onSheetFullscreenChange = viewModel::onDestinationSheetFullscreenChange,
-        bottomSheetState = bottomSheetState,
+        bottomSheetScaffoldState = bottomSheetState,
         hideBottomSheet = {
             focusManager.clearFocus()
             keyboardController?.hide()
             scope.launch { bottomSheetState.bottomSheetState.hide() }
         },
         expandBottomSheet = { scope.launch { bottomSheetState.bottomSheetState.expand() } },
+        partialExpandBottomSheet = { scope.launch { bottomSheetState.bottomSheetState.partialExpand() } },
         modifier = modifier,
     )
 }
@@ -242,12 +241,15 @@ internal fun FindUi(
     openAppSettings: () -> Unit,
     hideBottomSheet: () -> Unit,
     expandBottomSheet: () -> Unit,
-    bottomSheetState: BottomSheetScaffoldState,
+    partialExpandBottomSheet: () -> Unit,
+    bottomSheetScaffoldState: BottomSheetScaffoldState,
     onTabSelected: (TabSelection) -> Unit,
     onSearchResultClick: (SearchResultId) -> Unit,
+    onSearchFieldFocusChange: (Boolean) -> Unit,
     onFavoriteClick: (FavoriteId) -> Unit,
-    onSheetFullscreenChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    offsetFlowFactory: (androidx.compose.material3.SheetState) -> Flow<Float> =
+        { state -> snapshotFlow { state.requireOffset() } },
 ) {
     LaunchedEffect(permissionStatus) {
         when {
@@ -265,14 +267,12 @@ internal fun FindUi(
                 LaunchLocationPermissionRequest -> launchLocationPermissionRequest()
                 OpenAppSettings -> openAppSettings()
                 HideBottomSheet -> hideBottomSheet()
-                ExpandBottomSheet -> expandBottomSheet()
+                PartialExpandBottomSheet -> partialExpandBottomSheet()
                 is FindUiEvent.SetPagerSelection -> currentTabSelection = event.selection
+                FindUiEvent.ExpandBottomSheet -> expandBottomSheet()
             }
         }
     }
-
-    val density = LocalDensity.current
-    val isKeyboardOnScreen = WindowInsets.ime.getBottom(density) > 0
 
     Scaffold(
         floatingActionButton = {
@@ -300,96 +300,112 @@ internal fun FindUi(
         },
         modifier = modifier,
     ) {
-        BottomSheetScaffold(
+        BoxWithConstraints(
             modifier =
                 Modifier
-                    .testTag(tag = SCAFFOLD_TAG)
                     .fillMaxSize(),
-            scaffoldState = bottomSheetState,
-            topBar = {
-                FindTopAppBar(
-                    titleMobilityNetworkName = titleMobilityNetworkName,
-                    subtitleCity = subtitleCity,
-                    subtitleCountry = subtitleCountry,
-                    modifier =
-                        Modifier
-                            .testTag(tag = TOP_APP_BAR_TAG),
-                )
-            },
-            sheetPeekHeight = 0.dp,
-            sheetSwipeEnabled = isDestinationSheetSwipeEnabled,
-            sheetContainerColor = MaterialTheme.colorScheme.inverseSurface,
-            sheetContent = {
-                DestinationSheetView(
-                    onSearchResultClick = onSearchResultClick,
-                    onFavoriteClick = onFavoriteClick,
-                    onSheetFullscreenChange = onSheetFullscreenChange,
-                    isKeyboardOnScreen = isKeyboardOnScreen,
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .fillMaxHeight(
-                                fraction =
-                                    if (isKeyboardOnScreen) {
-                                        SHEET_HEIGHT_SCREEN_PERCENTS_KEYBOARD_VISIBLE
-                                    } else {
-                                        SHEET_HEIGHT_SCREEN_PERCENTS
-                                    },
-                            ),
-                )
-            },
-        ) { paddingValues ->
-            Box(
+        ) {
+            val sheetPeekHeight = maxHeight * SHEET_HEIGHT_SCREEN_PERCENTS
+
+            BottomSheetScaffold(
                 modifier =
                     Modifier
-                        .fillMaxSize()
-                        .padding(paddingValues),
-                contentAlignment = TopCenter,
-            ) {
-                when {
-                    isProgressIndicatorVisible -> // component -- unused for now see FMB-62
-                        CircularProgressIndicator(
-                            modifier =
-                                Modifier
-                                    .testTag(tag = PROGRESS_TAG),
-                        )
+                        .testTag(tag = SCAFFOLD_TAG)
+                        .fillMaxSize(),
+                scaffoldState = bottomSheetScaffoldState,
+                topBar = {
+                    FindTopAppBar(
+                        titleMobilityNetworkName = titleMobilityNetworkName,
+                        subtitleCity = subtitleCity,
+                        subtitleCountry = subtitleCountry,
+                        modifier =
+                            Modifier
+                                .testTag(tag = TOP_APP_BAR_TAG),
+                    )
+                },
+                sheetPeekHeight = sheetPeekHeight,
+                sheetSwipeEnabled = isDestinationSheetSwipeEnabled,
+                sheetContainerColor = MaterialTheme.colorScheme.inverseSurface,
+                sheetContent = {
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val density = LocalDensity.current
+                        val fullHeightDp = maxHeight
+                        val fullHeightPx = with(density) { fullHeightDp.toPx() }
 
-                    isErrorMessageVisible ->
-                        FindErrorText(
-                            message = errorMessage,
-                            modifier =
-                                Modifier
-                                    .testTag(tag = ERROR_TAG),
-                        )
+                        var offsetPx by remember { mutableFloatStateOf(0f) }
 
-                    isNaughtyButtonVisible -> {
-                        FindNaughtyButton(
-                            onClick = onNaughtyButtonClick,
+                        LaunchedEffect(bottomSheetScaffoldState.bottomSheetState) {
+                            offsetFlowFactory(bottomSheetScaffoldState.bottomSheetState)
+                                .filterNotNull()
+                                .collectLatest { offsetPx = it }
+                        }
+
+                        val visiblePx = (fullHeightPx - offsetPx).coerceIn(0f, fullHeightPx)
+                        val visibleDp = with(density) { visiblePx.toDp() }
+
+                        DestinationSheetView(
+                            onSearchResultClick = onSearchResultClick,
+                            onSearchFieldFocusChange = onSearchFieldFocusChange,
+                            onFavoriteClick = onFavoriteClick,
+                            sheetVisibleUsableHeightDp = visibleDp,
                             modifier =
                                 Modifier
-                                    .testTag(tag = NAUGHTY_BUTTON_TAG),
+                                    .fillMaxWidth(),
                         )
                     }
+                },
+            ) { paddingValues ->
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize(),
+                    contentAlignment = TopCenter,
+                ) {
+                    when {
+                        isProgressIndicatorVisible -> // component -- unused for now see FMB-62
+                            CircularProgressIndicator(
+                                modifier =
+                                    Modifier
+                                        .testTag(tag = PROGRESS_TAG),
+                            )
 
-                    else -> {
-                        FindContent(
-                            onTabSelected = { newTab ->
-                                currentTabSelection = newTab
-                                onTabSelected(newTab)
-                            },
-                            currentTabSelection = currentTabSelection,
-                            onClearButtonClick = onClearButtonClick,
-                            onAddFavoriteButtonClick = onAddFavoriteButtonClick,
-                            isClearFloatingActionButtonVisible = isClearFloatingActionButtonVisible,
-                            isAddToFavoriteFloatingActionButtonVisible = isAddToFavoriteFloatingActionButtonVisible,
-                            isTripRecapVisible = isTripRecapVisible,
-                            isTripOriginRecapVisible = isTripOriginRecapVisible,
-                            statusBarText = statusBarText,
-                            statusBarBackgroundColor = statusBarBackgroundColor,
-                            modifier =
-                                Modifier
-                                    .fillMaxSize(),
-                        )
+                        isErrorMessageVisible ->
+                            FindErrorText(
+                                message = errorMessage,
+                                modifier =
+                                    Modifier
+                                        .testTag(tag = ERROR_TAG),
+                            )
+
+                        isNaughtyButtonVisible -> {
+                            FindNaughtyButton(
+                                onClick = onNaughtyButtonClick,
+                                modifier =
+                                    Modifier
+                                        .testTag(tag = NAUGHTY_BUTTON_TAG),
+                            )
+                        }
+
+                        else -> {
+                            FindContent(
+                                onTabSelected = { newTab ->
+                                    currentTabSelection = newTab
+                                    onTabSelected(newTab)
+                                },
+                                currentTabSelection = currentTabSelection,
+                                onClearButtonClick = onClearButtonClick,
+                                onAddFavoriteButtonClick = onAddFavoriteButtonClick,
+                                isClearFloatingActionButtonVisible = isClearFloatingActionButtonVisible,
+                                isAddToFavoriteFloatingActionButtonVisible = isAddToFavoriteFloatingActionButtonVisible,
+                                isTripRecapVisible = isTripRecapVisible,
+                                isTripOriginRecapVisible = isTripOriginRecapVisible,
+                                statusBarText = statusBarText,
+                                statusBarBackgroundColor = statusBarBackgroundColor,
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize(),
+                            )
+                        }
                     }
                 }
             }
@@ -401,6 +417,6 @@ internal const val NAUGHTY_BUTTON_TAG = "FindUi:NaughtyButton"
 internal const val SCAFFOLD_TAG = "FindUi:Scaffold"
 internal const val TOP_APP_BAR_TAG = "FindUi:TopAppBar"
 
-private const val SHEET_HEIGHT_SCREEN_PERCENTS = 0.72f
+internal const val SHEET_HEIGHT_SCREEN_PERCENTS = 0.72f
 
 expect val SHEET_HEIGHT_SCREEN_PERCENTS_KEYBOARD_VISIBLE: Float

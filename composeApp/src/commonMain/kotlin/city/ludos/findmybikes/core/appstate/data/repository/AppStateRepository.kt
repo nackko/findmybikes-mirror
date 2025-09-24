@@ -8,8 +8,6 @@
 package city.ludos.findmybikes.core.appstate.data.repository
 
 import city.ludos.findmybikes.core.appstate.data.datasource.AppStateDataSource
-import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility
-import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.EXPANDED
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
@@ -64,17 +62,6 @@ class AppStateRepository(
     }
 
     override fun hasPendingFavoriteChanges(): Flow<Boolean> = _pendingFavoriteChanges.map { it != null }
-
-    private val _destinationSheetVisibility: MutableStateFlow<DestinationSheetVisibility> =
-        MutableStateFlow(
-            EXPANDED,
-        )
-
-    override val destinationSheetVisibility: Flow<DestinationSheetVisibility> = _destinationSheetVisibility
-
-    override fun setDestinationSheetVisibility(visibility: DestinationSheetVisibility) {
-        _destinationSheetVisibility.value = visibility
-    }
 
     private val _tabSelection: MutableStateFlow<TabSelection> = MutableStateFlow(DESTINATION)
 

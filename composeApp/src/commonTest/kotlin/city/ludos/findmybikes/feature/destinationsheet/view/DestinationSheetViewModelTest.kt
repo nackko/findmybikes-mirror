@@ -2,13 +2,12 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city
  *
- * Created on July 26, 2025 by nackko. (updated for edit-mode + reordering + item editing UI)
+ * Created on July 26, 2025 by nackko.
  */
 
 package city.ludos.findmybikes.feature.destinationsheet.view
 
 import androidx.lifecycle.viewModelScope
-import app.cash.turbine.test
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.design.theme.Alpha.OPAQUE
@@ -120,21 +119,6 @@ class DestinationSheetViewModelTest {
             val vm = newVm()
             vm.onSearchFieldValueChange("test query")
             assertEquals("test query", vm.uiState.value.searchFieldText)
-            vm.viewModelScope.cancel()
-        }
-
-    @Test
-    fun `onSearchFieldValueChange to empty emits ClearFocus`() =
-        runTest {
-            val vm = newVm()
-            vm.onSearchFieldValueChange("hello")
-            advanceUntilIdle()
-
-            vm.uiEventChannel.test {
-                vm.onSearchFieldValueChange("")
-                assertEquals(DestinationSheetUiEvent.ClearFocus, awaitItem())
-                cancelAndIgnoreRemainingEvents()
-            }
             vm.viewModelScope.cancel()
         }
 

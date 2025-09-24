@@ -36,6 +36,7 @@
   <!-- for status bar -->
   <string name="pull_to_refresh">- Tirer pour actualiser</string>
   <string name="reorder_favorite_list_item_button_content_description">Réordoner le favori</string>
+  <string name="search_field_clear_button_content_description">Fermer la recherche</string>
   <!-- Displayed in the search field as a hint -->
   <string name="search_field_label">Chercher un lieu, station ou addresse</string>
   <!-- Template to build the status bar content -->

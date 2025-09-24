@@ -10,7 +10,6 @@ package city.ludos.findmybikes.core.appstate.di
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.data.repository.AppStateRepository
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
-import city.ludos.findmybikes.core.appstate.domain.usecase.DestinationSheetVisibilityUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
@@ -21,7 +20,6 @@ import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStat
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetIsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
-import city.ludos.findmybikes.core.appstate.domain.usecase.UpdateDestinationSheetVisibilityUseCase
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import org.koin.dsl.module
 import kotlin.time.ExperimentalTime
@@ -38,8 +36,6 @@ fun appStateModule() =
             )
         }
         single { GetTabSelectionFlowUseCase(repository = get()) }
-        single { DestinationSheetVisibilityUseCase(repository = get()) }
-        single { UpdateDestinationSheetVisibilityUseCase(repository = get()) }
         single { IsFavoriteListInEditModeUseCase(repository = get()) }
         single { SetIsFavoriteListInEditModeUseCase(repository = get()) }
         single { SetEditingFavoriteIdUseCase(repository = get()) }

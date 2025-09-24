@@ -8,7 +8,7 @@
 package city.ludos.findmybikes.core.domain.appstate.entity
 
 enum class DestinationSheetVisibility {
-    FULLSCREEN,
     EXPANDED,
+    PARTIALLY_EXPANDED,
     HIDDEN,
 }

@@ -67,14 +67,6 @@ internal class FakeEmptyAppStateRepository(
 
     override fun hasPendingFavoriteChanges(): Flow<Boolean> = _pendingFavoriteChanges.map { it != null }
 
-    // ---- Destination sheet visibility -----------------------------------------------------------
-    private val _destinationSheetVisibility = MutableStateFlow(initialDestinationSheetVisibility)
-    override val destinationSheetVisibility: Flow<DestinationSheetVisibility> = _destinationSheetVisibility.asStateFlow()
-
-    override fun setDestinationSheetVisibility(visibility: DestinationSheetVisibility) {
-        _destinationSheetVisibility.value = visibility
-    }
-
     // ---- Tab selection --------------------------------------------------------------------------
     private val _tabSelection = MutableStateFlow(initialTabSelection)
     override val tabSelection: Flow<TabSelection> = _tabSelection.asStateFlow()

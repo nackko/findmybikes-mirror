@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city
  *
- * Created on July 17, 2025 by nackko. (UI tests updated)
+ * Created on July 17, 2025 by nackko.
  */
 
 package city.ludos.findmybikes.feature.find.ui
@@ -244,6 +244,11 @@ class FindUiTest : KoinTest {
         stopKoin()
     }
 
+    // ---- Test-only offset factory that never calls requireOffset() ----
+    private val testOffsetFlowFactory:
+        (androidx.compose.material3.SheetState) -> kotlinx.coroutines.flow.Flow<Float> =
+        { _ -> flowOf(0f) } // single harmless value; avoids reading requireOffset() before layout
+
     @Test
     fun `naughty button state shows button with correct tag`() =
         runComposeUiTest {
@@ -275,9 +280,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -286,7 +293,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -327,9 +334,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -338,7 +347,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -380,9 +389,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = { openAppSettingsCalled = true },
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -391,7 +402,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -433,9 +444,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = { hideBottomSheetCalled = true },
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -444,7 +457,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -486,9 +499,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = { expandBottomSheetCalled = true },
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -497,13 +512,68 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
 
             waitForIdle()
-            assertTrue(expandBottomSheetCalled, "Expected expandBottomSheetCalled() to be called")
+            assertTrue(expandBottomSheetCalled, "Expected expandBottomSheet() to be called")
+        }
+
+    @Test
+    fun `UI event flow with PartialExpandBottomSheet calls partialExpandBottomSheet`() =
+        runComposeUiTest {
+            var partialExpandBottomSheetCalled = false
+
+            setContent {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
+                    FindUi(
+                        titleMobilityNetworkName = null,
+                        subtitleCity = null,
+                        subtitleCountry = null,
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
+                        isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
+                        isErrorMessageVisible = false,
+                        errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
+                        isTripOriginRecapVisible = false,
+                        onNaughtyButtonClick = {},
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        uiEventFlow = flowOf(FindUiEvent.PartialExpandBottomSheet),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = {},
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
+                        partialExpandBottomSheet = { partialExpandBottomSheetCalled = true },
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        onTabSelected = {},
+                        onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
+                        onFavoriteClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
+                        isDestinationSheetSwipeEnabled = true,
+                        offsetFlowFactory = testOffsetFlowFactory,
+                    )
+                }
+            }
+
+            waitForIdle()
+            assertTrue(partialExpandBottomSheetCalled, "Expected partialExpandBottomSheet() to be called")
         }
 
     @Test
@@ -539,9 +609,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -550,7 +622,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -592,9 +664,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -603,7 +677,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -645,9 +719,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -656,7 +732,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -699,9 +775,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -710,7 +788,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -753,9 +831,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -764,7 +844,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -807,9 +887,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -818,7 +900,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -860,9 +942,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -871,7 +955,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -913,9 +997,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -924,7 +1010,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -964,9 +1050,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -975,7 +1063,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -1015,9 +1103,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -1026,7 +1116,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -1068,9 +1158,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -1079,7 +1171,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -1124,9 +1216,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -1135,7 +1229,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -1178,9 +1272,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -1189,7 +1285,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -1229,9 +1325,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -1240,7 +1338,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -1280,9 +1378,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -1291,7 +1391,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
@@ -1331,9 +1431,11 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        bottomSheetState = rememberBottomSheetScaffoldState(),
+                        partialExpandBottomSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         onTabSelected = {},
                         onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
@@ -1342,7 +1444,7 @@ class FindUiTest : KoinTest {
                         isFavoriteListSaveFabVisible = false,
                         isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
-                        onSheetFullscreenChange = { },
+                        offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }

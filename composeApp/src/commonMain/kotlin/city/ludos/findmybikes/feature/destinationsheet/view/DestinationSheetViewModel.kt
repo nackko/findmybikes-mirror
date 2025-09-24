@@ -34,6 +34,7 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.feature.destinationsheet.ui.FavoriteUiModel
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
+import city.ludos.findmybikes.feature.destinationsheet.view.DestinationSheetUiEvent.ClearFocus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -46,6 +47,7 @@ import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -80,6 +82,7 @@ internal class DestinationSheetViewModel(
     private var favoriteDeleteCountdownJob: Job? = null
 
     private val latestQuery = MutableStateFlow("")
+    private val isSearchFieldFocused = MutableStateFlow(false)
 
     private val favoriteList: StateFlow<List<Favorite>> =
         getCurrentMobilityNetworkDetailsUseCase() // todo: FMB-171 -- combine
@@ -104,23 +107,47 @@ internal class DestinationSheetViewModel(
         }
 
         observeFavoriteList()
+        observeFavoriteListVisibilityConditions()
         observeFavoriteListEditMode()
         observeFavoriteListPendingChanges()
     }
 
+    internal fun onSearchFieldFocusChange(isFocused: Boolean) {
+        isSearchFieldFocused.value = isFocused
+        _uiState.update { previousState ->
+            previousState.copy(
+                isSearchFieldClearButtonVisible = isFocused,
+            )
+        }
+    }
+
     internal fun onSearchFieldValueChange(text: String) {
         _uiState.update { previousUiState ->
-            if (previousUiState.searchFieldText.isNotEmpty() && text.isEmpty()) {
-                viewModelScope.launch {
-                    _uiEventChannel.send(DestinationSheetUiEvent.ClearFocus)
-                }
-            }
-
             previousUiState.copy(
                 searchFieldText = text,
             )
         }
         latestQuery.value = text.trim()
+    }
+
+    internal fun onSearchFieldClearButtonClick() {
+        latestQuery.value = ""
+
+        _uiState.update { currentState ->
+            currentState.copy(
+                searchFieldText = "",
+            )
+        }
+
+        viewModelScope.launch {
+            _uiEventChannel.send(ClearFocus)
+        }
+    }
+
+    internal fun onKeyboardVisibilityChanged(visible: Boolean) {
+        if (!visible) {
+            onSearchFieldClearButtonClick()
+        }
     }
 
     internal fun onSearchResultClick() {
@@ -297,6 +324,18 @@ internal class DestinationSheetViewModel(
             }.launchIn(viewModelScope)
     }
 
+    private fun observeFavoriteListVisibilityConditions() =
+        combine(
+            favoriteList,
+            isSearchFieldFocused,
+        ) { favoriteList, isSearchFocused ->
+            _uiState.update { prevState ->
+                prevState.copy(
+                    isFavoriteListVisible = favoriteList.isNotEmpty() && !isSearchFocused,
+                )
+            }
+        }.launchIn(viewModelScope)
+
     private fun setPendingFavoriteChanges() =
         viewModelScope.launch {
             setPendingFavoriteChangesUseCase(
@@ -468,8 +507,10 @@ internal class DestinationSheetViewModel(
 internal data class DestinationSheetUiState(
     val searchFieldText: String = "",
     val isSearchProgressIndicatorVisible: Boolean = false,
+    val isSearchFieldClearButtonVisible: Boolean = false,
     val searchResultList: List<SearchResultUiModel> = emptyList(),
     val favoritesList: List<FavoriteUiModel> = emptyList(),
+    val isFavoriteListVisible: Boolean = false,
     val isFavoriteListInEditMode: Boolean = false,
 )
 

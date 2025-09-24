@@ -74,8 +74,6 @@ internal fun DestinationSheetFavoriteListItemName(
             textFieldValue = textFieldValue.copy(selection = TextRange(0, textFieldValue.text.length))
             focusRequester.requestFocus()
             keyboardController?.show()
-        } else {
-            keyboardController?.hide()
         }
     }
 

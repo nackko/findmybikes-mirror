@@ -7,7 +7,6 @@
 
 package city.ludos.findmybikes.core.domain.appstate.repository
 
-import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
@@ -35,10 +34,6 @@ interface AppStateRepositoryInterface {
     suspend fun discardPendingFavoriteChanges()
 
     fun hasPendingFavoriteChanges(): Flow<Boolean>
-
-    val destinationSheetVisibility: Flow<DestinationSheetVisibility>
-
-    fun setDestinationSheetVisibility(visibility: DestinationSheetVisibility)
 
     val tabSelection: Flow<TabSelection>
 

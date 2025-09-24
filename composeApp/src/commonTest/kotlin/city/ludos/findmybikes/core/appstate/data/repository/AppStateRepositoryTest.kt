@@ -7,8 +7,6 @@
 
 package city.ludos.findmybikes.core.appstate.data.repository
 
-import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.EXPANDED
-import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.HIDDEN
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.fake.core.appstate.data.datasource.FakeInMemoryAppStateDataSource
 import city.ludos.findmybikes.framework.network.ActiveNetworkRequestCounter
@@ -52,36 +50,6 @@ class AppStateRepositoryTest {
             val repository = newRepo(scope = backgroundScope)
             repository.setTabSelection(TabSelection.ORIGIN)
             assertEquals(TabSelection.ORIGIN, repository.tabSelection.first())
-        }
-
-    // --------------------- Destination sheet visibility ---------------------
-
-    @Test
-    fun `destinationSheetVisibility defaults to Expanded and updates to Expanded then back to Hidden`() =
-        runTest {
-            val repository = newRepo(scope = backgroundScope)
-
-            // Default should be Expanded
-            assertEquals(EXPANDED, repository.destinationSheetVisibility.first())
-
-            // Set to HIDDEN
-            repository.setDestinationSheetVisibility(HIDDEN)
-            assertEquals(HIDDEN, repository.destinationSheetVisibility.first())
-
-            // Back to EXPANDED
-            repository.setDestinationSheetVisibility(EXPANDED)
-            assertEquals(EXPANDED, repository.destinationSheetVisibility.first())
-        }
-
-    @Test
-    fun `destinationSheetVisibility persists across repository instances`() =
-        runTest {
-            val ds = FakeInMemoryAppStateDataSource()
-            val repo1 = newRepo(ds = ds, scope = backgroundScope)
-            repo1.setDestinationSheetVisibility(EXPANDED)
-
-            val repo2 = newRepo(ds = ds, scope = backgroundScope)
-            assertEquals(EXPANDED, repo2.destinationSheetVisibility.first())
         }
 
     // --------------------- Favorites edit mode ---------------------

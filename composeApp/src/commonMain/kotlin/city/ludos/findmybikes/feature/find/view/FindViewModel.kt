@@ -13,7 +13,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
-import city.ludos.findmybikes.core.appstate.domain.usecase.DestinationSheetVisibilityUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
@@ -23,7 +22,6 @@ import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditM
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetIsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
-import city.ludos.findmybikes.core.appstate.domain.usecase.UpdateDestinationSheetVisibilityUseCase
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDenied
@@ -31,8 +29,8 @@ import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Permission
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
 import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility
 import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.EXPANDED
-import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.FULLSCREEN
 import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.HIDDEN
+import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.PARTIALLY_EXPANDED
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
@@ -69,6 +67,7 @@ import city.ludos.findmybikes.feature.find.ui.component.StatusText
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.HideBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
+import city.ludos.findmybikes.feature.find.view.FindUiEvent.PartialExpandBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.SetPagerSelection
 import city.ludos.findmybikes.feature.triprecap.ui.TripUiModel
 import findmybikes.composeapp.generated.resources.Res
@@ -125,8 +124,6 @@ internal class FindViewModel(
     private val addFavoriteUseCase: AddFavoriteUseCase,
     private val isFavoriteDestinationFlowUseCase: IsFavoriteDestinationFlowUseCase,
     private val getFavoriteListUseCase: GetFavoriteListFlowUseCase,
-    private val destinationSheetVisibilityUseCase: DestinationSheetVisibilityUseCase,
-    private val updateDestinationSheetVisibilityUseCase: UpdateDestinationSheetVisibilityUseCase,
     private val isFavoriteListInEditModeUseCase: IsFavoriteListInEditModeUseCase,
     private val setIsFavoriteListInEditModeUseCase: SetIsFavoriteListInEditModeUseCase,
     private val getEditingFavoriteIdUseCase: GetEditingFavoriteIdUseCase,
@@ -166,14 +163,6 @@ internal class FindViewModel(
                 initialValue = DESTINATION,
             )
 
-    private val destinationSheetVisibility: StateFlow<DestinationSheetVisibility> =
-        destinationSheetVisibilityUseCase()
-            .stateIn(
-                scope = viewModelScope,
-                started = Eagerly,
-                initialValue = EXPANDED,
-            )
-
     private val favoriteList: StateFlow<List<Favorite>> =
         getCurrentMobilityNetworkDetailsFlowUseCase()
             .filterNotNull()
@@ -202,11 +191,14 @@ internal class FindViewModel(
                 initialValue = false,
             )
 
+    private val destinationSheetVisibility: MutableStateFlow<DestinationSheetVisibility> =
+        MutableStateFlow(PARTIALLY_EXPANDED)
+
     init {
         loadMobilityNetworkAndSelectTripOriginStation()
         observeTabSelection()
         observeDestinationSheetVisibility()
-        observeEditingFavoriteId()
+        observeFavoriteEdition()
         observeTripDestination()
         observeCurrentMobilityNetworkDetails()
         observeMobilityNetworkStationUpdate()
@@ -273,7 +265,7 @@ internal class FindViewModel(
                 _uiEventChannel.send(HideBottomSheet)
             } else {
                 if (tripDestinationFlow.value == null) {
-                    _uiEventChannel.send(ExpandBottomSheet)
+                    _uiEventChannel.send(PartialExpandBottomSheet)
                 }
             }
         }
@@ -380,22 +372,23 @@ internal class FindViewModel(
             }
     }
 
-    internal fun onDestinationSheetFullscreenChange(isFullscreen: Boolean) {
-        when {
-            isFullscreen -> updateDestinationSheetVisibilityUseCase(visibility = FULLSCREEN)
-            destinationSheetVisibility.value != HIDDEN -> updateDestinationSheetVisibilityUseCase(visibility = EXPANDED)
-        }
+    internal fun onDestinationSheetDidExpand() {
+        destinationSheetVisibility.value = EXPANDED
     }
 
-    internal fun onDestinationSheetDidExpand() = updateDestinationSheetVisibilityUseCase(visibility = EXPANDED)
+    internal fun onDestinationSheetDidPartialExpand() {
+        destinationSheetVisibility.value = PARTIALLY_EXPANDED
+    }
 
-    internal fun onDestinationSheetDidHide() = updateDestinationSheetVisibilityUseCase(visibility = HIDDEN)
+    internal fun onDestinationSheetDidHide() {
+        destinationSheetVisibility.value = HIDDEN
+    }
 
     internal fun onClearButtonClick() {
         viewModelScope.launch {
             clearTripUseCase()
 
-            _uiEventChannel.send(ExpandBottomSheet)
+            _uiEventChannel.send(PartialExpandBottomSheet)
             _uiState.update { previousUiState ->
                 previousUiState.copy(
                     isClearFloatingActionButtonVisible = false,
@@ -431,6 +424,10 @@ internal class FindViewModel(
         }
 
         setIsFavoriteListInEditModeUseCase(isInEditMode = true)
+
+        viewModelScope.launch {
+            _uiEventChannel.send(ExpandBottomSheet)
+        }
     }
 
     fun onDiscardFavoriteListPendingChangesClick() {
@@ -459,10 +456,24 @@ internal class FindViewModel(
         }
     }
 
+    internal fun onSearchFieldFocusChange(isFocused: Boolean) {
+        _uiState.update { currentState ->
+            currentState.copy(
+                isDestinationSheetSwipeEnabled = !isFocused,
+                isFavoriteListEditFabVisible = !isFocused,
+            )
+        }
+        viewModelScope.launch {
+            when {
+                isFocused -> _uiEventChannel.send(ExpandBottomSheet)
+                !isFocused && tripDestinationFlow.value == null -> _uiEventChannel.send(PartialExpandBottomSheet)
+            }
+        }
+    }
+
     private fun observeDestinationSheetVisibility() {
-        destinationSheetVisibilityUseCase()
+        destinationSheetVisibility
             .onEach { visibility ->
-                setIsFavoriteListInEditModeUseCase(isInEditMode = false)
 
                 if (visibility == HIDDEN && tripDestinationFlow.value == null) {
                     _uiEventChannel.send(SetPagerSelection(selection = ORIGIN))
@@ -470,11 +481,11 @@ internal class FindViewModel(
             }.launchIn(viewModelScope)
     }
 
-    private fun observeEditingFavoriteId() {
+    private fun observeFavoriteEdition() {
         combine(
             isFavoriteListInEditModeUseCase(), // edit mode on/off
             getEditingFavoriteIdUseCase(), // which item is being edited (null when none)
-            destinationSheetVisibilityUseCase(), // EXPANDED / FULLSCREEN / HIDDEN
+            destinationSheetVisibility, // EXPANDED / PARTIALLY_EXPANDED / HIDDEN
             favoriteList, // current favorites for active network
             hasPendingFavoriteChangesUseCase(),
         ) { isInEditMode, editingFavoriteId, visibility, favorites, hasPending ->
@@ -485,15 +496,15 @@ internal class FindViewModel(
                         editingFavoriteId == null &&
                             isInEditMode &&
                             hasPending &&
-                            visibility == EXPANDED,
+                            visibility != HIDDEN,
                     isFavoriteListDiscardFabVisible =
                         editingFavoriteId == null &&
                             isInEditMode &&
-                            visibility == EXPANDED,
-                    isEditFavoriteListFabVisible =
+                            visibility != HIDDEN,
+                    isFavoriteListEditFabVisible =
                         editingFavoriteId == null &&
                             !isInEditMode &&
-                            visibility == EXPANDED &&
+                            visibility != HIDDEN &&
                             hasFavorites,
                 )
             }
@@ -693,7 +704,7 @@ internal data class FindUiState(
     val isDestinationSheetSwipeEnabled: Boolean = true,
     val isClearFloatingActionButtonVisible: Boolean = false,
     val isAddFavoriteFloatingActionButtonVisible: Boolean = false,
-    val isEditFavoriteListFabVisible: Boolean = false,
+    val isFavoriteListEditFabVisible: Boolean = false,
     val isFavoriteListSaveFabVisible: Boolean = false,
     val isFavoriteListDiscardFabVisible: Boolean = false,
     val isTripOriginRecapVisible: Boolean = true,
@@ -710,6 +721,8 @@ internal sealed class FindUiEvent {
     object LaunchLocationPermissionRequest : FindUiEvent()
 
     object ExpandBottomSheet : FindUiEvent()
+
+    object PartialExpandBottomSheet : FindUiEvent()
 
     object HideBottomSheet : FindUiEvent()
 

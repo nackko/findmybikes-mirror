@@ -9,6 +9,7 @@ package city.ludos.findmybikes.feature.destinationsheet.ui.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
@@ -18,8 +19,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment.Companion.CenterEnd
+import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.design.layout.Size.Medium
 import city.ludos.findmybikes.core.design.layout.Size.Small
@@ -34,15 +37,24 @@ internal fun DestinationSheetSearchField(
     searchFieldText: String,
     attributionTextAlpha: Float,
     isProgressIndicatorVisible: Boolean,
-    onSearchFieldValueChange: (String) -> Unit,
+    isClearButtonVisible: Boolean,
+    onClearButtonClick: () -> Unit,
+    onValueChange: (String) -> Unit,
+    onFocusChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier,
     ) {
         OutlinedTextField(
+            modifier =
+                Modifier
+                    .testTag(tag = SEARCH_FIELD_TAG)
+                    .onFocusChanged { focusState ->
+                        onFocusChange(focusState.hasFocus)
+                    }.fillMaxWidth(),
             value = searchFieldText,
-            onValueChange = onSearchFieldValueChange,
+            onValueChange = onValueChange,
             label = {
                 Text(
                     text = stringResource(Res.string.search_field_label),
@@ -50,13 +62,22 @@ internal fun DestinationSheetSearchField(
                 )
             },
             trailingIcon = {
-                if (isProgressIndicatorVisible) {
-                    CircularProgressIndicator(
-                        strokeWidth = Small.XXs,
-                        modifier =
-                            Modifier
-                                .testTag(PROGRESS_INDICATOR_TAG)
-                                .size(Medium.S),
+                Row(
+                    verticalAlignment = CenterVertically,
+                ) {
+                    if (isProgressIndicatorVisible) {
+                        CircularProgressIndicator(
+                            strokeWidth = Small.XXs,
+                            modifier =
+                                Modifier
+                                    .testTag(PROGRESS_INDICATOR_TAG)
+                                    .size(Medium.S),
+                        )
+                    }
+
+                    DestinationSheetSearchFieldClearButton(
+                        isVisible = isClearButtonVisible,
+                        onClick = onClearButtonClick,
                     )
                 }
             },
@@ -68,10 +89,6 @@ internal fun DestinationSheetSearchField(
                     unfocusedTextColor = MaterialTheme.colorScheme.inverseOnSurface,
                     unfocusedLabelColor = MaterialTheme.colorScheme.inverseOnSurface,
                 ),
-            modifier =
-                Modifier
-                    .testTag(tag = SEARCH_FIELD_TAG)
-                    .fillMaxWidth(),
         )
 
         Box(

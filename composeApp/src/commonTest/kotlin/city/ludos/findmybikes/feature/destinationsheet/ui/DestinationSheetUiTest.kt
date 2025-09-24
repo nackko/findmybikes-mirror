@@ -7,12 +7,13 @@
 
 package city.ludos.findmybikes.feature.destinationsheet.ui
 
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.DESTINATION_SHEET_CONTENT_TAG
 import city.ludos.findmybikes.feature.destinationsheet.view.DestinationSheetUiEvent
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -28,23 +29,31 @@ class DestinationSheetUiTest {
         runComposeUiTest {
             setContent {
                 DestinationSheetUi(
+                    // state
                     searchFieldText = "",
                     isSearchProgressIndicatorVisible = false,
-                    isKeyboardOnScreen = false,
-                    uiEventFlow = emptyFlow(),
+                    isSearchFieldClearButtonVisible = false,
                     favoriteList = emptyList(),
+                    isFavoriteListVisible = true,
                     isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
+                    // callbacks
+                    onSearchFieldClearButtonClick = {},
                     onSearchFieldValueChange = {},
+                    onSearchFieldFocusChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = { _ -> },
+                    onFavoriteDiscardClick = {},
                     onFavoriteConfirmClick = {},
                     onFavoriteNameChange = { _, _ -> },
                     onReorderFavoriteList = { _, _ -> },
-                    onSheetFullscreenChange = {},
+                    onKeyboardVisibilityChanged = {},
+                    // plumbing
+                    uiEventFlow = emptyFlow(),
+                    sheetVisibleUsableHeightDp = 300.dp,
+                    modifier = androidx.compose.ui.Modifier,
                 )
             }
 
@@ -52,96 +61,40 @@ class DestinationSheetUiTest {
         }
 
     @Test
-    fun `favorites visible (empty search, keyboard off) calls onSheetFullscreenChange(false)`() =
+    fun `keyboard visibility callback is invoked (false in test env)`() =
         runComposeUiTest {
-            var received: Boolean? = null
+            val calls = mutableListOf<Boolean>()
 
             setContent {
                 DestinationSheetUi(
                     searchFieldText = "",
                     isSearchProgressIndicatorVisible = false,
-                    isKeyboardOnScreen = false, // favorites visible
-                    uiEventFlow = emptyFlow(),
+                    isSearchFieldClearButtonVisible = false,
                     favoriteList = emptyList(),
+                    isFavoriteListVisible = true,
                     isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
+                    onSearchFieldClearButtonClick = {},
                     onSearchFieldValueChange = {},
+                    onSearchFieldFocusChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = { _ -> },
+                    onFavoriteDiscardClick = {},
                     onFavoriteConfirmClick = {},
                     onFavoriteNameChange = { _, _ -> },
                     onReorderFavoriteList = { _, _ -> },
-                    onSheetFullscreenChange = { received = it },
-                )
-            }
-
-            waitForIdle()
-            assertEquals(false, received, "Expected onSheetFullscreenChange(false) when favorites are visible")
-        }
-
-    @Test
-    fun `non-empty search makes sheet fullscreen leads to onSheetFullscreenChange(true)`() =
-        runComposeUiTest {
-            var received: Boolean? = null
-
-            setContent {
-                DestinationSheetUi(
-                    searchFieldText = "bike",
-                    isSearchProgressIndicatorVisible = false,
-                    isKeyboardOnScreen = false,
+                    onKeyboardVisibilityChanged = { calls.add(it) },
                     uiEventFlow = emptyFlow(),
-                    favoriteList = emptyList(),
-                    isFavoriteListInEditMode = false,
-                    searchResultList = emptyList(),
-                    onSearchFieldValueChange = {},
-                    onSearchResultClick = {},
-                    onFavoriteClick = {},
-                    onFavoriteDeleteClick = {},
-                    onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = { _ -> },
-                    onFavoriteConfirmClick = {},
-                    onFavoriteNameChange = { _, _ -> },
-                    onReorderFavoriteList = { _, _ -> },
-                    onSheetFullscreenChange = { received = it },
+                    sheetVisibleUsableHeightDp = 300.dp,
                 )
             }
 
             waitForIdle()
-            assertEquals(true, received, "Expected onSheetFullscreenChange(true) when search text is non-empty")
-        }
-
-    @Test
-    fun `keyboard on makes sheet fullscreen leads to onSheetFullscreenChange(true)`() =
-        runComposeUiTest {
-            var received: Boolean? = null
-
-            setContent {
-                DestinationSheetUi(
-                    searchFieldText = "",
-                    isSearchProgressIndicatorVisible = false,
-                    isKeyboardOnScreen = true, // fullscreen due to keyboard
-                    uiEventFlow = emptyFlow(),
-                    favoriteList = emptyList(),
-                    isFavoriteListInEditMode = false,
-                    searchResultList = emptyList(),
-                    onSearchFieldValueChange = {},
-                    onSearchResultClick = {},
-                    onFavoriteClick = {},
-                    onFavoriteDeleteClick = {},
-                    onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = { _ -> },
-                    onFavoriteConfirmClick = {},
-                    onFavoriteNameChange = { _, _ -> },
-                    onReorderFavoriteList = { _, _ -> },
-                    onSheetFullscreenChange = { received = it },
-                )
-            }
-
-            waitForIdle()
-            assertEquals(true, received, "Expected onSheetFullscreenChange(true) when keyboard is on screen")
+            assertTrue(calls.isNotEmpty(), "Expected onKeyboardVisibilityChanged to be called at least once")
+            // In compose-test env, IME bottom inset is 0 → not visible
+            assertEquals(false, calls.last(), "Expected last onKeyboardVisibilityChanged(false)")
         }
 
     @Test
@@ -153,27 +106,70 @@ class DestinationSheetUiTest {
                 DestinationSheetUi(
                     searchFieldText = "",
                     isSearchProgressIndicatorVisible = false,
-                    isKeyboardOnScreen = false,
-                    uiEventFlow = emptyFlow(),
+                    isSearchFieldClearButtonVisible = true,
                     favoriteList = emptyList(),
+                    isFavoriteListVisible = true,
                     isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
+                    onSearchFieldClearButtonClick = {},
                     onSearchFieldValueChange = { lastText = it },
+                    onSearchFieldFocusChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = { _ -> },
+                    onFavoriteDiscardClick = {},
                     onFavoriteConfirmClick = {},
                     onFavoriteNameChange = { _, _ -> },
                     onReorderFavoriteList = { _, _ -> },
-                    onSheetFullscreenChange = {},
+                    onKeyboardVisibilityChanged = {},
+                    uiEventFlow = emptyFlow(),
+                    sheetVisibleUsableHeightDp = 300.dp,
                 )
             }
 
             onNodeWithTag(SEARCH_FIELD_TAG).performTextInput("velo")
             waitForIdle()
             assertEquals("velo", lastText, "Expected onSearchFieldValueChange to receive typed value")
+        }
+
+    @Test
+    fun `search field clicks report focus changes`() =
+        runComposeUiTest {
+            val focusEvents = mutableListOf<Boolean>()
+
+            setContent {
+                DestinationSheetUi(
+                    searchFieldText = "",
+                    isSearchProgressIndicatorVisible = false,
+                    isSearchFieldClearButtonVisible = true,
+                    favoriteList = emptyList(),
+                    isFavoriteListVisible = true,
+                    isFavoriteListInEditMode = false,
+                    searchResultList = emptyList(),
+                    onSearchFieldClearButtonClick = {},
+                    onSearchFieldValueChange = {},
+                    onSearchFieldFocusChange = { focusEvents.add(it) },
+                    onSearchResultClick = {},
+                    onFavoriteClick = {},
+                    onFavoriteDeleteClick = {},
+                    onFavoriteEditClick = {},
+                    onFavoriteDiscardClick = {},
+                    onFavoriteConfirmClick = {},
+                    onFavoriteNameChange = { _, _ -> },
+                    onReorderFavoriteList = { _, _ -> },
+                    onKeyboardVisibilityChanged = {},
+                    uiEventFlow = emptyFlow(),
+                    sheetVisibleUsableHeightDp = 300.dp,
+                )
+            }
+
+            // Clicking the field should cause it to become focused at least once
+            onNodeWithTag(SEARCH_FIELD_TAG).performClick()
+            waitForIdle()
+            assertTrue(focusEvents.isNotEmpty(), "Expected onSearchFieldFocusChange to be called")
+            // We can't guarantee exact sequence in test env, but ensure a 'true' focus event happened.
+            assertTrue(focusEvents.any { it }, "Expected at least one focus=true event")
         }
 
     @Test
@@ -185,112 +181,30 @@ class DestinationSheetUiTest {
                 DestinationSheetUi(
                     searchFieldText = "",
                     isSearchProgressIndicatorVisible = false,
-                    isKeyboardOnScreen = false,
-                    uiEventFlow = flow,
+                    isSearchFieldClearButtonVisible = false,
                     favoriteList = emptyList(),
+                    isFavoriteListVisible = true,
                     isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
+                    onSearchFieldClearButtonClick = {},
                     onSearchFieldValueChange = {},
+                    onSearchFieldFocusChange = {},
                     onSearchResultClick = {},
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = { _ -> },
+                    onFavoriteDiscardClick = {},
                     onFavoriteConfirmClick = {},
                     onFavoriteNameChange = { _, _ -> },
                     onReorderFavoriteList = { _, _ -> },
-                    onSheetFullscreenChange = {},
+                    onKeyboardVisibilityChanged = {},
+                    uiEventFlow = flow,
+                    sheetVisibleUsableHeightDp = 300.dp,
                 )
             }
 
             runOnIdle { flow.tryEmit(DestinationSheetUiEvent.ClearFocus) }
             waitForIdle()
-            assertTrue(true)
-        }
-
-    // ---- Extra coverage test: verify toggling rules over time ----
-
-    @Test
-    fun `toggling search and keyboard flips fullscreen state across transitions`() =
-        runComposeUiTest {
-            val search = mutableStateOf("")
-            val keyboard = mutableStateOf(false)
-            val calls = mutableListOf<Boolean>()
-
-            setContent {
-                DestinationSheetUi(
-                    searchFieldText = search.value,
-                    isSearchProgressIndicatorVisible = false,
-                    isKeyboardOnScreen = keyboard.value,
-                    uiEventFlow = emptyFlow(),
-                    favoriteList = emptyList(),
-                    isFavoriteListInEditMode = false,
-                    searchResultList = emptyList(),
-                    onSearchFieldValueChange = { search.value = it },
-                    onSearchResultClick = {},
-                    onFavoriteClick = {},
-                    onFavoriteDeleteClick = {},
-                    onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = { _ -> },
-                    onFavoriteConfirmClick = {},
-                    onFavoriteNameChange = { _, _ -> },
-                    onReorderFavoriteList = { _, _ -> },
-                    onSheetFullscreenChange = { calls += it },
-                )
-            }
-
-            // Initial: empty + keyboard OFF -> favorites visible -> fullscreen=false
-            waitForIdle()
-            assertTrue(calls.isNotEmpty(), "Expected at least one fullscreen emission at start")
-            assertEquals(false, calls.last(), "Expected fullscreen=false initially")
-
-            // Make search non-empty -> fullscreen=true
-            runOnIdle { search.value = "A" }
-            waitForIdle()
-            assertEquals(true, calls.last(), "Expected fullscreen=true when search becomes non-empty")
-
-            // Back to empty, but keyboard ON -> fullscreen=true
-            runOnIdle {
-                search.value = ""
-                keyboard.value = true
-            }
-            waitForIdle()
-            assertEquals(true, calls.last(), "Expected fullscreen=true when keyboard is on (even with empty search)")
-
-            // Keyboard OFF and empty -> fullscreen=false
-            runOnIdle { keyboard.value = false }
-            waitForIdle()
-            assertEquals(false, calls.last(), "Expected fullscreen=false again when empty & keyboard off")
-        }
-
-    @Test
-    fun `edit mode forces favorites visible resulting in onSheetFullscreenChange(false)`() =
-        runComposeUiTest {
-            var received: Boolean? = null
-
-            setContent {
-                DestinationSheetUi(
-                    searchFieldText = "not empty", // would normally make fullscreen=true
-                    isSearchProgressIndicatorVisible = false,
-                    isKeyboardOnScreen = false,
-                    uiEventFlow = emptyFlow(),
-                    favoriteList = emptyList(),
-                    isFavoriteListInEditMode = true, // <- forces visible
-                    searchResultList = emptyList(),
-                    onSearchFieldValueChange = {},
-                    onSearchResultClick = {},
-                    onFavoriteClick = {},
-                    onFavoriteDeleteClick = {},
-                    onFavoriteEditClick = {},
-                    onFavoriteDiscardClick = { _ -> },
-                    onFavoriteConfirmClick = {},
-                    onFavoriteNameChange = { _, _ -> },
-                    onReorderFavoriteList = { _, _ -> },
-                    onSheetFullscreenChange = { received = it },
-                )
-            }
-
-            waitForIdle()
-            assertEquals(false, received)
+            assertTrue(true) // no crash == pass
         }
 }

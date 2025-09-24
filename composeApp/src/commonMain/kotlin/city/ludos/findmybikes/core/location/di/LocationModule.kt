@@ -13,12 +13,12 @@ import city.ludos.findmybikes.core.location.data.UserLocationUpdateStarter
 import city.ludos.findmybikes.core.location.data.repository.LocationRepository
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
+import city.ludos.findmybikes.core.location.domain.usecase.GetOptimalTripUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchStateFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
@@ -46,7 +46,6 @@ fun locationModule() =
             AutoSelectTripOriginStationUseCase(
                 getUserLocationFlowUseCase = get(),
                 getCurrentMobilityNetworkStationListFlowUseCase = get(),
-                getTripOriginStationFlowUseCase = get(),
                 setTripOriginStationUseCase = get(),
             )
         }
@@ -77,12 +76,9 @@ fun locationModule() =
         }
 
         single {
-            SetOptimalTripUseCase(
-                setTripOriginStationUseCase = get(),
-                setTripDestinationStationUseCase = get(),
+            GetOptimalTripUseCase(
                 get20BestTripListUseCaseFlow = get(),
                 getStationStatusByIdFlowUseCase = get(),
-                scope = get(),
             )
         }
 

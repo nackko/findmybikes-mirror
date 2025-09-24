@@ -20,6 +20,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue.Expanded
 import androidx.compose.material3.SheetValue.Hidden
 import androidx.compose.material3.SheetValue.PartiallyExpanded
@@ -94,7 +95,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 loadNearestMobilityNetworkStatusUseCase = getKoin().get(),
                 setTabSelectionUseCase = getKoin().get(),
                 autoSelectTripOriginStationUseCase = getKoin().get(),
-                setOptimalTripUseCase = getKoin().get(),
+                getOptimalTripUseCase = getKoin().get(),
                 clearTripUseCase = getKoin().get(),
                 getTabSelectionFlowUseCase = getKoin().get(),
                 getTripDestinationUseCase = getKoin().get(),
@@ -116,6 +117,8 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 discardPendingFavoriteChangesUseCase = getKoin().get(),
                 refreshMobilityNetworkStatusUseCase = getKoin().get(),
                 getCurrentMobilityNetworkIdUseCase = getKoin().get(),
+                setTripOriginStationUseCase = getKoin().get(),
+                setTripDestinationStationUseCase = getKoin().get(),
             )
         }
     val scope = rememberCoroutineScope()
@@ -248,7 +251,7 @@ internal fun FindUi(
     onSearchFieldFocusChange: (Boolean) -> Unit,
     onFavoriteClick: (FavoriteId) -> Unit,
     modifier: Modifier = Modifier,
-    offsetFlowFactory: (androidx.compose.material3.SheetState) -> Flow<Float> =
+    offsetFlowFactory: (SheetState) -> Flow<Float> =
         { state -> snapshotFlow { state.requireOffset() } },
 ) {
     LaunchedEffect(permissionStatus) {

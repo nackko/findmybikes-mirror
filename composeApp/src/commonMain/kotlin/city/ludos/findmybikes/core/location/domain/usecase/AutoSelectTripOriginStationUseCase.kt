@@ -8,61 +8,54 @@
 package city.ludos.findmybikes.core.location.domain.usecase
 
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.CRITICAL
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.mobility.data.toAvailabilityLevel
 import city.ludos.findmybikes.core.mobility.domain.entity.Station
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.takeWhile
 
 class AutoSelectTripOriginStationUseCase(
     private val getUserLocationFlowUseCase: GetUserOriginFlowUseCase,
     private val getCurrentMobilityNetworkStationListFlowUseCase: GetCurrentMobilityNetworkStationListFlowUseCase,
-    private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
     private val setTripOriginStationUseCase: SetTripOriginStationUseCase,
 ) {
     suspend operator fun invoke() {
-        combine(
-            getCurrentMobilityNetworkStationListFlowUseCase(),
-            getTripOriginStationFlowUseCase(),
+        val userOrigin =
             getUserLocationFlowUseCase()
-                .mapNotNull { it.getOrNull() },
-        ) { networkStatus, tripOrigin, userLocationResult ->
-            AutoSelectionData(
-                stationList = networkStatus,
-                currentTripOrigin = tripOrigin,
-                origin = userLocationResult,
-            )
-        }.takeWhile { data -> data.currentTripOrigin == null }
-            .collect { data ->
-                tryAutoSelectStation(data = data)
-            }
+                .mapNotNull { tripOriginStep -> tripOriginStep.getOrNull() }
+                .first()
+
+        val stationList =
+            getCurrentMobilityNetworkStationListFlowUseCase()
+                .first { stationList -> stationList.isNotEmpty() }
+
+        tryAutoSelectStation(
+            stationList = stationList,
+            userLocation = userOrigin.coordinates,
+        )
     }
 
-    private fun tryAutoSelectStation(data: AutoSelectionData) {
-        val nearestStation = findNearestAvailableStation(data) ?: return
-
-        setTripOriginStationUseCase(originStationStep = nearestStation)
+    private fun tryAutoSelectStation(
+        stationList: List<Station>,
+        userLocation: Coordinates,
+    ) {
+        val nearest = findNearestAvailableStation(stationList, userLocation) ?: return
+        setTripOriginStationUseCase(originStationStep = nearest)
     }
 
-    private fun findNearestAvailableStation(data: AutoSelectionData): TripStep.OriginStationStep? {
-        val stationList = data.stationList
-        val userLocation = data.origin
-
-        if (stationList.isEmpty()) {
-            return null
-        }
-
-        return stationList
-            .filter { station ->
-                station.availability.freeBikeCount.toAvailabilityLevel() != CRITICAL
-            }.minByOrNull { station ->
-                station.coordinates.distanceTo(userLocation.coordinates).meters
-            }?.toTripOriginStation()
-    }
+    private fun findNearestAvailableStation(
+        stationList: List<Station>,
+        userLocation: Coordinates,
+    ): TripStep.OriginStationStep? =
+        stationList
+            .asSequence()
+            .filter { station -> station.availability.freeBikeCount.toAvailabilityLevel() != CRITICAL }
+            .minByOrNull { station -> station.coordinates.distanceTo(destination = userLocation).meters }
+            ?.toTripOriginStation()
 
     private fun Station.toTripOriginStation(): TripStep.OriginStationStep =
         TripStep.OriginStationStep(
@@ -70,10 +63,4 @@ class AutoSelectTripOriginStationUseCase(
             coordinates = this.coordinates,
             name = this.name,
         )
-
-    private data class AutoSelectionData(
-        val stationList: List<Station>,
-        val currentTripOrigin: TripStep.OriginStationStep?,
-        val origin: TripStep.Origin,
-    )
 }

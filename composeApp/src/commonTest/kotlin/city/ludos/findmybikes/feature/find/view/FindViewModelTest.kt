@@ -33,9 +33,11 @@ import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATI
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
+import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
 import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
+import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.DiscardPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
@@ -43,19 +45,25 @@ import city.ludos.findmybikes.core.favorite.domain.usecase.GetPendingFavoriteCha
 import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.SavePendingFavoriteChangesUseCase
+import city.ludos.findmybikes.core.location.domain.entity.SearchState
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
+import city.ludos.findmybikes.core.location.domain.usecase.GetOptimalTripUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchStateFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetNearestMobilityNetworkDetailsUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.LoadNearestMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
@@ -126,7 +134,7 @@ private suspend fun <T> Flow<T>.awaitValue(
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class FindViewModelTest {
     private fun createLoadNearestUseCase(
-        locationRepository: city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface =
+        locationRepository: LocationRepositoryInterface =
             FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6))),
         mobilityRepository: MobilityRepositoryInterface =
             FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList),
@@ -135,13 +143,12 @@ class FindViewModelTest {
         LoadNearestMobilityNetworkStatusUseCase(
             getLocationUseCase = GetUserOriginFlowUseCase(locationRepository),
             getMobilityNetworkListUseCase =
-                city.ludos.findmybikes.core.mobility.domain.usecase.GetMobilityNetworkListUseCase(
+                GetMobilityNetworkListUseCase(
                     mobilityRepository = mobilityRepository,
                     appStateRepository = appStateRepository,
                 ),
             getNearestMobilityNetworkDetailsUseCase =
-                city.ludos.findmybikes.core.mobility.domain.usecase
-                    .GetNearestMobilityNetworkDetailsUseCase(),
+                GetNearestMobilityNetworkDetailsUseCase(),
             setCurrentMobilityNetworkUseCase = SetCurrentMobilityNetworkUseCase(mobilityRepository),
             refreshMobilityNetworkStatusUseCase =
                 RefreshMobilityNetworkStatusUseCase(
@@ -168,16 +175,17 @@ class FindViewModelTest {
         }
 
     private fun makeViewModel(
-        locationRepo: city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface,
+        locationRepo: LocationRepositoryInterface,
         mobilityRepo: MobilityRepositoryInterface,
         appStateRepo: FakeEmptyAppStateRepository,
-        favoriteRepo: city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface,
+        favoriteRepo: FavoriteRepositoryInterface,
         scope: CoroutineScope,
         testClock: Clock = Clock.System,
     ): FindViewModel {
         val getUserOriginFlowUseCase = GetUserOriginFlowUseCase(locationRepo)
         val startLocationUpdateUseCase = StartLocationUpdateUseCase(FakeLocationUpdateStarter())
-        val loadNearestMobilityNetworkStatusUseCase = createLoadNearestUseCase(locationRepo, mobilityRepo, appStateRepo)
+        val loadNearestMobilityNetworkStatusUseCase =
+            createLoadNearestUseCase(locationRepo, mobilityRepo, appStateRepo)
         val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
         val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
         val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(locationRepo)
@@ -186,53 +194,36 @@ class FindViewModelTest {
         val isFavoriteDestinationFlowUseCase = IsFavoriteDestinationFlowUseCase(favoriteRepo)
         val getFavoriteListUseCase = GetFavoriteListFlowUseCase(favoriteRepo)
 
+        // Station setters (reused)
+        val setTripOriginStationUseCase = SetTripOriginStationUseCase(locationRepo)
+        val setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo)
+
         val autoSelectTripOriginStationUseCase =
             AutoSelectTripOriginStationUseCase(
                 getUserLocationFlowUseCase = getUserOriginFlowUseCase,
                 getCurrentMobilityNetworkStationListFlowUseCase =
-                    city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase(
-                        mobilityRepo,
-                    ),
-                getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(locationRepo),
-                setTripOriginStationUseCase =
-                    city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase(
-                        locationRepo,
-                    ),
+                    GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo),
+                setTripOriginStationUseCase = setTripOriginStationUseCase,
             )
 
-        val setOptimalTripUseCase =
-            SetOptimalTripUseCase(
-                setTripOriginStationUseCase =
-                    city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase(
-                        locationRepo,
-                    ),
-                setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
+        val getOptimalTripUseCase =
+            GetOptimalTripUseCase(
                 get20BestTripListUseCaseFlow =
                     Get20BestTripListUseCaseFlow(
                         getUserOriginFlowUseCase = getUserOriginFlowUseCase,
                         getCurrentMobilityNetworkStationListFlowUseCase =
-                            city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase(
-                                mobilityRepo,
-                            ),
+                            GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo),
                         getTripDestinationUseCase = getTripDestinationFlowUseCase,
                         scope = scope,
                     ),
-                getStationStatusByIdFlowUseCase =
-                    city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase(
-                        mobilityRepo,
-                    ),
-                scope = scope,
+                getStationStatusByIdFlowUseCase = GetStationStatusByIdFlowUseCase(mobilityRepo),
             )
 
         val clearTripUseCase =
             ClearTripUseCase(
                 setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
-                setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locationRepo),
-                setTripOriginStationUseCase =
-                    city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase(
-                        locationRepo,
-                    ),
-                autoSelectTripOriginStationUseCase = autoSelectTripOriginStationUseCase,
+                setTripDestinationStationUseCase = setTripDestinationStationUseCase,
+                setTripOriginStationUseCase = setTripOriginStationUseCase,
             )
 
         val getMobilityNetworkStationListLastUpdatedUseCase =
@@ -280,8 +271,10 @@ class FindViewModelTest {
             getTabSelectionFlowUseCase = getTabSelectionFlowUseCase,
             getTripDestinationUseCase = getTripDestinationFlowUseCase,
             autoSelectTripOriginStationUseCase = autoSelectTripOriginStationUseCase,
-            setOptimalTripUseCase = setOptimalTripUseCase,
             setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
+            getOptimalTripUseCase = getOptimalTripUseCase,
+            setTripOriginStationUseCase = setTripOriginStationUseCase,
+            setTripDestinationStationUseCase = setTripDestinationStationUseCase,
             getSearchStateFlowUseCase = getSearchResultFlowUseCase,
             clearTripUseCase = clearTripUseCase,
             getMobilityNetworkStationListLastUpdatedInstantUseCase = getMobilityNetworkStationListLastUpdatedUseCase,
@@ -1528,7 +1521,7 @@ class FindViewModelTest {
 
                 // Push search results through the fake repo
                 (locationRepo as FakeSuccessLocationRepository).emitSearchState(
-                    city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                    SearchState.Success(
                         resultList = listOf(placeResult),
                     ),
                 )

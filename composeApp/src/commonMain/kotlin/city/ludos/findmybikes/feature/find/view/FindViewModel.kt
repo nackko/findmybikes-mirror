@@ -46,12 +46,16 @@ import city.ludos.findmybikes.core.location.domain.entity.SearchState.Error
 import city.ludos.findmybikes.core.location.domain.entity.SearchState.Idle
 import city.ludos.findmybikes.core.location.domain.entity.SearchState.Loading
 import city.ludos.findmybikes.core.location.domain.entity.SearchState.Success
+import city.ludos.findmybikes.core.location.domain.entity.Trip
+import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetOptimalTripUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchStateFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
-import city.ludos.findmybikes.core.location.domain.usecase.SetOptimalTripUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
@@ -108,8 +112,10 @@ internal class FindViewModel(
     private val getTabSelectionFlowUseCase: GetTabSelectionFlowUseCase,
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val autoSelectTripOriginStationUseCase: AutoSelectTripOriginStationUseCase,
-    private val setOptimalTripUseCase: SetOptimalTripUseCase,
     private val setTripDestinationUseCase: SetTripDestinationUseCase,
+    getOptimalTripUseCase: GetOptimalTripUseCase,
+    private val setTripOriginStationUseCase: SetTripOriginStationUseCase,
+    private val setTripDestinationStationUseCase: SetTripDestinationStationUseCase,
     getSearchStateFlowUseCase: GetSearchStateFlowUseCase,
     private val clearTripUseCase: ClearTripUseCase,
     private val getMobilityNetworkStationListLastUpdatedInstantUseCase: GetMobilityNetworkStationListLastUpdatedInstantUseCase,
@@ -134,6 +140,14 @@ internal class FindViewModel(
     val uiEventChannel: Flow<FindUiEvent> = _uiEventChannel.receiveAsFlow()
 
     private var statusUpdateJob: Job? = null
+
+    private val optimalTrip: StateFlow<Trip?> =
+        getOptimalTripUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = null,
+            )
 
     private val searchState: StateFlow<SearchState> =
         getSearchStateFlowUseCase()
@@ -200,6 +214,7 @@ internal class FindViewModel(
         observeMobilityNetworkStationUpdate()
         observeCityBikEs()
         startPeriodicStatusBarUpdates()
+        observeOptimalTrip()
     }
 
     fun onLocationPermissionNotGranted() {
@@ -305,8 +320,6 @@ internal class FindViewModel(
                                     destination = destination,
                                 ).first()
 
-                            setOptimalTripUseCase()
-
                             _uiState.update { previousUiState ->
                                 previousUiState.copy(
                                     isClearFloatingActionButtonVisible = true,
@@ -332,16 +345,13 @@ internal class FindViewModel(
                 setTripDestinationUseCase(
                     destination = favorite.destination,
                 )
-                viewModelScope.launch {
-                    setOptimalTripUseCase()
 
-                    _uiState.update { previousUiState ->
-                        previousUiState.copy(
-                            isClearFloatingActionButtonVisible = true,
-                            isAddFavoriteFloatingActionButtonVisible = false,
-                            isTripRecapVisible = true,
-                        )
-                    }
+                _uiState.update { previousUiState ->
+                    previousUiState.copy(
+                        isClearFloatingActionButtonVisible = true,
+                        isAddFavoriteFloatingActionButtonVisible = false,
+                        isTripRecapVisible = true,
+                    )
                 }
             }
     }
@@ -359,17 +369,17 @@ internal class FindViewModel(
     }
 
     internal fun onClearButtonClick() {
+        clearTripUseCase()
+        _uiState.update { previousUiState ->
+            previousUiState.copy(
+                isClearFloatingActionButtonVisible = false,
+                isAddFavoriteFloatingActionButtonVisible = false,
+                isTripRecapVisible = false,
+            )
+        }
         viewModelScope.launch {
-            clearTripUseCase()
-
+            autoSelectTripOriginStationUseCase()
             _uiEventChannel.send(PartialExpandBottomSheet)
-            _uiState.update { previousUiState ->
-                previousUiState.copy(
-                    isClearFloatingActionButtonVisible = false,
-                    isAddFavoriteFloatingActionButtonVisible = false,
-                    isTripRecapVisible = false,
-                )
-            }
         }
     }
 
@@ -535,6 +545,21 @@ internal class FindViewModel(
         getMobilityNetworkStationListLastUpdatedInstantUseCase()
             .onEach { _ ->
                 updateStatusBar()
+                if (tripDestinationFlow.value == null) {
+                    autoSelectTripOriginStationUseCase()
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    private fun observeOptimalTrip() {
+        optimalTrip
+            .onEach { optimalTrip ->
+                if (optimalTrip != null) {
+                    setTripOriginStationUseCase((optimalTrip.firstLeg as? TripLeg.Defined)?.arrival as? TripStep.OriginStationStep)
+                    setTripDestinationStationUseCase(
+                        (optimalTrip.secondLeg as? TripLeg.Defined)?.arrival as? TripStep.DestinationStationStep,
+                    )
+                }
             }.launchIn(viewModelScope)
     }
 

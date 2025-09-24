@@ -66,7 +66,6 @@ fun appStateModule() =
                 setTripDestinationUseCase = get(),
                 setTripDestinationStationUseCase = get(),
                 setTripOriginStationUseCase = get(),
-                autoSelectTripOriginStationUseCase = get(),
             )
         }
     }

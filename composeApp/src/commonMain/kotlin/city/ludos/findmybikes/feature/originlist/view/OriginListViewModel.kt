@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -63,7 +64,7 @@ internal class OriginListViewModel(
     private val getCurrentMobilityNetworkStationListFlowUseCase: GetCurrentMobilityNetworkStationListFlowUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
     private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
-    private val get20BestTripListUseCaseFlow: Get20BestTripListUseCaseFlow,
+    get20BestTripListUseCaseFlow: Get20BestTripListUseCaseFlow,
     private val setTripOriginStationUseCase: SetTripOriginStationUseCase,
     private val getTripDestinationStationFlowUseCase: GetTripDestinationStationFlowUseCase,
     private val getUserOriginFlowUseCase: GetUserOriginFlowUseCase,
@@ -86,7 +87,7 @@ internal class OriginListViewModel(
         combineStationListWithUserCoordinates()
         observeTripOrigin()
         observeBestTripList()
-        observeIsFavoriteDestination()
+        observeTripDestination()
         observeTripDestinationStation()
     }
 
@@ -150,24 +151,26 @@ internal class OriginListViewModel(
             }.launchIn(viewModelScope)
     }
 
-    private fun observeIsFavoriteDestination() {
-        combine(
-            getTripDestinationUseCase().filterNotNull(),
-            getCurrentMobilityNetworkDetailsFlowUseCase().filterNotNull(),
-        ) { destination, details ->
-            Pair(destination, details)
-        }.flatMapLatest { (destination, details) ->
-            isFavoriteDestinationFlowUseCase(
-                mobilityNetworkId = details.id,
-                destination = destination,
-            )
-        }.onEach { isFavorite ->
-            _uiState.update { previousUiState ->
-                previousUiState.copy(
-                    listHeaderIcon = if (isFavorite) FAVORITE else SEARCH,
-                )
-            }
-        }.launchIn(viewModelScope)
+    private fun observeTripDestination() {
+        getTripDestinationUseCase()
+            .flatMapLatest { destination ->
+                if (destination == null) {
+                    flowOf(WALK)
+                } else {
+                    getCurrentMobilityNetworkDetailsFlowUseCase()
+                        .filterNotNull()
+                        .flatMapLatest { details ->
+                            isFavoriteDestinationFlowUseCase(
+                                mobilityNetworkId = details.id,
+                                destination = destination,
+                            ).map { isFavorite ->
+                                if (isFavorite) FAVORITE else SEARCH
+                            }
+                        }
+                }
+            }.onEach { icon ->
+                _uiState.update { prev -> prev.copy(listHeaderIcon = icon) }
+            }.launchIn(viewModelScope)
     }
 
     private fun observeTripDestinationStation() {

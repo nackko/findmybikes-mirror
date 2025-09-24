@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -64,7 +65,11 @@ internal fun OverflowScrollText(
     val textWidthPx = textLayout.size.width
     val textHeightPx = textLayout.size.height
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+        modifier =
+            modifier
+                .clipToBounds(),
+    ) {
         val containerWidthPx = with(density) { maxWidth.roundToPx() }
         val overflow = textWidthPx > containerWidthPx
 

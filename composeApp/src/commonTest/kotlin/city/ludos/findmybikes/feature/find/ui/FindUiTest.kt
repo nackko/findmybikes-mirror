@@ -30,6 +30,7 @@ import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
+import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
@@ -230,6 +231,7 @@ class FindUiTest : KoinTest {
                     single { IsFavoriteDestinationFlowUseCase(repository = get()) }
                     single { SetPendingFavoriteChangesUseCase(repository = get()) }
                     single { HasPendingFavoriteChangesUseCase(repository = get()) }
+                    single { AddFavoriteUseCase(repository = get()) }
                 },
             )
         }

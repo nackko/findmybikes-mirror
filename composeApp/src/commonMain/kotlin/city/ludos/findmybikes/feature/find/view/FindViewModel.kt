@@ -35,10 +35,6 @@ import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
-import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Address
-import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Place
-import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Station
-import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadDisplayString
 import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.DiscardPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
@@ -296,50 +292,28 @@ internal class FindViewModel(
                 searchResultState.resultList
                     .find { searchResult -> searchResult.id == searchResultId }
                     ?.let { searchResult ->
-                        when (searchResult) {
-                            // todo: FMB-172 -- SearchResult has a TripStep.Destination member
-                            is Address ->
-                                searchResult.address?.let { address ->
-                                    TripStep.Destination.DestinationAddress(
-                                        coordinates = searchResult.coordinates,
-                                        address = searchResult.address,
-                                        name = searchResult.address.toHouseNumberAndRoadDisplayString(),
-                                    )
-                                }
-                            is Place ->
-                                TripStep.Destination.DestinationPlace(
-                                    coordinates = searchResult.coordinates,
-                                    name = searchResult.name,
-                                    address = searchResult.address,
-                                )
-                            is Station ->
-                                TripStep.Destination.DestinationStation(
-                                    coordinates = searchResult.coordinates,
-                                    name = searchResult.name,
-                                    stationId = searchResult.id,
-                                )
-                        }?.let { destination ->
-                            setTripDestinationUseCase(
-                                destination =
-                                destination,
-                            )
-                            viewModelScope.launch {
-                                val isFavorite =
-                                    isFavoriteDestinationFlowUseCase(
-                                        mobilityNetworkId = currentMobilityNetworkId.value,
-                                        destination = destination,
-                                    ).first()
+                        val destination = searchResult.asTripStepDestination()
 
-                                setOptimalTripUseCase()
+                        setTripDestinationUseCase(
+                            destination =
+                            destination,
+                        )
+                        viewModelScope.launch {
+                            val isFavorite =
+                                isFavoriteDestinationFlowUseCase(
+                                    mobilityNetworkId = currentMobilityNetworkId.value,
+                                    destination = destination,
+                                ).first()
 
-                                _uiState.update { previousUiState ->
-                                    previousUiState.copy(
-                                        isClearFloatingActionButtonVisible = true,
-                                        isAddFavoriteFloatingActionButtonVisible =
-                                            !isFavorite,
-                                        isTripRecapVisible = true,
-                                    )
-                                }
+                            setOptimalTripUseCase()
+
+                            _uiState.update { previousUiState ->
+                                previousUiState.copy(
+                                    isClearFloatingActionButtonVisible = true,
+                                    isAddFavoriteFloatingActionButtonVisible =
+                                        !isFavorite,
+                                    isTripRecapVisible = true,
+                                )
                             }
                         }
                     }

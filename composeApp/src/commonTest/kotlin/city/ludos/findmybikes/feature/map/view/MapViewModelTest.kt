@@ -295,7 +295,7 @@ class MapViewModelTest {
             // Full trip (origin station -> destination station -> destination)
             SetTripOriginStationUseCase(tripRepo)(TripStep.OriginStationStep(userCoord, "os-1", "S1"))
             SetTripDestinationStationUseCase(tripRepo)(TripStep.DestinationStationStep(userCoord, "ds-1", "S2"))
-            SetTripDestinationUseCase(tripRepo)(TripStep.Destination.DestinationAddress(userCoord, "MyDest", Address(houseNumber = "Addr")))
+            SetTripDestinationUseCase(tripRepo)(TripStep.Destination.DestinationAddress(userCoord, Address(houseNumber = "Addr")))
 
             val getUserOrigin = GetUserOriginFlowUseCase(FakeSuccessLocationRepository(Result.success(userCoord)))
             val getOriginFlow = GetTripOriginStationFlowUseCase(tripRepo)
@@ -352,7 +352,7 @@ class MapViewModelTest {
             // Full trip
             SetTripOriginStationUseCase(tripRepo)(TripStep.OriginStationStep(user, "os-1", "S1"))
             SetTripDestinationStationUseCase(tripRepo)(TripStep.DestinationStationStep(user, "ds-1", "S2"))
-            val destination = TripStep.Destination.DestinationAddress(user, "FavDest", Address(houseNumber = "Addr"))
+            val destination = TripStep.Destination.DestinationAddress(user, Address(houseNumber = "Addr"))
             SetTripDestinationUseCase(tripRepo)(destination)
 
             val userRepo = FakeSuccessLocationRepository(Result.success(user))
@@ -413,7 +413,7 @@ class MapViewModelTest {
             // Full trip before VM
             SetTripOriginStationUseCase(tripRepo)(TripStep.OriginStationStep(user, "os-1", "S1"))
             SetTripDestinationStationUseCase(tripRepo)(TripStep.DestinationStationStep(user, "ds-1", "S2"))
-            val destination = TripStep.Destination.DestinationAddress(user, "FavDest", Address(houseNumber = "Addr"))
+            val destination = TripStep.Destination.DestinationAddress(user, Address(houseNumber = "Addr"))
             SetTripDestinationUseCase(tripRepo)(destination)
 
             val userRepo = FakeSuccessLocationRepository(Result.success(user))

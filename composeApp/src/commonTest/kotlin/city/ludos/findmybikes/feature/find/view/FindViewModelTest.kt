@@ -599,7 +599,6 @@ class FindViewModelTest {
             SetTripDestinationUseCase(locationRepo)(
                 TripStep.Destination.DestinationAddress(
                     coordinates = Coordinates(0.0, 0.0),
-                    name = "Home",
                     address = Address(houseNumber = "Addr"),
                 ),
             )
@@ -1058,7 +1057,6 @@ class FindViewModelTest {
             SetTripDestinationUseCase(locationRepo)(
                 TripStep.Destination.DestinationAddress(
                     coordinates = Coordinates(0.0, 0.0),
-                    name = "Test Destination",
                     address = Address(houseNumber = "123"),
                 ),
             )
@@ -1337,7 +1335,6 @@ class FindViewModelTest {
                 val dest =
                     TripStep.Destination.DestinationAddress(
                         coordinates = Coordinates(45.6, -73.6),
-                        name = "Nice Café",
                         address = Address(road = "Main"),
                     )
                 SetTripDestinationUseCase(locationRepo)(dest)
@@ -1391,7 +1388,6 @@ class FindViewModelTest {
                 val dest =
                     TripStep.Destination.DestinationAddress(
                         coordinates = Coordinates(3.0, 4.0),
-                        name = "Library",
                         address = Address(road = "Elm"),
                     )
                 SetTripDestinationUseCase(locationRepo)(dest)
@@ -1454,7 +1450,6 @@ class FindViewModelTest {
                 val dest =
                     TripStep.Destination.DestinationAddress(
                         coordinates = Coordinates(1.0, 2.0),
-                        name = "Fav Cafe",
                         address = Address(road = "Main"),
                     )
                 SetTripDestinationUseCase(locationRepo)(dest)
@@ -1608,7 +1603,6 @@ class FindViewModelTest {
                 val favoriteDestination =
                     TripStep.Destination.DestinationAddress(
                         coordinates = Coordinates(1.0, 2.0),
-                        name = "Home",
                         address = Address(road = "Main"),
                     )
                 val seededFavorite =
@@ -2132,7 +2126,7 @@ class FindViewModelTest {
             val favoriteRepo = makeFavoriteRepo()
 
             // Seed favorites and pending changes
-            val d = TripStep.Destination.DestinationAddress(Coordinates(1.0, 1.0), "Home", Address())
+            val d = TripStep.Destination.DestinationAddress(Coordinates(1.0, 1.0), Address())
             val f = Favorite("addr:Home", "Home", 0, d)
             favoriteRepo.setFavoritesForNetwork(net.id, listOf(f))
 

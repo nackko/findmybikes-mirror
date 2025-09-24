@@ -417,7 +417,6 @@ class DestinationListViewModelTest {
                 val destination =
                     TripStep.Destination.DestinationAddress(
                         coordinates = Coordinates(10.0, 11.0),
-                        name = "FavDest",
                         address = Address(houseNumber = "1"),
                     )
                 SetTripDestinationUseCase(locRepo)(destination)
@@ -510,7 +509,6 @@ class DestinationListViewModelTest {
                 val destination =
                     TripStep.Destination.DestinationAddress(
                         coordinates = Coordinates(10.0, 11.0),
-                        name = "FavDest",
                         address = Address(houseNumber = "1"),
                     )
                 SetTripDestinationUseCase(locRepo)(destination)

@@ -15,10 +15,12 @@ import city.ludos.findmybikes.core.design.theme.Alpha.TWENTY_FIVE_PERCENT
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult
+import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.SetPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import city.ludos.findmybikes.core.location.domain.usecase.GetSearchStateFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.fake.core.appstate.data.repository.FakeEmptyAppStateRepository
@@ -98,6 +100,8 @@ class DestinationSheetViewModelTest {
             setEditingFavoriteIdUseCase = SetEditingFavoriteIdUseCase(appStateRepo),
             setPendingFavoriteChangesUseCase = SetPendingFavoriteChangesUseCase(appStateRepo),
             hasPendingFavoriteChangesUseCase = HasPendingFavoriteChangesUseCase(appStateRepo),
+            addToFavoriteUseCase = AddFavoriteUseCase(favoriteRepo),
+            getSearchStateFlowUseCase = GetSearchStateFlowUseCase(repo),
         )
 
     @Test
@@ -477,7 +481,6 @@ class DestinationSheetViewModelTest {
                     destination =
                         TripStep.Destination.DestinationAddress(
                             coordinates = Coordinates(1.0, 2.0),
-                            name = "Home",
                             address = DomainAddress(road = "Main"),
                         ),
                 )
@@ -553,7 +556,6 @@ class DestinationSheetViewModelTest {
                         destination =
                             TripStep.Destination.DestinationAddress(
                                 coordinates = Coordinates(0.0, 0.0),
-                                name = "Home",
                                 address = DomainAddress(road = "Main"),
                             ),
                     ),
@@ -850,6 +852,85 @@ class DestinationSheetViewModelTest {
             assertEquals("Q2", q2.displayName)
             // order unchanged -> uiIndex should still be [0,1]
             assertEquals(listOf(0, 1), pending.sortedBy { it.uiIndex }.map { it.uiIndex })
+
+            vm.viewModelScope.cancel()
+        }
+
+    // ---- NEW BEHAVIOR: Add-to-Favorite from search results ----
+
+    @Test
+    fun `search result UI marks add-to-favorite visible when not already favorite`() =
+        runTest {
+            val repo = FakeEmptyLocationRepository()
+            val vm = newVm(repo = repo)
+
+            val r =
+                SearchResult.Place(
+                    id = "r-1",
+                    coordinates = Coordinates(0.0, 0.0),
+                    name = "Nice Place",
+                    address = DomainAddress(houseNumber = "10", road = "Bike Rd"),
+                )
+
+            repo.enqueueSearchStates(
+                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                    resultList = listOf(r),
+                    isLoadingMore = false,
+                ),
+            )
+
+            vm.onSearchFieldValueChange("nice")
+            advanceUntilIdle()
+
+            val ui =
+                vm.uiState.value.searchResultList
+                    .first() as SearchResultUiModel.Result
+            // Since favorites list is empty, the add button should be visible
+            assertTrue(ui.isAddToFavoriteButtonVisible)
+
+            vm.viewModelScope.cancel()
+        }
+
+    @Test
+    fun `onAddSearchResultToFavoriteClick hides the button and adds a favorite in current network`() =
+        runTest {
+            val favoriteRepo = makeFavoriteRepo()
+            val repo = FakeEmptyLocationRepository()
+            val vm = newVm(repo = repo, favoriteRepo = favoriteRepo)
+
+            val r =
+                SearchResult.Place(
+                    id = "res-123",
+                    coordinates = Coordinates(0.0, 0.0),
+                    name = "Fav Me",
+                    address = DomainAddress(houseNumber = "55", road = "Cycle Ave"),
+                )
+
+            repo.enqueueSearchStates(
+                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                    resultList = listOf(r),
+                    isLoadingMore = false,
+                ),
+            )
+
+            // Trigger search to show result
+            vm.onSearchFieldValueChange("fav")
+            advanceUntilIdle()
+
+            // Click add-to-favorite on that result
+            vm.onAddSearchResultToFavoriteClick("res-123")
+            advanceUntilIdle()
+
+            // UI button hidden for that item
+            val ui =
+                vm.uiState.value.searchResultList
+                    .first() as SearchResultUiModel.Result
+            assertFalse(ui.isAddToFavoriteButtonVisible)
+
+            // Favorite should be added to current network (mn-1 by default)
+            val added = GetFavoriteListFlowUseCase(favoriteRepo)("mn-1").first()
+            assertEquals(1, added.size)
+            assertEquals("Fav Me", added.first().displayName)
 
             vm.viewModelScope.cancel()
         }

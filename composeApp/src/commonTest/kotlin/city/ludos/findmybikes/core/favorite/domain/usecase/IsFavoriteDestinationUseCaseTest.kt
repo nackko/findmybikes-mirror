@@ -32,7 +32,6 @@ class IsFavoriteDestinationFlowUseCaseTest {
             val dest =
                 TripStep.Destination.DestinationAddress(
                     coordinates = Coordinates(1.0, 2.0),
-                    name = "Home",
                     address = Address(houseNumber = "10", road = "Main"),
                 )
 
@@ -91,7 +90,6 @@ class IsFavoriteDestinationFlowUseCaseTest {
             val address =
                 TripStep.Destination.DestinationAddress(
                     coordinates = Coordinates(10.0, 11.0),
-                    name = "Home",
                     address = Address(houseNumber = "123", road = "King"),
                 )
             val place =

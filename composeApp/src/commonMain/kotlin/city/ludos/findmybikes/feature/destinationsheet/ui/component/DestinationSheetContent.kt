@@ -49,6 +49,7 @@ internal fun DestinationSheetContent(
     onSearchFieldClearButtonClick: () -> Unit,
     isSearchFieldClearButtonVisible: Boolean,
     onSearchResultClick: (SearchResultId) -> Unit,
+    onAddSearchResultToFavoriteClick: (SearchResultId) -> Unit,
     onFavoriteClick: (FavoriteId) -> Unit,
     onFavoriteDeleteClick: (FavoriteId) -> Unit,
     onFavoriteEditClick: (FavoriteId) -> Unit,
@@ -135,6 +136,7 @@ internal fun DestinationSheetContent(
                 DestinationSheetSearchResultList(
                     searchResultList = searchResultList,
                     onSearchResultClick = onSearchResultClick,
+                    onAddSearchResultToFavoriteClick = onAddSearchResultToFavoriteClick,
                     modifier =
                         Modifier
                             .fillMaxWidth(),

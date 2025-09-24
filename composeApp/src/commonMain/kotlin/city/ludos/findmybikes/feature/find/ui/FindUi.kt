@@ -354,7 +354,7 @@ internal fun FindUi(
                         )
                     }
                 },
-            ) { paddingValues ->
+            ) { _ ->
                 Box(
                     modifier =
                         Modifier

@@ -27,5 +27,6 @@ sealed class SearchResultUiModel(
         override val id: String,
         override val title: String,
         val subtitle: String,
+        val isAddToFavoriteButtonVisible: Boolean = false,
     ) : SearchResultUiModel(id = id, title = title)
 }

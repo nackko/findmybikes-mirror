@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Created on Aug 16, 2025 by ChatGPT (tag-only + lazy-aware tests; unmerged tree aware).
+ * Created on Aug 16, 2025 by ChatGPT (updated for ListItem + add-to-favorite button)
  */
 
 package city.ludos.findmybikes.feature.destinationsheet.ui.component
@@ -22,86 +22,49 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class DestinationSheetSearchResultListTest {
     @Test
-    fun `renders list and results with and without subtitle and shows NoResult row`() =
+    fun `renders list and item rows by tag`() =
         runComposeUiTest {
-            val withSubtitle =
-                Result(
-                    id = "r-1",
-                    title = "Title with subtitle",
-                    subtitle = "Sub A",
+            val models: List<SearchResultUiModel> =
+                listOf(
+                    Result(id = "r-1", title = "Title A", subtitle = "Sub A", isAddToFavoriteButtonVisible = true),
+                    Result(id = "r-2", title = "Title B", subtitle = "", isAddToFavoriteButtonVisible = false),
+                    NoResult,
                 )
-            val withoutSubtitle =
-                Result(
-                    id = "r-2",
-                    title = "Title without subtitle",
-                    subtitle = "",
-                )
-
-            val models: List<SearchResultUiModel> = listOf(withSubtitle, withoutSubtitle, NoResult)
 
             setContent {
                 DestinationSheetSearchResultList(
                     searchResultList = models,
                     onSearchResultClick = {},
+                    onAddSearchResultToFavoriteClick = {},
                 )
             }
 
             // Root list visible
             onNodeWithTag(SEARCH_RESULT_LIST_TAG, useUnmergedTree = true).assertIsDisplayed()
 
-            // Finders inside a specific row (query in UNMERGED tree)
-            fun titleInRow(rowId: String) =
-                onNode(
-                    hasTestTag(SEARCH_RESULT_TITLE_TAG)
-                        .and(hasAnyAncestor(hasTestTag("$SEARCH_RESULT_ITEM_TAG:$rowId"))),
-                    useUnmergedTree = true,
-                )
-
-            fun subtitleInRow(rowId: String) =
-                onNode(
-                    hasTestTag(SEARCH_RESULT_SUBTITLE_TAG)
-                        .and(hasAnyAncestor(hasTestTag("$SEARCH_RESULT_ITEM_TAG:$rowId"))),
-                    useUnmergedTree = true,
-                )
-
-            // Row: with subtitle
-            val row1Tag = "$SEARCH_RESULT_ITEM_TAG:${withSubtitle.id}"
-            onNodeWithTag(row1Tag, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-            titleInRow(withSubtitle.id).assertIsDisplayed()
-            subtitleInRow(withSubtitle.id).assertIsDisplayed() // should exist
-
-            // Row: without subtitle
-            val row2Tag = "$SEARCH_RESULT_ITEM_TAG:${withoutSubtitle.id}"
-            onNodeWithTag(row2Tag, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-            titleInRow(withoutSubtitle.id).assertIsDisplayed()
-            // No subtitle expected in this row (subtitle composable not emitted)
-
-            // Row: NoResult (title exists; no subtitle)
-            val noResTag = "$SEARCH_RESULT_ITEM_TAG:${NoResult.id}"
-            onNodeWithTag(noResTag, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
-            titleInRow(NoResult.id).assertIsDisplayed()
+            // Each row is present (scroll into view to account for LazyColumn)
+            listOf("r-1", "r-2", NoResult.id).forEach { id ->
+                onNodeWithTag("$SEARCH_RESULT_ITEM_TAG:$id", useUnmergedTree = true)
+                    .performScrollTo()
+                    .assertIsDisplayed()
+            }
         }
 
     @Test
-    fun `clicking a result item invokes callback with its id`() =
+    fun `clicking a result item invokes onSearchResultClick with its id`() =
         runComposeUiTest {
             val clicked = mutableListOf<String>()
-            val r1 =
-                Result(
-                    id = "res-123",
-                    title = "Clickable item",
-                    subtitle = "Sub",
-                )
+            val r1 = Result(id = "res-123", title = "Clickable item", subtitle = "Sub", isAddToFavoriteButtonVisible = true)
 
             setContent {
                 DestinationSheetSearchResultList(
                     searchResultList = listOf(r1, NoResult),
                     onSearchResultClick = { clicked += it },
+                    onAddSearchResultToFavoriteClick = {},
                 )
             }
 
-            val rowTag = "$SEARCH_RESULT_ITEM_TAG:${r1.id}"
-            onNodeWithTag(rowTag, useUnmergedTree = true)
+            onNodeWithTag("$SEARCH_RESULT_ITEM_TAG:${r1.id}", useUnmergedTree = true)
                 .performScrollTo()
                 .assertIsDisplayed()
                 .performClick()
@@ -110,7 +73,7 @@ class DestinationSheetSearchResultListTest {
         }
 
     @Test
-    fun `NoResult row is clickable and calls callback with its id`() =
+    fun `clicking NoResult row invokes onSearchResultClick with its id`() =
         runComposeUiTest {
             val clicked = mutableListOf<String>()
 
@@ -118,15 +81,80 @@ class DestinationSheetSearchResultListTest {
                 DestinationSheetSearchResultList(
                     searchResultList = listOf(NoResult),
                     onSearchResultClick = { clicked += it },
+                    onAddSearchResultToFavoriteClick = {},
                 )
             }
 
-            val rowTag = "$SEARCH_RESULT_ITEM_TAG:${NoResult.id}"
-            onNodeWithTag(rowTag, useUnmergedTree = true)
+            onNodeWithTag("$SEARCH_RESULT_ITEM_TAG:${NoResult.id}", useUnmergedTree = true)
                 .performScrollTo()
                 .assertIsDisplayed()
                 .performClick()
 
             assertEquals(listOf(NoResult.id), clicked)
+        }
+
+    @Test
+    fun `add-to-favorite button is shown when flag true and calls onAddSearchResultToFavoriteClick`() =
+        runComposeUiTest {
+            val adds = mutableListOf<String>()
+            val withAdd =
+                Result(
+                    id = "add-1",
+                    title = "Addable",
+                    subtitle = "s",
+                    isAddToFavoriteButtonVisible = true,
+                )
+
+            setContent {
+                DestinationSheetSearchResultList(
+                    searchResultList = listOf(withAdd),
+                    onSearchResultClick = {},
+                    onAddSearchResultToFavoriteClick = { adds += it },
+                )
+            }
+
+            // Button exists under the item's subtree
+            val buttonInRowMatcher =
+                hasTestTag(DESTINATION_SEARCH_RESULT_ITEM_ADD_FAVORITE_BUTTON_TAG)
+                    .and(hasAnyAncestor(hasTestTag("$SEARCH_RESULT_ITEM_TAG:${withAdd.id}")))
+
+            onNode(buttonInRowMatcher, useUnmergedTree = true)
+                .performScrollTo()
+                .assertIsDisplayed()
+                .performClick()
+
+            assertEquals(listOf("add-1"), adds)
+        }
+
+    @Test
+    fun `add-to-favorite button is not composed when flag false`() =
+        runComposeUiTest {
+            val withoutAdd =
+                Result(
+                    id = "noadd-1",
+                    title = "NoAdd",
+                    subtitle = "",
+                    isAddToFavoriteButtonVisible = false,
+                )
+
+            setContent {
+                DestinationSheetSearchResultList(
+                    searchResultList = listOf(withoutAdd),
+                    onSearchResultClick = {},
+                    onAddSearchResultToFavoriteClick = {},
+                )
+            }
+
+            // Assert that within this row, no add button exists
+            val buttonInRowMatcher =
+                hasTestTag(DESTINATION_SEARCH_RESULT_ITEM_ADD_FAVORITE_BUTTON_TAG)
+                    .and(hasAnyAncestor(hasTestTag("$SEARCH_RESULT_ITEM_TAG:${withoutAdd.id}")))
+
+            onNodeWithTag("$SEARCH_RESULT_ITEM_TAG:${withoutAdd.id}", useUnmergedTree = true)
+                .performScrollTo()
+                .assertIsDisplayed()
+
+            onNode(buttonInRowMatcher, useUnmergedTree = true)
+                .assertDoesNotExist()
         }
 }

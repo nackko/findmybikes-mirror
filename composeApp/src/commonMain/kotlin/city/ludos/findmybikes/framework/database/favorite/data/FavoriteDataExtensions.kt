@@ -51,7 +51,6 @@ fun SelectAllFavorites.toDomain(): Favorite =
                                 latitude = latitude,
                                 longitude = longitude,
                             ),
-                        name = address?.toHouseNumberAndRoadDisplayString().orEmpty(),
                         address = address ?: Address(),
                     )
             },

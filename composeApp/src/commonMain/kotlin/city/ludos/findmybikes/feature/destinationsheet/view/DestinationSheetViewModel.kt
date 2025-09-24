@@ -21,6 +21,8 @@ import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Place
 import city.ludos.findmybikes.core.domain.location.entity.SearchResult.Station
 import city.ludos.findmybikes.core.domain.location.entity.toCompleteDisplayString
 import city.ludos.findmybikes.core.domain.location.entity.toHouseNumberAndRoadDisplayString
+import city.ludos.findmybikes.core.favorite.data.repository.generateFavoriteId
+import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.SetPendingFavoriteChangesUseCase
@@ -29,11 +31,14 @@ import city.ludos.findmybikes.core.location.domain.entity.SearchState.Idle
 import city.ludos.findmybikes.core.location.domain.entity.SearchState.Loading
 import city.ludos.findmybikes.core.location.domain.entity.SearchState.Success
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
+import city.ludos.findmybikes.core.location.domain.usecase.GetSearchStateFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
+import city.ludos.findmybikes.core.mobility.domain.entity.MobilityNetworkDetails
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
 import city.ludos.findmybikes.feature.destinationsheet.ui.FavoriteUiModel
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.SearchResultId
 import city.ludos.findmybikes.feature.destinationsheet.view.DestinationSheetUiEvent.ClearFocus
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -48,6 +53,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -66,12 +72,14 @@ import kotlin.time.TimeSource
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 internal class DestinationSheetViewModel(
     private val submitSearchQueryUseCase: SubmitSearchQueryUseCase,
-    private val getCurrentMobilityNetworkDetailsUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
+    getCurrentMobilityNetworkDetailsUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
     private val getFavoriteListFlowUseCase: GetFavoriteListFlowUseCase,
     private val isFavoriteListInEditModeUseCase: IsFavoriteListInEditModeUseCase,
     private val setEditingFavoriteIdUseCase: SetEditingFavoriteIdUseCase,
     private val setPendingFavoriteChangesUseCase: SetPendingFavoriteChangesUseCase,
     private val hasPendingFavoriteChangesUseCase: HasPendingFavoriteChangesUseCase,
+    private val addToFavoriteUseCase: AddFavoriteUseCase,
+    val getSearchStateFlowUseCase: GetSearchStateFlowUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = DestinationSheetUiState())
     val uiState: StateFlow<DestinationSheetUiState> = _uiState.asStateFlow()
@@ -84,8 +92,26 @@ internal class DestinationSheetViewModel(
     private val latestQuery = MutableStateFlow("")
     private val isSearchFieldFocused = MutableStateFlow(false)
 
+    private val searchResultList: StateFlow<List<SearchResult>?> =
+        getSearchStateFlowUseCase()
+            .filterIsInstance<Success>()
+            .map { successState ->
+                successState.resultList
+            }.stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = null,
+            )
+    private val currentMobilityNetworkDetails: StateFlow<MobilityNetworkDetails?> =
+        getCurrentMobilityNetworkDetailsUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = null,
+            )
+
     private val favoriteList: StateFlow<List<Favorite>> =
-        getCurrentMobilityNetworkDetailsUseCase() // todo: FMB-171 -- combine
+        currentMobilityNetworkDetails // todo: FMB-171 -- combine
             .filterNotNull()
             .flatMapLatest { mobilityNetworkDetails ->
                 getFavoriteListFlowUseCase(mobilityNetworkId = mobilityNetworkDetails.id)
@@ -145,7 +171,7 @@ internal class DestinationSheetViewModel(
     }
 
     internal fun onKeyboardVisibilityChanged(visible: Boolean) {
-        if (!visible) {
+        if (!visible && latestQuery.value.isEmpty()) {
             onSearchFieldClearButtonClick()
         }
     }
@@ -157,6 +183,33 @@ internal class DestinationSheetViewModel(
             )
         }
         clearResults()
+    }
+
+    internal fun onAddSearchResultToFavoriteClick(searchResultId: SearchResultId) {
+        _uiState.update { currentState ->
+            currentState.copy(
+                searchResultList =
+                    currentState.searchResultList.map { searchResultUiModel ->
+                        if (searchResultUiModel is SearchResultUiModel.Result && searchResultUiModel.id == searchResultId) {
+                            searchResultUiModel.copy(
+                                isAddToFavoriteButtonVisible = false,
+                            )
+                        } else {
+                            searchResultUiModel
+                        }
+                    },
+            )
+        }
+        viewModelScope.launch {
+            val searchResult = searchResultList.value?.find { it.id == searchResultId }
+
+            searchResult?.let {
+                addToFavoriteUseCase(
+                    currentMobilityNetworkDetails.filterNotNull().first().id,
+                    favoriteDestination = searchResult.asTripStepDestination(),
+                )
+            }
+        }
     }
 
     internal fun onFavoriteEditClick(favoriteId: FavoriteId) {
@@ -459,7 +512,7 @@ internal class DestinationSheetViewModel(
     private suspend fun executeSearch(query: String) {
         submitSearchQueryUseCase(
             mobilityNetworkDetails =
-                getCurrentMobilityNetworkDetailsUseCase()
+                currentMobilityNetworkDetails
                     .filterNotNull()
                     .first(),
             query = query,
@@ -479,7 +532,11 @@ internal class DestinationSheetViewModel(
                     _uiState.update { previousState ->
                         previousState.copy(
                             isSearchProgressIndicatorVisible = searchState.isLoadingMore,
-                            searchResultList = searchState.resultList.toUiModels(),
+                            searchResultList =
+                                searchState.resultList.toUiModels(
+                                    currentMobilityNetworkId = currentMobilityNetworkDetails.filterNotNull().first().id,
+                                    favoriteList = favoriteList.value,
+                                ),
                         )
                     }
                 }
@@ -519,7 +576,10 @@ internal sealed class DestinationSheetUiEvent {
     object ClearFocus : DestinationSheetUiEvent()
 }
 
-internal fun List<SearchResult>.toUiModels(): List<SearchResultUiModel> =
+internal fun List<SearchResult>.toUiModels(
+    favoriteList: List<Favorite>,
+    currentMobilityNetworkId: String,
+): List<SearchResultUiModel> =
     map { result ->
         when (result) {
             is Station ->
@@ -527,12 +587,24 @@ internal fun List<SearchResult>.toUiModels(): List<SearchResultUiModel> =
                     id = result.id,
                     title = result.name,
                     subtitle = "",
+                    isAddToFavoriteButtonVisible =
+                        addToFavoriteVisibility(
+                            favoriteList = favoriteList,
+                            result = result,
+                            currentMobilityNetworkId = currentMobilityNetworkId,
+                        ),
                 )
             is Place ->
                 SearchResultUiModel.Result(
                     id = result.id,
                     title = result.name,
                     subtitle = result.address?.toHouseNumberAndRoadDisplayString().orEmpty(),
+                    isAddToFavoriteButtonVisible =
+                        addToFavoriteVisibility(
+                            favoriteList = favoriteList,
+                            result = result,
+                            currentMobilityNetworkId = currentMobilityNetworkId,
+                        ),
                 )
 
             is Address ->
@@ -540,9 +612,28 @@ internal fun List<SearchResult>.toUiModels(): List<SearchResultUiModel> =
                     id = result.id,
                     title = result.address?.toCompleteDisplayString().orEmpty(),
                     subtitle = "",
+                    isAddToFavoriteButtonVisible =
+                        addToFavoriteVisibility(
+                            favoriteList = favoriteList,
+                            result = result,
+                            currentMobilityNetworkId = currentMobilityNetworkId,
+                        ),
                 )
         }
     }
+
+private fun addToFavoriteVisibility(
+    favoriteList: List<Favorite>,
+    result: SearchResult,
+    currentMobilityNetworkId: String,
+): Boolean =
+    !favoriteList
+        .map { it -> it.id }
+        .contains(
+            result.asTripStepDestination().generateFavoriteId(
+                mobilityNetworkId = currentMobilityNetworkId,
+            ),
+        )
 
 private fun Favorite.toUiModel() =
     FavoriteUiModel(

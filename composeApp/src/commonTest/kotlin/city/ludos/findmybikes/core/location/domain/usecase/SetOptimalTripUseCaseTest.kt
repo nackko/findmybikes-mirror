@@ -53,7 +53,6 @@ class SetOptimalTripUseCaseTest {
             SetTripDestinationUseCase(tripRepoForDestination)(
                 TripStep.Destination.DestinationAddress(
                     coordinates = Coordinates(0.0, 0.0),
-                    name = "Same",
                     address = Address(),
                 ),
             )
@@ -119,7 +118,6 @@ class SetOptimalTripUseCaseTest {
             val destination =
                 TripStep.Destination.DestinationAddress(
                     coordinates = destinationCoords,
-                    name = "FarDest",
                     address = Address("SomeAddress"),
                 )
             SetTripDestinationUseCase(locationRepoForUser)(destination)
@@ -211,7 +209,6 @@ class SetOptimalTripUseCaseTest {
             val destination =
                 TripStep.Destination.DestinationAddress(
                     coordinates = destinationCoords,
-                    name = "FarButCritical",
                     address = Address("X"),
                 )
             SetTripDestinationUseCase(locationRepoForUser)(destination)

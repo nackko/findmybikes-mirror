@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.core.domain.location.entity
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.location.domain.entity.TripStep
 
 @KoverExclude
 sealed class SearchResult {
@@ -15,24 +16,47 @@ sealed class SearchResult {
     abstract val coordinates: Coordinates
 
     @KoverExclude
+    abstract fun asTripStepDestination(): TripStep.Destination
+
+    @KoverExclude
     data class Place(
         override val id: String,
         override val coordinates: Coordinates,
         val name: String,
         val address: city.ludos.findmybikes.core.domain.location.entity.Address?,
-    ) : SearchResult()
+    ) : SearchResult() {
+        override fun asTripStepDestination(): TripStep.Destination =
+            TripStep.Destination.DestinationPlace(
+                coordinates = coordinates,
+                name = name,
+                address = address,
+            )
+    }
 
     @KoverExclude
     data class Station(
         override val id: String,
         override val coordinates: Coordinates,
         val name: String,
-    ) : SearchResult()
+    ) : SearchResult() {
+        override fun asTripStepDestination(): TripStep.Destination =
+            TripStep.Destination.DestinationStation(
+                coordinates = coordinates,
+                name = name,
+                stationId = id,
+            )
+    }
 
     @KoverExclude
     data class Address(
         override val coordinates: Coordinates,
         override val id: String,
         val address: city.ludos.findmybikes.core.domain.location.entity.Address?,
-    ) : SearchResult()
+    ) : SearchResult() {
+        override fun asTripStepDestination(): TripStep.Destination =
+            TripStep.Destination.DestinationAddress(
+                coordinates = coordinates,
+                address = address ?: Address(),
+            )
+    }
 }

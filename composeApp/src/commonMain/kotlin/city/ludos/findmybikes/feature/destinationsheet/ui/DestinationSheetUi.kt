@@ -48,6 +48,8 @@ internal fun DestinationSheetView(
                 setEditingFavoriteIdUseCase = getKoin().get(),
                 setPendingFavoriteChangesUseCase = getKoin().get(),
                 hasPendingFavoriteChangesUseCase = getKoin().get(),
+                addToFavoriteUseCase = getKoin().get(),
+                getSearchStateFlowUseCase = getKoin().get(),
             )
         }
 
@@ -67,6 +69,7 @@ internal fun DestinationSheetView(
             viewModel.onSearchResultClick()
             onSearchResultClick(searchResultId)
         },
+        onAddSearchResultToFavoriteClick = viewModel::onAddSearchResultToFavoriteClick,
         onFavoriteClick = onFavoriteClick,
         onFavoriteEditClick = viewModel::onFavoriteEditClick,
         onFavoriteDeleteClick = viewModel::onFavoriteDeleteClick,
@@ -100,6 +103,7 @@ internal fun DestinationSheetUi(
     onSearchFieldValueChange: (String) -> Unit,
     onSearchFieldFocusChange: (Boolean) -> Unit,
     onSearchResultClick: (SearchResultId) -> Unit,
+    onAddSearchResultToFavoriteClick: (SearchResultId) -> Unit,
     onFavoriteClick: (FavoriteId) -> Unit,
     onFavoriteDeleteClick: (FavoriteId) -> Unit,
     onFavoriteEditClick: (FavoriteId) -> Unit,
@@ -137,6 +141,7 @@ internal fun DestinationSheetUi(
         onSearchFieldFocusChange = onSearchFieldFocusChange,
         onSearchFieldClearButtonClick = onSearchFieldClearButtonClick,
         onSearchResultClick = onSearchResultClick,
+        onAddSearchResultToFavoriteClick = onAddSearchResultToFavoriteClick,
         onFavoriteClick = onFavoriteClick,
         onFavoriteDeleteClick = onFavoriteDeleteClick,
         onFavoriteEditClick = onFavoriteEditClick,

@@ -32,7 +32,6 @@ class FavoriteRepositoryTest {
             val dest =
                 TripStep.Destination.DestinationAddress(
                     coordinates = Coordinates(45.0001, -73.0002),
-                    name = "Home (ignored)",
                     address = Address(houseNumber = "123", road = "Main St", city = "Ville", country = "Pays"),
                 )
 
@@ -182,13 +181,11 @@ class FavoriteRepositoryTest {
         val d1 =
             TripStep.Destination.DestinationAddress(
                 coordinates = Coordinates(3.3, 4.4),
-                name = "Home",
                 address = addr1,
             )
         val d2 =
             TripStep.Destination.DestinationAddress(
                 coordinates = Coordinates(9.9, 8.8),
-                name = "Home Again",
                 address = addr2,
             )
 
@@ -278,7 +275,6 @@ class FavoriteRepositoryTest {
                     destination =
                         TripStep.Destination.DestinationAddress(
                             coordinates = Coordinates(1.0, 2.0),
-                            name = "Home",
                             address = Address(houseNumber = "1", road = "Main", city = "Ville", country = "Pays"),
                         ),
                 )

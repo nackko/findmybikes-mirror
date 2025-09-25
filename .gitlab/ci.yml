@@ -196,7 +196,7 @@ semantic-release:
       - composeApp/src/main/play/release-notes/en-CA/internal.txt
     reports:
       dotenv: version.env
-    expire_in: 1 hour
+    expire_in: 24 hour
 
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -351,5 +351,18 @@ publish-testflight:
     - export RELEASE_NOTES_PATH_EN_CA="$(pwd)/composeApp/src/main/play/release-notes/en-CA/internal.txt"
 
   script:
-    - cd iosApp/
-    - fastlane beta
+    - |
+      chmod +x ./gradlew
+      ./gradlew decryptFastlaneAppStoreConnectApiKey --no-configuration-cache
+      cd iosApp/
+      fastlane beta
+
+  after_script:
+    - |
+      if [ -f iosApp/fastlane/AuthKey_64K25ACAV7.p8 ]; then
+       echo "🔔 Cleaning decrypted app store connect api key..."
+       rm iosApp/fastlane/AuthKey_64K25ACAV7.p8
+       echo "✅ Cleaned up decrypted app store connect api key 🧹"
+      else
+       echo "ℹ️ No app store connect api key to clean up"
+      fi

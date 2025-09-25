@@ -192,20 +192,26 @@ tasks.register("assembleIosRelease") {
     dependsOn("exportIos")
 }
 
+val appBundleProvider = providers.provider {
+    val archiveDir = file("$projectDir/composeApp/build/outputs/archive-final/release/iosApp.xcarchive")
+    require(archiveDir.exists()) { "Archive not found at: $archiveDir" }
+    archiveDir
+        .resolve("Products/Applications")
+        .listFiles { f -> f.isDirectory && f.extension == "app" }
+        ?.firstOrNull() ?: error("No .app found in archive")
+}
+
+val identityProvider = providers.environmentVariable("CODE_SIGN_IDENTITY")
+    .orElse(providers.gradleProperty("codesignIdentity"))
+
 // Post-archive: embed MapLibre.framework into .app and sign it
 tasks.register("embedMapLibreInArchive") {
     group = "build"
-    description = "Copy MapLibre.framework into the archived .app and sign it"
+    description = "Copy MapLibre.framework into the archived .app (no signing)"
     dependsOn("archiveIos")
 
     doLast {
-        val archiveDir = file("$projectDir/composeApp/build/outputs/archive-final/release/iosApp.xcarchive")
-        require(archiveDir.exists()) { "Archive not found at: $archiveDir" }
-
-        val appBundle = archiveDir
-            .resolve("Products/Applications")
-            .listFiles { f -> f.isDirectory && f.extension == "app" }
-            ?.firstOrNull() ?: error("No .app found in archive")
+        val appBundle = appBundleProvider.get()
 
         val frameworksDir = appBundle.resolve("Frameworks").apply { mkdirs() }
 
@@ -219,40 +225,82 @@ tasks.register("embedMapLibreInArchive") {
             into(frameworksDir)
         }
         println("Embedded MapLibre.framework into ${frameworksDir.relativeTo(project.rootDir)}")
+    }
+}
 
-        val identity = providers.environmentVariable("CODE_SIGN_IDENTITY")
-            .orElse(providers.gradleProperty("codesignIdentity"))
-            .orNull
+// Signing steps as Exec tasks (skipped if no identity present)
+val removeQuarantineFromMapLibre = tasks.register<Exec>("removeQuarantineFromMapLibre") {
+    group = "build"
+    description = "Remove Gatekeeper quarantine from MapLibre.framework"
+    dependsOn("embedMapLibreInArchive")
+    onlyIf { !identityProvider.orNull.isNullOrBlank() }
+    doFirst {
+        val appBundle = appBundleProvider.get()
+        commandLine(
+            "bash","-lc",
+            "xattr -dr com.apple.quarantine '${appBundle.absolutePath}/Frameworks/MapLibre.framework' || true"
+        )
+    }
+}
 
-        if (!identity.isNullOrBlank()) {
-            exec {
-                commandLine("bash","-lc",
-                    "xattr -dr com.apple.quarantine '${appBundle.absolutePath}/Frameworks/MapLibre.framework' || true"
-                )
-            }
-            exec {
-                commandLine("bash","-lc",
-                    "codesign --force --sign '${identity}' --timestamp=none '${appBundle.absolutePath}/Frameworks/MapLibre.framework'"
-                )
-            }
-            exec {
-                commandLine("bash","-lc",
-                    "codesign --force --deep --sign '${identity}' --timestamp=none '${appBundle.absolutePath}'"
-                )
-            }
-            exec {
-                commandLine("bash","-lc",
-                    "codesign --verify --deep --strict '${appBundle.absolutePath}' || true"
-                )
-            }
-            println("Signed MapLibre.framework and re-signed ${appBundle.name} with identity: $identity")
-        } else {
-            println("No CODE_SIGN_IDENTITY or -PcodesignIdentity provided. Skipping codesign.")
-        }
+val codesignMapLibreFramework = tasks.register<Exec>("codesignMapLibreFramework") {
+    group = "build"
+    description = "Codesign MapLibre.framework"
+    dependsOn(removeQuarantineFromMapLibre)
+    onlyIf { !identityProvider.orNull.isNullOrBlank() }
+    doFirst {
+        val appBundle = appBundleProvider.get()
+        val identity = identityProvider.orNull!!
+        commandLine(
+            "bash","-lc",
+            "codesign --force --sign '${identity}' --timestamp=none '${appBundle.absolutePath}/Frameworks/MapLibre.framework'"
+        )
+    }
+}
+
+val codesignAppBundle = tasks.register<Exec>("codesignAppBundle") {
+    group = "build"
+    description = "Codesign the .app bundle (deep)"
+    dependsOn(codesignMapLibreFramework)
+    onlyIf { !identityProvider.orNull.isNullOrBlank() }
+    doFirst {
+        val appBundle = appBundleProvider.get()
+        val identity = identityProvider.orNull!!
+        commandLine(
+            "bash","-lc",
+            "codesign --force --deep --sign '${identity}' --timestamp=none '${appBundle.absolutePath}'"
+        )
+    }
+}
+
+val verifyCodesign = tasks.register<Exec>("verifyCodesign") {
+    group = "build"
+    description = "Verify codesign of the .app bundle"
+    dependsOn(codesignAppBundle)
+    onlyIf { !identityProvider.orNull.isNullOrBlank() }
+    doFirst {
+        val appBundle = appBundleProvider.get()
+        commandLine(
+            "bash","-lc",
+            "codesign --verify --deep --strict '${appBundle.absolutePath}' || true"
+        )
+    }
+}
+
+// Lifecycle aggregator
+tasks.register("codesignAll") {
+    group = "build"
+    description = "Run signing steps (skips automatically if no identity provided)"
+    dependsOn(verifyCodesign)
+    onlyIf { !identityProvider.orNull.isNullOrBlank() }
+    doLast {
+        val appBundle = appBundleProvider.get()
+        println("Signed MapLibre.framework and re-signed ${appBundle.name} with identity: ${identityProvider.orNull}")
     }
 }
 
 // Make export include the embed/sign step so assembleIosRelease works end-to-end
 tasks.named("exportIos").configure {
     dependsOn("embedMapLibreInArchive")
+    dependsOn("codesignAll")
 }

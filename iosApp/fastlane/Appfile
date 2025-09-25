@@ -1,5 +1,4 @@
 app_identifier("city.ludos.findmybikes") # The bundle identifier of your app
-apple_id("nackko@ludos.city") # Your Apple Developer Portal username
 
 itc_team_id("128030347") # App Store Connect Team ID
 team_id("7JJDY4HY79") # Developer Portal Team ID

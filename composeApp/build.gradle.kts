@@ -334,6 +334,8 @@ fun loadEnvironment() {
             "APP_STORE_DISTRIBUTION_CERTIFICATE_DECRYPTION_INITIAL_VECTOR",
             "APP_STORE_PROVISIONING_PROFILE_DECRYPTION_SECRET_KEY",
             "APP_STORE_PROVISIONING_PROFILE_DECRYPTION_INITIAL_VECTOR",
+            "FASTLANE_APP_STORE_CONNECT_API_KEY_SECRET_KEY",
+            "FASTLANE_APP_STORE_CONNECT_API_KEY_INITIAL_VECTOR",
         )
 
     if (!isCI) {
@@ -365,6 +367,8 @@ val distributionCertificateDecryptKey = getEnvVar("APP_STORE_DISTRIBUTION_CERTIF
 val distributionCertificateDecryptIv = getEnvVar("APP_STORE_DISTRIBUTION_CERTIFICATE_DECRYPTION_INITIAL_VECTOR")
 val provisioningProfileDecryptKey = getEnvVar("APP_STORE_PROVISIONING_PROFILE_DECRYPTION_SECRET_KEY")
 val provisioningProfileDecryptIv = getEnvVar("APP_STORE_PROVISIONING_PROFILE_DECRYPTION_INITIAL_VECTOR")
+val fastlaneAppStoreConnectApiKeyDecryptKey = getEnvVar("FASTLANE_APP_STORE_CONNECT_API_KEY_SECRET_KEY")
+val fastlaneAppStoreConnectApiKeyDecryptIv = getEnvVar("FASTLANE_APP_STORE_CONNECT_API_KEY_INITIAL_VECTOR")
 
 println("💡 Encryption setup...")
 println("ℹ️ Key Alias")
@@ -629,6 +633,28 @@ tasks.register("decryptIosSigningAssets") {
             )
 
         if (provisioningProfileFile != null) {
+            println("   ↳✅ success! 🎉")
+        } else {
+            println("   ↳❌ Failure")
+        }
+    }
+}
+
+tasks.register("decryptFastlaneAppStoreConnectApiKey") {
+    group = "build"
+    description = "Decrypts App Store Connect API key used by fastlane"
+
+    doLast {
+        println("🔐 Decrypting App Store Connect api key file...")
+        val apiKeyFile =
+            decryptFile(
+                encryptedFilePath = "../iosApp/fastlane/AuthKey_64K25ACAV7.p8.enc",
+                decryptedFilePath = "../iosApp/fastlane/AuthKey_64K25ACAV7.p8",
+                decryptKey = fastlaneAppStoreConnectApiKeyDecryptKey,
+                decryptInitialVector = fastlaneAppStoreConnectApiKeyDecryptIv,
+            )
+
+        if (apiKeyFile != null) {
             println("   ↳✅ success! 🎉")
         } else {
             println("   ↳❌ Failure")

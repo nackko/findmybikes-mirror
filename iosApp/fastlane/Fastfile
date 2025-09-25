@@ -18,6 +18,13 @@ default_platform(:ios)
 platform :ios do
   desc "Upload pre-built .ipa to TestFlight with changelog and auto-notify"
   lane :beta do
+    app_store_connect_api_key(
+            key_id:     "64K25ACAV7",
+            issuer_id:  "79f5b5dc-21ce-4972-a3cd-686e5bbd9804",
+            key_filepath:    "fastlane/AuthKey_64K25ACAV7.p8",
+            duration:   1200
+          )
+
     release_notes_path = ENV['RELEASE_NOTES_PATH_EN_CA']
     release_notes = File.read(release_notes_path).strip
 
@@ -25,12 +32,8 @@ platform :ios do
       ipa: "../composeApp/build/outputs/ipa-final/findmybikes.ipa",
       changelog: release_notes,
       notify_external_testers: true,
-      api_key: app_store_connect_api_key(
-        key_id:     ENV["APP_STORE_CONNECT_KEY_ID"],
-        issuer_id:  ENV["APP_STORE_CONNECT_ISSUER_ID"],
-        key_filepath:    "fastlane/AuthKey_RBZ9M75T3U.p8",
-        duration:   1200
-      )
+      distribute_external: true,
+      groups: ["Trailblazers"]
     )
   end
 end

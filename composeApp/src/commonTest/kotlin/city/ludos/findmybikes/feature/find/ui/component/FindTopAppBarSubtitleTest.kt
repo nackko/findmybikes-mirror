@@ -18,40 +18,16 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 class FindTopAppBarSubtitleTest {
     @Test
-    fun `renders subtitle when city and country provided`() =
+    fun `renders mobility network name`() =
         runComposeUiTest {
             setContent {
                 FindMyBikesTheme {
-                    FindTopAppBarSubtitle(city = "Mtl", country = "QC")
+                    FindTopAppBarSubtitle(mobilityNetworkName = "BiciMAD")
                 }
             }
 
             onNodeWithTag(FIND_TOP_APP_BAR_SUBTITLE_TAG)
                 .assertIsDisplayed()
-                .assertTextEquals("in Mtl, QC") // from location_template: "in %1$s, %2$s"
-        }
-
-    @Test
-    fun `does NOT render when city is null`() =
-        runComposeUiTest {
-            setContent {
-                FindMyBikesTheme {
-                    FindTopAppBarSubtitle(city = null, country = "QC")
-                }
-            }
-
-            onNodeWithTag(FIND_TOP_APP_BAR_SUBTITLE_TAG).assertDoesNotExist()
-        }
-
-    @Test
-    fun `does NOT render when country is null`() =
-        runComposeUiTest {
-            setContent {
-                FindMyBikesTheme {
-                    FindTopAppBarSubtitle(city = "Mtl", country = null)
-                }
-            }
-
-            onNodeWithTag(FIND_TOP_APP_BAR_SUBTITLE_TAG).assertDoesNotExist()
+                .assertTextEquals("BiciMAD")
         }
 }

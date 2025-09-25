@@ -19,6 +19,7 @@ import findmybikes.composeapp.generated.resources.icon_directions_bike
 import findmybikes.composeapp.generated.resources.icon_directions_walk
 import findmybikes.composeapp.generated.resources.icon_garbage_can
 import findmybikes.composeapp.generated.resources.icon_heart_outline
+import findmybikes.composeapp.generated.resources.icon_i_in_circle
 import findmybikes.composeapp.generated.resources.icon_inverse_bike
 import findmybikes.composeapp.generated.resources.icon_inverse_pin_down
 import findmybikes.composeapp.generated.resources.icon_inverse_pin_favorite
@@ -37,6 +38,7 @@ object Icons {
     val favoriteBackground = Res.drawable.heart_in_circle
 
     object Action {
+        val info = Res.drawable.icon_i_in_circle
         val walk = Res.drawable.icon_walk
 
         val clear = Res.drawable.icon_cross

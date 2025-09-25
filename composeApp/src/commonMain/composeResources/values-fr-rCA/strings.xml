@@ -20,6 +20,7 @@
   <string name="here_power">propulsé par HERE©</string>
   <!-- Prefix for time in status bar. -->
   <string name="il_y_a">Il y a </string>
+  <string name="info">info</string>
   <!-- Displayed in the ui next to the open settings button -->
   <string name="location_permission_required">Permission de geolocation requise</string>
   <!-- Used to build the subtitle in the top bar -->

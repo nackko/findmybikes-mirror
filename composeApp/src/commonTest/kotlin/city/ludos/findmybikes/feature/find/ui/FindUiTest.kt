@@ -9,6 +9,7 @@ package city.ludos.findmybikes.feature.find.ui
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -257,9 +258,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -283,11 +282,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -311,9 +315,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -337,11 +339,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -366,9 +373,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -392,11 +397,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -421,9 +431,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -447,11 +455,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = { hideBottomSheetCalled = true },
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -476,9 +489,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -502,11 +513,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = { expandBottomSheetCalled = true },
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -531,9 +547,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -557,11 +571,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = { partialExpandBottomSheetCalled = true },
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -579,6 +598,64 @@ class FindUiTest : KoinTest {
         }
 
     @Test
+    fun `UI event flow with PartiallyExpandInfoSheet calls partialExpandInfoSheet`() =
+        runComposeUiTest {
+            var partialExpandInfoSheetCalled = false
+
+            setContent {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
+                    FindUi(
+                        titleMobilityNetworkName = "",
+                        statusBarText = null,
+                        statusBarBackgroundColor = Color.Unspecified,
+                        isProgressIndicatorVisible = false,
+                        isClearFloatingActionButtonVisible = false,
+                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        onClearButtonClick = {},
+                        onAddFavoriteButtonClick = {},
+                        isErrorMessageVisible = false,
+                        errorMessage = null,
+                        isNaughtyButtonVisible = false,
+                        isTripRecapVisible = false,
+                        isTripOriginRecapVisible = false,
+                        onNaughtyButtonClick = {},
+                        permissionStatus = PermissionStatus.Granted,
+                        onPermissionGranted = {},
+                        onPermissionNotGranted = {},
+                        onPermissionDenied = {},
+                        uiEventFlow = flowOf(FindUiEvent.PartiallyExpandInfoSheet),
+                        launchLocationPermissionRequest = {},
+                        openAppSettings = {},
+                        hideBottomSheet = {},
+                        expandBottomSheet = {},
+                        partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = { partialExpandInfoSheetCalled = true },
+                        hideInfoSheet = {},
+                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
+                        onTabSelected = {},
+                        onSearchResultClick = {},
+                        onSearchFieldFocusChange = {},
+                        onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListSaveFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
+                        isDestinationSheetSwipeEnabled = true,
+                        offsetFlowFactory = testOffsetFlowFactory,
+                    )
+                }
+            }
+
+            waitForIdle()
+            assertTrue(partialExpandInfoSheetCalled, "Expected partialExpandInfoSheet() to be called")
+        }
+
+    @Test
     fun `when permission not granted triggers onPermissionNotGranted`() =
         runComposeUiTest {
             var onPermissionNotGrantedCalled = false
@@ -586,9 +663,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -612,11 +687,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -641,9 +721,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -667,11 +745,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -696,9 +779,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -722,11 +803,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -752,9 +838,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -778,11 +862,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -808,9 +897,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = true,
@@ -834,11 +921,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -864,9 +956,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -890,11 +980,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -919,9 +1014,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -945,11 +1038,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -974,9 +1072,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -1000,11 +1096,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -1027,9 +1128,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -1053,11 +1152,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -1080,9 +1184,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -1106,11 +1208,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -1135,9 +1242,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -1161,11 +1266,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -1193,9 +1303,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -1219,11 +1327,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -1249,9 +1362,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -1275,11 +1386,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -1302,9 +1418,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -1328,11 +1442,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -1355,9 +1474,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -1381,11 +1498,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },
@@ -1408,9 +1530,7 @@ class FindUiTest : KoinTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
-                        titleMobilityNetworkName = null,
-                        subtitleCity = null,
-                        subtitleCountry = null,
+                        titleMobilityNetworkName = "",
                         statusBarText = null,
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
@@ -1434,11 +1554,16 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
+                        partialExpandInfoSheet = {},
+                        hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
+                        infoSheetScaffoldState = rememberModalBottomSheetState(),
+                        isInfoSheetVisible = false,
                         onTabSelected = {},
                         onSearchResultClick = {},
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
+                        onAppBarInfoButtonClick = {},
                         isEditFavoriteListFloatingActionButtonVisible = false,
                         onEditFavoriteListFloatingActionButtonClick = { },
                         onSavePendingFavoriteChangesClick = { },

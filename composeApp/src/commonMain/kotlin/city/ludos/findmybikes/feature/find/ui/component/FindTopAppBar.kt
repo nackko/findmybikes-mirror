@@ -9,29 +9,47 @@ package city.ludos.findmybikes.feature.find.ui.component
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import city.ludos.findmybikes.core.design.graphic.Icons
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
+import findmybikes.composeapp.generated.resources.Res
+import findmybikes.composeapp.generated.resources.info
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FindTopAppBar(
-    titleMobilityNetworkName: String?,
-    subtitleCity: String?,
-    subtitleCountry: String?,
+    titleMobilityNetworkName: String,
+    onInfoButtonClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     TopAppBar(
+        modifier = modifier,
         title = {
             Column {
-                FindTopAppBarTitle(mobilityNetworkName = titleMobilityNetworkName)
+                FindTopAppBarTitle()
                 FindTopAppBarSubtitle(
-                    city = subtitleCity,
-                    country = subtitleCountry,
+                    mobilityNetworkName = titleMobilityNetworkName,
+                )
+            }
+        },
+        actions = {
+            IconButton(
+                modifier = Modifier,
+                onClick = onInfoButtonClick,
+            ) {
+                Icon(
+                    painter = painterResource(Icons.Action.info),
+                    contentDescription = stringResource(resource = Res.string.info),
+                    tint = Colors.onPrimaryLight,
                 )
             }
         },
@@ -39,7 +57,6 @@ internal fun FindTopAppBar(
             TopAppBarDefaults.topAppBarColors(
                 containerColor = Colors.primaryLight,
             ),
-        modifier = modifier,
     )
 }
 
@@ -49,8 +66,7 @@ private fun FindTopAppBarPreview() {
     FindMyBikesTheme {
         FindTopAppBar(
             titleMobilityNetworkName = "bixi",
-            subtitleCity = "mtl",
-            subtitleCountry = "QC",
+            onInfoButtonClick = {},
         )
     }
 }

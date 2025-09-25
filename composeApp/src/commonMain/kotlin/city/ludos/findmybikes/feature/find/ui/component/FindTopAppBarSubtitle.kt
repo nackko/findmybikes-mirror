@@ -16,34 +16,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
-import findmybikes.composeapp.generated.resources.Res
-import findmybikes.composeapp.generated.resources.location_template
-import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FindTopAppBarSubtitle(
-    city: String?,
-    country: String?,
+    mobilityNetworkName: String,
     modifier: Modifier = Modifier,
 ) {
-    if (city != null && country != null) {
-        Text(
-            text =
-                stringResource(
-                    resource = Res.string.location_template,
-                    city,
-                    country,
-                ),
-            style = MaterialTheme.typography.bodyMedium,
-            fontStyle = FontStyle.Italic,
-            color = Colors.onPrimaryLight,
-            modifier =
-                modifier
-                    .testTag(tag = FIND_TOP_APP_BAR_SUBTITLE_TAG),
-        )
-    }
+    Text(
+        text = mobilityNetworkName,
+        style = MaterialTheme.typography.bodyMedium,
+        fontStyle = FontStyle.Italic,
+        color = Colors.onPrimaryLight,
+        modifier =
+            modifier
+                .testTag(tag = FIND_TOP_APP_BAR_SUBTITLE_TAG),
+    )
 }
 
 @Preview
@@ -51,8 +40,7 @@ internal fun FindTopAppBarSubtitle(
 private fun FindTopAppBarPreview() {
     FindMyBikesTheme {
         FindTopAppBarSubtitle(
-            city = "Mtl",
-            country = "QC",
+            mobilityNetworkName = "Vélo'V'",
         )
     }
 }

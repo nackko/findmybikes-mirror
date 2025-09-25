@@ -19,12 +19,15 @@ import androidx.compose.material3.BottomSheetScaffoldState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue.Expanded
 import androidx.compose.material3.SheetValue.Hidden
 import androidx.compose.material3.SheetValue.PartiallyExpanded
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -64,10 +67,13 @@ import city.ludos.findmybikes.feature.find.ui.component.FindNaughtyButton
 import city.ludos.findmybikes.feature.find.ui.component.FindTopAppBar
 import city.ludos.findmybikes.feature.find.ui.component.StatusText
 import city.ludos.findmybikes.feature.find.view.FindUiEvent
+import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.HideBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.LaunchLocationPermissionRequest
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.PartialExpandBottomSheet
+import city.ludos.findmybikes.feature.find.view.FindUiEvent.PartiallyExpandInfoSheet
+import city.ludos.findmybikes.feature.find.view.FindUiEvent.SetPagerSelection
 import city.ludos.findmybikes.feature.find.view.FindViewModel
 import city.ludos.findmybikes.feature.originlist.ui.ERROR_TAG
 import city.ludos.findmybikes.feature.originlist.ui.PROGRESS_TAG
@@ -162,11 +168,18 @@ internal fun FindView(modifier: Modifier = Modifier) {
         }
     }
 
+    val infoSheetState = rememberModalBottomSheetState()
+
+    LaunchedEffect(infoSheetState.currentValue) {
+        when (infoSheetState.currentValue) {
+            Hidden -> viewModel.onInfoSheetDidHide()
+            Expanded, PartiallyExpanded -> { /* no-op */ }
+        }
+    }
+
     FindUi(
         permissionStatus = permissionState.status,
         titleMobilityNetworkName = uiState.topBarTitleMobilityNetworkName,
-        subtitleCity = uiState.topBarSubtitleCity,
-        subtitleCountry = uiState.topBarSubtitleCountry,
         statusBarText = uiState.statusBarText,
         statusBarBackgroundColor = uiState.statusBarBackgroundColor,
         isProgressIndicatorVisible = uiState.isProgressIndicatorVisible,
@@ -197,7 +210,10 @@ internal fun FindView(modifier: Modifier = Modifier) {
         onSearchResultClick = viewModel::onSearchResultClick,
         onSearchFieldFocusChange = viewModel::onSearchFieldFocusChange,
         onFavoriteClick = viewModel::onFavoriteClick,
+        onAppBarInfoButtonClick = viewModel::onAppBarInfoButtonClick,
         bottomSheetScaffoldState = bottomSheetState,
+        isInfoSheetVisible = uiState.isInfoSheetVisible,
+        infoSheetScaffoldState = infoSheetState,
         hideBottomSheet = {
             focusManager.clearFocus()
             keyboardController?.hide()
@@ -205,6 +221,8 @@ internal fun FindView(modifier: Modifier = Modifier) {
         },
         expandBottomSheet = { scope.launch { bottomSheetState.bottomSheetState.expand() } },
         partialExpandBottomSheet = { scope.launch { bottomSheetState.bottomSheetState.partialExpand() } },
+        partialExpandInfoSheet = { scope.launch { infoSheetState.partialExpand() } },
+        hideInfoSheet = { scope.launch { infoSheetState.hide() } },
         modifier = modifier,
     )
 }
@@ -212,9 +230,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
 internal fun FindUi(
-    titleMobilityNetworkName: String?,
-    subtitleCity: String?,
-    subtitleCountry: String?,
+    titleMobilityNetworkName: String,
     statusBarText: StatusText?,
     statusBarBackgroundColor: Color,
     isProgressIndicatorVisible: Boolean,
@@ -245,11 +261,16 @@ internal fun FindUi(
     hideBottomSheet: () -> Unit,
     expandBottomSheet: () -> Unit,
     partialExpandBottomSheet: () -> Unit,
+    partialExpandInfoSheet: () -> Unit,
+    hideInfoSheet: () -> Unit,
     bottomSheetScaffoldState: BottomSheetScaffoldState,
+    infoSheetScaffoldState: SheetState,
+    isInfoSheetVisible: Boolean,
     onTabSelected: (TabSelection) -> Unit,
     onSearchResultClick: (SearchResultId) -> Unit,
     onSearchFieldFocusChange: (Boolean) -> Unit,
     onFavoriteClick: (FavoriteId) -> Unit,
+    onAppBarInfoButtonClick: () -> Unit,
     modifier: Modifier = Modifier,
     offsetFlowFactory: (SheetState) -> Flow<Float> =
         { state -> snapshotFlow { state.requireOffset() } },
@@ -271,8 +292,9 @@ internal fun FindUi(
                 OpenAppSettings -> openAppSettings()
                 HideBottomSheet -> hideBottomSheet()
                 PartialExpandBottomSheet -> partialExpandBottomSheet()
-                is FindUiEvent.SetPagerSelection -> currentTabSelection = event.selection
-                FindUiEvent.ExpandBottomSheet -> expandBottomSheet()
+                is SetPagerSelection -> currentTabSelection = event.selection
+                ExpandBottomSheet -> expandBottomSheet()
+                PartiallyExpandInfoSheet -> partialExpandInfoSheet()
             }
         }
     }
@@ -318,12 +340,11 @@ internal fun FindUi(
                 scaffoldState = bottomSheetScaffoldState,
                 topBar = {
                     FindTopAppBar(
-                        titleMobilityNetworkName = titleMobilityNetworkName,
-                        subtitleCity = subtitleCity,
-                        subtitleCountry = subtitleCountry,
                         modifier =
                             Modifier
                                 .testTag(tag = TOP_APP_BAR_TAG),
+                        titleMobilityNetworkName = titleMobilityNetworkName,
+                        onInfoButtonClick = onAppBarInfoButtonClick,
                     )
                 },
                 sheetPeekHeight = sheetPeekHeight,
@@ -410,6 +431,25 @@ internal fun FindUi(
                             )
                         }
                     }
+                }
+                if (isInfoSheetVisible) {
+                    ModalBottomSheet(
+                        onDismissRequest = hideInfoSheet,
+                        content = {
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize(),
+                                contentAlignment = TopCenter,
+                            ) {
+                                Text(
+                                    text = "Coming soon",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                )
+                            }
+                        },
+                        sheetState = infoSheetScaffoldState,
+                    )
                 }
             }
         }

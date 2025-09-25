@@ -361,8 +361,6 @@ class FindViewModelTest {
                 val state = vm.uiState.first { it.topBarTitleMobilityNetworkName != null }
 
                 assertEquals("Vélo MTL", state.topBarTitleMobilityNetworkName)
-                assertEquals("Montreal", state.topBarSubtitleCity)
-                assertEquals("Canada", state.topBarSubtitleCountry)
             } finally {
                 vm.viewModelScope.cancel()
             }
@@ -2215,6 +2213,83 @@ class FindViewModelTest {
                 assertFalse(vm.uiState.value.isFavoriteListEditFabVisible)
                 assertFalse(vm.uiState.value.isFavoriteListSaveFabVisible)
                 assertFalse(vm.uiState.value.isFavoriteListDiscardFabVisible)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `onAppBarInfoButtonClick sets isInfoSheetVisible true and emits PartiallyExpandInfoSheet`() =
+        runTest {
+            val locationRepo = FakeEmptyLocationRepository()
+            val net = MobilityNetworkDetails("net-info", "Info", Coordinates(0.0, 0.0), "City", "Country")
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                    networkList = listOf(net),
+                    initialMobilityNetworkId = net.id,
+                )
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.PARTIALLY_EXPANDED,
+                    initialTabSelection = DESTINATION,
+                )
+            val favoriteRepo = makeFavoriteRepo()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
+
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                vm.uiEventChannel.test {
+                    vm.onAppBarInfoButtonClick()
+
+                    val first = awaitItem()
+                    val event = if (first is FindUiEvent.SetPagerSelection) awaitItem() else first
+
+                    assertEquals(FindUiEvent.PartiallyExpandInfoSheet, event)
+                    assertTrue(vm.uiState.value.isInfoSheetVisible)
+                    cancelAndIgnoreRemainingEvents()
+                }
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `onInfoSheetDidHide sets isInfoSheetVisible false`() =
+        runTest {
+            val locationRepo = FakeEmptyLocationRepository()
+            val net = MobilityNetworkDetails("net-info-hide", "InfoHide", Coordinates(0.0, 0.0), "City", "Country")
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                    networkList = listOf(net),
+                    initialMobilityNetworkId = net.id,
+                )
+            val appStateRepo =
+                FakeEmptyAppStateRepository(
+                    initialDestinationSheetVisibility = DestinationSheetVisibility.PARTIALLY_EXPANDED,
+                    initialTabSelection = DESTINATION,
+                )
+            val favoriteRepo = makeFavoriteRepo()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
+
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                // First open the info sheet
+                vm.onAppBarInfoButtonClick()
+                advanceUntilIdle()
+                assertTrue(vm.uiState.value.isInfoSheetVisible)
+
+                // Then hide it
+                vm.onInfoSheetDidHide()
+                advanceUntilIdle()
+                assertFalse(vm.uiState.value.isInfoSheetVisible)
             } finally {
                 vm.viewModelScope.cancel()
             }

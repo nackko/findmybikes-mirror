@@ -20,6 +20,7 @@
   <string name="here_power">powered by HERE©</string>
   <!-- Prefix for time in status bar. -->
   <string name="il_y_a">⁠⁠</string>
+  <string name="info">info</string>
   <!-- Displayed in the ui next to the open settings button -->
   <string name="location_permission_required">Location permission required</string>
   <!-- Used to build the subtitle in the top bar -->
@@ -35,8 +36,6 @@
   <string name="openstreetmap_power">powered by OpenStreetMap</string>
   <!-- for status bar -->
   <string name="pull_to_refresh">- Pull to refresh</string>
-  <!-- The glyph to use in the destination sheet title -->
-  <string name="question_mark_glyph">?</string>
   <string name="reorder_favorite_list_item_button_content_description">Reorder favorite</string>
   <string name="search_field_clear_button_content_description">Close search</string>
   <!-- Displayed in the search field as a hint -->

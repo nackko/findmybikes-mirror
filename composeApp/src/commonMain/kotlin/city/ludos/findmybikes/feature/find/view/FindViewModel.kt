@@ -68,6 +68,7 @@ import city.ludos.findmybikes.feature.find.view.FindUiEvent.ExpandBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.HideBottomSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.OpenAppSettings
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.PartialExpandBottomSheet
+import city.ludos.findmybikes.feature.find.view.FindUiEvent.PartiallyExpandInfoSheet
 import city.ludos.findmybikes.feature.find.view.FindUiEvent.SetPagerSelection
 import city.ludos.findmybikes.feature.triprecap.ui.TripUiModel
 import findmybikes.composeapp.generated.resources.Res
@@ -368,6 +369,25 @@ internal class FindViewModel(
         destinationSheetVisibility.value = HIDDEN
     }
 
+    internal fun onInfoSheetDidHide() {
+        _uiState.update { currentState ->
+            currentState.copy(
+                isInfoSheetVisible = false,
+            )
+        }
+    }
+
+    internal fun onAppBarInfoButtonClick() {
+        _uiState.update { currentState ->
+            currentState.copy(
+                isInfoSheetVisible = true,
+            )
+        }
+        viewModelScope.launch {
+            _uiEventChannel.send(PartiallyExpandInfoSheet)
+        }
+    }
+
     internal fun onClearButtonClick() {
         clearTripUseCase()
         _uiState.update { previousUiState ->
@@ -533,9 +553,7 @@ internal class FindViewModel(
             .onEach { mobilityNetworkDetails ->
                 _uiState.update { previousUiState ->
                     previousUiState.copy(
-                        topBarTitleMobilityNetworkName = mobilityNetworkDetails?.name,
-                        topBarSubtitleCity = mobilityNetworkDetails?.city,
-                        topBarSubtitleCountry = mobilityNetworkDetails?.country,
+                        topBarTitleMobilityNetworkName = mobilityNetworkDetails?.name.orEmpty(),
                     )
                 }
             }.launchIn(viewModelScope)
@@ -693,10 +711,7 @@ internal class FindViewModel(
 @KoverExclude
 internal data class FindUiState(
     val isProgressIndicatorVisible: Boolean = false,
-    val topBarTitleMobilityNetworkName: String? = null,
-    val topBarSubtitleCity: String? = null,
-    val topBarSubtitleCountry: String? = null,
-    val topBarSubtitle: String? = null,
+    val topBarTitleMobilityNetworkName: String = "",
     val statusBarText: StatusText? = null,
     val statusBarBackgroundColor: Color = Colors.primaryDark,
     val isErrorMessageVisible: Boolean = false,
@@ -707,6 +722,7 @@ internal data class FindUiState(
     val isFavoriteListSaveFabVisible: Boolean = false,
     val isFavoriteListDiscardFabVisible: Boolean = false,
     val isTripOriginRecapVisible: Boolean = true,
+    val isInfoSheetVisible: Boolean = false,
     val isTripRecapVisible: Boolean = false,
     val tripRecap: TripUiModel? = null,
     val isNaughtyButtonVisible: Boolean = false,
@@ -724,6 +740,8 @@ internal sealed class FindUiEvent {
     object PartialExpandBottomSheet : FindUiEvent()
 
     object HideBottomSheet : FindUiEvent()
+
+    object PartiallyExpandInfoSheet : FindUiEvent()
 
     class SetPagerSelection(
         val selection: TabSelection,

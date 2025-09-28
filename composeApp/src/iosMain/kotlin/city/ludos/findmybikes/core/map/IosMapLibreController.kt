@@ -13,9 +13,11 @@ import MapLibre.MLNCoordinateBounds
 import MapLibre.MLNIconTextFit
 import MapLibre.MLNMapCamera
 import MapLibre.MLNMapView
+import MapLibre.MLNMapViewDelegateProtocol
 import MapLibre.MLNOrnamentPositionTopLeft
 import MapLibre.MLNPointFeature
 import MapLibre.MLNShapeSource
+import MapLibre.MLNStyle
 import MapLibre.MLNSymbolStyleLayer
 import MapLibre.MLNTextAnchor
 import MapLibre.MLNUserTrackingModeFollow
@@ -34,7 +36,6 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.cValue
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
-import platform.CoreGraphics.CGAffineTransformMakeScale
 import platform.CoreGraphics.CGContextSetFillColorWithColor
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectMake
@@ -43,6 +44,7 @@ import platform.CoreLocation.CLLocationCoordinate2DMake
 import platform.Foundation.NSData
 import platform.Foundation.NSExpression
 import platform.Foundation.NSPredicate
+import platform.Foundation.NSThread
 import platform.Foundation.NSURL
 import platform.Foundation.NSValue
 import platform.Foundation.dataWithBytes
@@ -56,6 +58,7 @@ import platform.UIKit.UIGraphicsGetImageFromCurrentImageContext
 import platform.UIKit.UIImage
 import platform.UIKit.valueWithCGPoint
 import platform.UIKit.valueWithUIEdgeInsets
+import platform.darwin.NSObject
 import kotlin.math.PI
 import kotlin.math.ln
 import kotlin.math.log2
@@ -67,6 +70,10 @@ import kotlin.math.sin
 class IosMapLibreController(
     private val map: MLNMapView,
 ) : MapController {
+    private var pendingStyleBlocks = mutableListOf<(MLNStyle) -> Unit>()
+    private var proxyDelegate: NSObject? = null
+    private var previousDelegate: MLNMapViewDelegateProtocol? = null
+
     override fun setStyle(styleUrl: MapStyleUrl) {
         map.setStyleURL(
             styleURL = NSURL(string = styleUrl.url),
@@ -77,167 +84,176 @@ class IosMapLibreController(
         map.logoViewPosition = MLNOrnamentPositionTopLeft
         map.logoViewMargins = CGPointMake(5.0, 5.0)
 
-        // Set attribution position and margins (CGPoint with x and y offsets)
-        map.attributionButtonPosition = MLNOrnamentPositionTopLeft
-        map.attributionButtonMargins = CGPointMake(2.0, 27.0)
-        map.attributionButton.transform = CGAffineTransformMakeScale(0.75, 0.75)
+        map.attributionButton.hidden = true
     }
 
     override fun setCircleMarkerList(circleMarkerInfoList: List<CircleMarkerInfo>) {
-        val style = map.style ?: return
+        runWhenStyleReady { style ->
 
-        style.layerWithIdentifier(CIRCLES_LAYER_ID)?.let { layer ->
-            style.removeLayer(layer)
+            style.layerWithIdentifier(CIRCLES_LAYER_ID)?.let { layer ->
+                style.removeLayer(layer)
+            }
+            style.sourceWithIdentifier(CIRCLES_SOURCE_ID)?.let { source ->
+                style.removeSource(source)
+            }
+
+            val features = buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList = circleMarkerInfoList)
+
+            val source =
+                MLNShapeSource(
+                    identifier = CIRCLES_SOURCE_ID,
+                    features = features,
+                    options = null,
+                )
+            style.addSource(source)
+
+            style.layerWithIdentifier(identifier = TRIP_MARKERS_LAYER_ID)?.let { originLayer ->
+                style.insertLayer(layer = buildLayer(source), belowLayer = originLayer)
+            } ?: style.addLayer(layer = buildLayer(source))
         }
-        style.sourceWithIdentifier(CIRCLES_SOURCE_ID)?.let { source ->
-            style.removeSource(source)
-        }
-
-        val features = buildGeoJsonWithMarkersStyleAsProperty(styledMarkerList = circleMarkerInfoList)
-
-        val source =
-            MLNShapeSource(
-                identifier = CIRCLES_SOURCE_ID,
-                features = features,
-                options = null,
-            )
-        style.addSource(source)
-
-        style.layerWithIdentifier(identifier = TRIP_MARKERS_LAYER_ID)?.let { originLayer ->
-            style.insertLayer(layer = buildLayer(source), belowLayer = originLayer)
-        } ?: style.addLayer(layer = buildLayer(source))
     }
 
     override fun setTripStepMarkerList(tripStepMarkerList: List<TripStepMarkerInfo>) {
-        val style = map.style ?: return
+        runWhenStyleReady { style ->
 
-        // Add all unique icons to the style
-        tripStepMarkerList.forEach { markerInfo ->
-            if (style.imageForName(name = markerInfo.iconId) == null) {
-                // Decode PNG bytes into a UIImage
-                val nsData =
-                    markerInfo.iconData!!.usePinned { pinned ->
-                        NSData.dataWithBytes(bytes = pinned.addressOf(index = 0), length = markerInfo.iconData!!.size.toULong())
-                    }
-                val uiImage = UIImage.imageWithData(nsData)
-                uiImage?.let { style.setImage(image = it, forName = markerInfo.iconId) }
-            }
-        }
-
-        // Add text background image if it doesn't exist
-        if (style.imageForName(name = TRIP_MARKER_TEXT_BACKGROUND_ID) == null) {
-            val backgroundImage = createWhiteBoxBitmap()
-            backgroundImage?.let {
-                style.setImage(image = it, forName = TRIP_MARKER_TEXT_BACKGROUND_ID)
-            }
-        }
-
-        // Remove existing layers and source
-        style.layerWithIdentifier(identifier = TRIP_MARKERS_TEXT_LAYER_ID)?.let { layer -> style.removeLayer(layer = layer) }
-        style.layerWithIdentifier(identifier = TRIP_MARKERS_LAYER_ID)?.let { layer -> style.removeLayer(layer = layer) }
-        style.sourceWithIdentifier(identifier = TRIP_MARKERS_SOURCE_ID)?.let { source -> style.removeSource(source = source) }
-
-        // Create features for all markers
-        val features =
-            tripStepMarkerList.map { markerInfo ->
-                MLNPointFeature().apply {
-                    setCoordinate(
-                        CLLocationCoordinate2DMake(
-                            latitude = markerInfo.coordinates.latitude,
-                            longitude = markerInfo.coordinates.longitude,
-                        ),
-                    )
-                    // Add properties to each feature for individual styling
-                    val attributesMap =
-                        mutableMapOf<Any?, Any?>(
-                            "iconId" to markerInfo.iconId,
-                            "iconScale" to markerInfo.iconScaleIOS,
-                            "iconOffset" to markerInfo.iconOffset.map { value -> value * TRIP_ICONS_OFFSET_SCALE_FACTOR },
-                        )
-
-                    // Only add textLabel if text exists
-                    markerInfo.text?.let { text ->
-                        attributesMap["textLabel"] = text
-                    }
-
-                    attributes = attributesMap
+            // Add all unique icons to the style
+            tripStepMarkerList.forEach { markerInfo ->
+                if (style.imageForName(name = markerInfo.iconId) == null) {
+                    // Decode PNG bytes into a UIImage
+                    val nsData =
+                        markerInfo.iconData!!.usePinned { pinned ->
+                            NSData.dataWithBytes(
+                                bytes = pinned.addressOf(index = 0),
+                                length = markerInfo.iconData!!.size.toULong(),
+                            )
+                        }
+                    val uiImage = UIImage.imageWithData(nsData)
+                    uiImage?.let { style.setImage(image = it, forName = markerInfo.iconId) }
                 }
             }
 
-        // Add unified source with all features
-        val source =
-            MLNShapeSource(
-                identifier = TRIP_MARKERS_SOURCE_ID,
-                features = features,
-                options = null,
-            )
-        style.addSource(source = source)
-
-        // Create unified symbol layer with data-driven styling
-        val symbolLayer =
-            MLNSymbolStyleLayer(
-                identifier = TRIP_MARKERS_LAYER_ID,
-                source = source,
-            ).apply {
-                // Use iconId from feature properties
-                iconImageName = NSExpression.expressionForKeyPath(keyPath = "iconId")
-
-                // Use dynamic size from feature properties
-                iconScale = NSExpression.expressionForKeyPath(keyPath = "iconScale")
-
-                // Use dynamic offset from feature properties
-                iconOffset = NSExpression.expressionForKeyPath(keyPath = "iconOffset")
-
-                // Allow overlap and ignore placement
-                iconAllowsOverlap = NSExpression.expressionForConstantValue(obj = true)
-                iconIgnoresPlacement = NSExpression.expressionForConstantValue(obj = true)
+            // Add text background image if it doesn't exist
+            if (style.imageForName(name = TRIP_MARKER_TEXT_BACKGROUND_ID) == null) {
+                val backgroundImage = createWhiteBoxBitmap()
+                backgroundImage?.let {
+                    style.setImage(image = it, forName = TRIP_MARKER_TEXT_BACKGROUND_ID)
+                }
             }
 
-        // Create text layer with background
-        val textLayer =
-            MLNSymbolStyleLayer(
-                identifier = TRIP_MARKERS_TEXT_LAYER_ID,
-                source = source,
-            ).apply {
-                // Background
-                iconImageName = NSExpression.expressionForConstantValue(obj = TRIP_MARKER_TEXT_BACKGROUND_ID)
-                iconTextFit =
-                    NSExpression.expressionForConstantValue(
-                        obj =
-                            NSValue.valueWithMLNIconTextFit(
-                                MLNIconTextFit.MLNIconTextFitBoth,
+            // Remove existing layers and source
+            style
+                .layerWithIdentifier(identifier = TRIP_MARKERS_TEXT_LAYER_ID)
+                ?.let { layer -> style.removeLayer(layer = layer) }
+            style
+                .layerWithIdentifier(identifier = TRIP_MARKERS_LAYER_ID)
+                ?.let { layer -> style.removeLayer(layer = layer) }
+            style
+                .sourceWithIdentifier(identifier = TRIP_MARKERS_SOURCE_ID)
+                ?.let { source -> style.removeSource(source = source) }
+
+            // Create features for all markers
+            val features =
+                tripStepMarkerList.map { markerInfo ->
+                    MLNPointFeature().apply {
+                        setCoordinate(
+                            CLLocationCoordinate2DMake(
+                                latitude = markerInfo.coordinates.latitude,
+                                longitude = markerInfo.coordinates.longitude,
                             ),
-                    )
-                iconTextFitPadding =
-                    NSExpression.expressionForConstantValue(
-                        obj = NSValue.valueWithUIEdgeInsets(UIEdgeInsetsMake(0.0, 2.0, 0.0, 2.0)),
-                    )
+                        )
+                        // Add properties to each feature for individual styling
+                        val attributesMap =
+                            mutableMapOf<Any?, Any?>(
+                                "iconId" to markerInfo.iconId,
+                                "iconScale" to markerInfo.iconScaleIOS,
+                                "iconOffset" to markerInfo.iconOffset.map { value -> value * TRIP_ICONS_OFFSET_SCALE_FACTOR },
+                            )
 
-                // Text properties
-                text = NSExpression.expressionForKeyPath(keyPath = "textLabel")
-                textFontNames = NSExpression.expressionForConstantValue(obj = listOf(".SFUIText-Bold", "system"))
-                textFontSize = NSExpression.expressionForConstantValue(obj = 15.0)
-                textColor = NSExpression.expressionForConstantValue(obj = UIColor.blackColor)
-                textOffset = NSExpression.expressionForConstantValue(obj = NSValue.valueWithCGPoint(CGPointMake(0.0, -2.7)))
-                textAnchor =
-                    NSExpression.expressionForConstantValue(obj = NSValue.valueWithMLNTextAnchor(MLNTextAnchor.MLNTextAnchorBottom))
+                        // Only add textLabel if text exists
+                        markerInfo.text?.let { text ->
+                            attributesMap["textLabel"] = text
+                        }
 
-                // Allow overlap and ignore placement
-                textAllowsOverlap = NSExpression.expressionForConstantValue(obj = true)
-                textIgnoresPlacement = NSExpression.expressionForConstantValue(obj = true)
-                iconAllowsOverlap = NSExpression.expressionForConstantValue(obj = true)
-                iconIgnoresPlacement = NSExpression.expressionForConstantValue(obj = true)
+                        attributes = attributesMap
+                    }
+                }
 
-                // Filter to only show features with textLabel
-                predicate = NSPredicate.predicateWithFormat("textLabel != nil")
-            }
+            // Add unified source with all features
+            val source =
+                MLNShapeSource(
+                    identifier = TRIP_MARKERS_SOURCE_ID,
+                    features = features,
+                    options = null,
+                )
+            style.addSource(source = source)
 
-        // Insert layers above the circle layer
-        style.layerWithIdentifier(identifier = CIRCLES_LAYER_ID)?.let { circleLayer ->
-            style.insertLayer(symbolLayer, aboveLayer = circleLayer)
-        } ?: style.addLayer(symbolLayer)
+            // Create unified symbol layer with data-driven styling
+            val symbolLayer =
+                MLNSymbolStyleLayer(
+                    identifier = TRIP_MARKERS_LAYER_ID,
+                    source = source,
+                ).apply {
+                    // Use iconId from feature properties
+                    iconImageName = NSExpression.expressionForKeyPath(keyPath = "iconId")
 
-        style.insertLayer(textLayer, aboveLayer = symbolLayer)
+                    // Use dynamic size from feature properties
+                    iconScale = NSExpression.expressionForKeyPath(keyPath = "iconScale")
+
+                    // Use dynamic offset from feature properties
+                    iconOffset = NSExpression.expressionForKeyPath(keyPath = "iconOffset")
+
+                    // Allow overlap and ignore placement
+                    iconAllowsOverlap = NSExpression.expressionForConstantValue(obj = true)
+                    iconIgnoresPlacement = NSExpression.expressionForConstantValue(obj = true)
+                }
+
+            // Create text layer with background
+            val textLayer =
+                MLNSymbolStyleLayer(
+                    identifier = TRIP_MARKERS_TEXT_LAYER_ID,
+                    source = source,
+                ).apply {
+                    // Background
+                    iconImageName = NSExpression.expressionForConstantValue(obj = TRIP_MARKER_TEXT_BACKGROUND_ID)
+                    iconTextFit =
+                        NSExpression.expressionForConstantValue(
+                            obj =
+                                NSValue.valueWithMLNIconTextFit(
+                                    MLNIconTextFit.MLNIconTextFitBoth,
+                                ),
+                        )
+                    iconTextFitPadding =
+                        NSExpression.expressionForConstantValue(
+                            obj = NSValue.valueWithUIEdgeInsets(UIEdgeInsetsMake(0.0, 2.0, 0.0, 2.0)),
+                        )
+
+                    // Text properties
+                    text = NSExpression.expressionForKeyPath(keyPath = "textLabel")
+                    textFontNames = NSExpression.expressionForConstantValue(obj = listOf(".SFUIText-Bold", "system"))
+                    textFontSize = NSExpression.expressionForConstantValue(obj = 15.0)
+                    textColor = NSExpression.expressionForConstantValue(obj = UIColor.blackColor)
+                    textOffset =
+                        NSExpression.expressionForConstantValue(obj = NSValue.valueWithCGPoint(CGPointMake(0.0, -2.7)))
+                    textAnchor =
+                        NSExpression.expressionForConstantValue(obj = NSValue.valueWithMLNTextAnchor(MLNTextAnchor.MLNTextAnchorBottom))
+
+                    // Allow overlap and ignore placement
+                    textAllowsOverlap = NSExpression.expressionForConstantValue(obj = true)
+                    textIgnoresPlacement = NSExpression.expressionForConstantValue(obj = true)
+                    iconAllowsOverlap = NSExpression.expressionForConstantValue(obj = true)
+                    iconIgnoresPlacement = NSExpression.expressionForConstantValue(obj = true)
+
+                    // Filter to only show features with textLabel
+                    predicate = NSPredicate.predicateWithFormat("textLabel != nil")
+                }
+
+            // Insert layers above the circle layer
+            style.layerWithIdentifier(identifier = CIRCLES_LAYER_ID)?.let { circleLayer ->
+                style.insertLayer(symbolLayer, aboveLayer = circleLayer)
+            } ?: style.addLayer(symbolLayer)
+
+            style.insertLayer(textLayer, aboveLayer = symbolLayer)
+        }
     }
 
     override fun animateToFrame(
@@ -245,19 +261,20 @@ class IosMapLibreController(
         animationDurationMillis: Int,
         paddings: CameraPadding.DirectionalCameraPadding,
     ) {
-        map.style ?: return
+        runWhenStyleReady { _ ->
 
-        val bounds = calculateBounds(coordinateListToFrame)
+            val bounds = calculateBounds(coordinateListToFrame)
 
-        val durationSeconds = animationDurationMillis.toDouble() / 1_000.0
+            val durationSeconds = animationDurationMillis.toDouble() / 1_000.0
 
-        val targetCamera = map.computeCameraForBoundsWithPadding(bounds, paddings)
-        if (targetCamera != null) {
-            map.flyToCamera(
-                camera = targetCamera,
-                withDuration = durationSeconds,
-                completionHandler = null,
-            )
+            val targetCamera = map.computeCameraForBoundsWithPadding(bounds, paddings)
+            if (targetCamera != null) {
+                map.flyToCamera(
+                    camera = targetCamera,
+                    withDuration = durationSeconds,
+                    completionHandler = null,
+                )
+            }
         }
     }
 
@@ -373,21 +390,22 @@ class IosMapLibreController(
         animationDurationMillis: Int,
         paddings: CameraPadding.DirectionalCameraPadding,
     ) {
-        map.style ?: return
+        runWhenStyleReady { _ ->
 
-        map.userLocation?.location?.coordinate?.let { userCoordinate ->
-            val userLat = userCoordinate.useContents { latitude }
-            val userLon = userCoordinate.useContents { longitude }
+            map.userLocation?.location?.coordinate?.let { userCoordinate ->
+                val userLat = userCoordinate.useContents { latitude }
+                val userLon = userCoordinate.useContents { longitude }
 
-            animateToFrame(
-                coordinateListToFrame =
-                    listOf(
-                        Coordinates(userLat, userLon),
-                        toFrame,
-                    ),
-                animationDurationMillis = animationDurationMillis,
-                paddings = paddings,
-            )
+                animateToFrame(
+                    coordinateListToFrame =
+                        listOf(
+                            Coordinates(userLat, userLon),
+                            toFrame,
+                        ),
+                    animationDurationMillis = animationDurationMillis,
+                    paddings = paddings,
+                )
+            }
         }
     }
 
@@ -505,6 +523,49 @@ class IosMapLibreController(
                         ),
                 )
         }
+
+    private fun runWhenStyleReady(block: (MLNStyle) -> Unit) {
+        check(NSThread.isMainThread()) { "Map/style operations must run on the main thread" }
+
+        val styleNow = map.style
+        if (styleNow != null) {
+            block(styleNow)
+            return
+        }
+
+        // Queue the work until the style loads
+        pendingStyleBlocks.add(block)
+
+        // Already waiting? don't replace the proxy
+        if (proxyDelegate != null) return
+
+        val prev = map.delegate
+        previousDelegate = prev
+
+        val proxy =
+            object : NSObject(), MLNMapViewDelegateProtocol {
+                override fun mapView(
+                    mapView: MLNMapView,
+                    didFinishLoadingStyle: MLNStyle,
+                ) {
+                    // Flush queued blocks
+                    val toRun = pendingStyleBlocks
+                    pendingStyleBlocks = mutableListOf()
+                    toRun.forEach { it(didFinishLoadingStyle) }
+
+                    // Forward to previous delegate if present
+                    previousDelegate?.mapView(mapView, didFinishLoadingStyle)
+
+                    // Restore previous delegate (one-shot behavior like Android getStyle { })
+                    map.delegate = previousDelegate
+                    previousDelegate = null
+                    proxyDelegate = null
+                }
+            }
+
+        proxyDelegate = proxy
+        map.delegate = proxy
+    }
 
     internal fun startUserLocationTracking() {
         map.showsUserLocation = true

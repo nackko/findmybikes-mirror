@@ -10,31 +10,39 @@ package city.ludos.findmybikes.feature.find.ui.component
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.zIndex
 import city.ludos.findmybikes.core.design.layout.Padding
+import city.ludos.findmybikes.core.design.layout.Padding.Medium
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.feature.find.ui.component.FindTabResources.DESTINATION
 import city.ludos.findmybikes.feature.map.view.ui.FindMapView
-import city.ludos.findmybikes.feature.triprecap.ui.TripRecapView
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FindContent(
     statusBarText: StatusText?,
     statusBarBackgroundColor: Color,
     onTabSelected: (TabSelection) -> Unit,
     currentTabSelection: TabSelection,
-    isTripRecapVisible: Boolean,
     isTripOriginRecapVisible: Boolean,
     isClearFloatingActionButtonVisible: Boolean,
     isAddToFavoriteFloatingActionButtonVisible: Boolean,
@@ -45,16 +53,12 @@ internal fun FindContent(
     Scaffold(
         modifier = modifier,
         floatingActionButton = {
-            Column {
+            Row {
                 FindAddFavoriteActionButton(
                     onclick = onAddFavoriteButtonClick,
                     isVisible = isAddToFavoriteFloatingActionButtonVisible,
                 )
-                Spacer(
-                    modifier =
-                        Modifier
-                            .height(Padding.Small.L),
-                )
+                Spacer(Modifier.width(Padding.Small.L))
                 FindClearActionButton(
                     onclick = onClearButtonClick,
                     isVisible = isClearFloatingActionButtonVisible,
@@ -63,54 +67,87 @@ internal fun FindContent(
         },
     ) { _ ->
         Column(
-            modifier =
-                modifier
-                    .fillMaxSize(),
+            modifier
+                .fillMaxSize(),
         ) {
-            FindStatusBar(
-                statusText = statusBarText,
+            val pagerState =
+                rememberPagerState(
+                    initialPage = DESTINATION.ordinal,
+                    pageCount = { FindTabResources.entries.size },
+                )
+
+            Box(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .background(color = statusBarBackgroundColor),
+                        .weight(0.60f),
+            ) {
+                FindMapView(Modifier.matchParentSize())
+
+                // Trip recap overlay
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = isTripOriginRecapVisible,
+                    enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                ) {
+                    FindTripOriginRecap(
+                        modifier =
+                            Modifier
+                                .matchParentSize()
+                                .background(MaterialTheme.colorScheme.inverseSurface)
+                                .padding(top = Medium.M)
+                                .zIndex(1f),
+                    )
+                }
+
+                // Status bar shown on top of the recap
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = isTripOriginRecapVisible,
+                    enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                    exit = slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .zIndex(2f),
+                ) {
+                    FindStatusBar(
+                        statusText = statusBarText,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(statusBarBackgroundColor),
+                    )
+                }
+            }
+
+            // Status bar shown when recap is hidden (optional: give it a gentle slide/fade in)
+            AnimatedVisibility(
+                visible = !isTripOriginRecapVisible,
+                enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
+                exit = fadeOut(),
+            ) {
+                FindStatusBar(
+                    statusText = statusBarText,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(statusBarBackgroundColor),
+                )
+            }
+
+            FindTabRow(
+                modifier = Modifier.fillMaxWidth(),
+                pagerState = pagerState,
             )
             FindHorizontalPager(
                 onPageSelected = onTabSelected,
                 currentTabSelection = currentTabSelection,
-                isTripOriginRecapVisible = isTripOriginRecapVisible,
+                pagerState = pagerState,
                 modifier =
                     Modifier
                         .weight(1f)
                         .fillMaxWidth(),
             )
-
-            FindMapView(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-            )
-        }
-
-        Box(
-            contentAlignment = Alignment.BottomStart,
-            modifier =
-                Modifier
-                    .fillMaxSize(),
-        ) {
-            AnimatedVisibility(
-                visible = isTripRecapVisible,
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                TripRecapView(
-                    modifier =
-                        Modifier
-                            .testTag(tag = TRIP_RECAP_VIEW_TEST_TAG),
-                )
-            }
         }
     }
 }
-
-internal const val TRIP_RECAP_VIEW_TEST_TAG = "FindContent:TripRecapView"

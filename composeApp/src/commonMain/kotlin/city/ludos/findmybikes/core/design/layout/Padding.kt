@@ -39,3 +39,11 @@ object Padding {
         val L = 120.dp
     }
 }
+
+expect object CameraPadding {
+    val topMapLibreLogo: Int
+    val startMin: Int
+    val bottomMin: Int
+    val endMin: Int
+    val endTripRecap: Int
+}

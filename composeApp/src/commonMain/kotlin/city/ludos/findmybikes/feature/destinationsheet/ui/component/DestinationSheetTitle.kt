@@ -18,7 +18,7 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 internal fun DestinationSheetTitle(modifier: Modifier = Modifier) {
     Image(
-        painterResource(resource = Icons.Pin.Destination.default),
+        painterResource(resource = Icons.Pin.Destination.inverse),
         contentDescription = null,
         modifier =
             modifier

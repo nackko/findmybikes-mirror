@@ -7,7 +7,12 @@
 
 package city.ludos.findmybikes.feature.find.ui.component
 
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
@@ -17,6 +22,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
+import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
@@ -45,9 +51,6 @@ import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLoca
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
 import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel
-import city.ludos.findmybikes.feature.originrecap.data.DefaultTripOriginRecapStylingStrategy
-import city.ludos.findmybikes.feature.originrecap.domain.usecase.GetTripOriginRecapStylingUseCase
-import city.ludos.findmybikes.feature.originrecap.domain.usecase.TripOriginRecapStylingStrategy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestScope
 import org.koin.core.KoinApplication
@@ -105,8 +108,6 @@ class FindHorizontalPagerTest {
                             scope = get(),
                         )
                     }
-                    single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
-                    single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
                     single { GetStationStatusByIdFlowUseCase(repository = get()) }
                     single {
                         OriginListViewModel(
@@ -154,7 +155,7 @@ class FindHorizontalPagerTest {
     }
 
     @Test
-    fun `display expected content when trip origin recap visible`() =
+    fun `renders root and pager for DESTINATION tab`() =
         runComposeUiTest {
             var selected: TabSelection? = null
 
@@ -162,22 +163,29 @@ class FindHorizontalPagerTest {
                 CompositionLocalProvider(
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
+                    val pagerState =
+                        rememberPagerState(
+                            initialPage = DESTINATION.ordinal,
+                            pageCount = { FindTabResources.entries.size },
+                        )
                     FindHorizontalPager(
                         onPageSelected = { selected = it },
-                        isTripOriginRecapVisible = true,
                         currentTabSelection = DESTINATION,
+                        pagerState = pagerState,
                     )
                 }
             }
 
+            // onPageSelected should eventually receive DESTINATION
             assertEquals(DESTINATION, selected)
             onNodeWithTag(ROOT_COLUMN_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(HORIZONTAL_PAGER_TAG, useUnmergedTree = true).assertIsDisplayed()
-            onNodeWithTag(DESTINATION_TAB_TAG, useUnmergedTree = true).assertIsDisplayed()
+            // Origin tab content tag should not be present on DESTINATION page
+            onNodeWithTag(ORIGIN_TAB_TAG, useUnmergedTree = true).assertDoesNotExist()
         }
 
     @Test
-    fun `destination tab shows destination list when recap not visible`() =
+    fun `shows origin tab content when currentTabSelection is ORIGIN`() =
         runComposeUiTest {
             var selected: TabSelection? = null
 
@@ -185,17 +193,54 @@ class FindHorizontalPagerTest {
                 CompositionLocalProvider(
                     LocalViewModelStoreOwner provides testViewModelStoreOwner,
                 ) {
+                    val pagerState =
+                        rememberPagerState(
+                            initialPage = ORIGIN.ordinal,
+                            pageCount = { FindTabResources.entries.size },
+                        )
                     FindHorizontalPager(
                         onPageSelected = { selected = it },
-                        isTripOriginRecapVisible = false,
-                        currentTabSelection = DESTINATION,
+                        currentTabSelection = ORIGIN,
+                        pagerState = pagerState,
                     )
                 }
             }
 
-            assertEquals(DESTINATION, selected)
+            assertEquals(ORIGIN, selected)
             onNodeWithTag(ROOT_COLUMN_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(HORIZONTAL_PAGER_TAG, useUnmergedTree = true).assertIsDisplayed()
-            onNodeWithTag(DESTINATION_TAB_TAG, useUnmergedTree = true).assertDoesNotExist()
+            onNodeWithTag(ORIGIN_TAB_TAG, useUnmergedTree = true).assertIsDisplayed()
+        }
+
+    @Test
+    fun `updates selected page when currentTabSelection changes`() =
+        runComposeUiTest {
+            var lastSelected: TabSelection? = null
+            lateinit var current: MutableState<TabSelection>
+            lateinit var pagerState: PagerState
+
+            setContent {
+                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
+                    current = remember { mutableStateOf(ORIGIN) }
+                    pagerState =
+                        rememberPagerState(
+                            initialPage = ORIGIN.ordinal,
+                            pageCount = { FindTabResources.entries.size },
+                        )
+                    FindHorizontalPager(
+                        onPageSelected = { lastSelected = it },
+                        currentTabSelection = current.value,
+                        pagerState = pagerState,
+                    )
+                }
+            }
+
+            // Flip after first composition
+            runOnIdle { current.value = DESTINATION }
+
+            waitUntil(null, 5_000) { lastSelected == DESTINATION && !pagerState.isScrollInProgress }
+
+            assertEquals(DESTINATION, lastSelected)
+            onNodeWithTag(HORIZONTAL_PAGER_TAG, useUnmergedTree = true).assertIsDisplayed()
         }
 }

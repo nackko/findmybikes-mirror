@@ -83,9 +83,10 @@ class AndroidMapLibreController(
     override fun setStyle(styleUrl: MapStyleUrl) {
         map.setStyle(Style.Builder().fromUri(styleUrl.url)) {
             map.uiSettings.apply {
-                logoGravity = Gravity.TOP
+                isAttributionEnabled = false
+                logoGravity = Gravity.START
                 attributionGravity = Gravity.TOP
-                setLogoMargins(10, 20, 0, 0)
+                setLogoMargins(10, 20, 10, 0)
                 setAttributionMargins(10, 90, 0, 0)
             }
         }

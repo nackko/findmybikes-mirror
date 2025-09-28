@@ -46,6 +46,8 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun OriginListContent(
+    modifier: Modifier = Modifier,
+    nameHeaderText: String,
     stationList: List<ListItemUiModel>,
     selectedStationId: String,
     isRefreshing: Boolean,
@@ -61,7 +63,6 @@ internal fun OriginListContent(
     ) -> RowStyling,
     onPullToRefresh: () -> Unit,
     onRowClick: (StationId) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     ListPullRefreshBox(
         isRefreshing = isRefreshing,
@@ -85,6 +86,7 @@ internal fun OriginListContent(
                 durationIconContentDescription = stringResource(resource = Res.string.walk_duration_header_content_description),
                 availabilityIconPainter = painterResource(resource = Icons.Bike.Plain.default),
                 availabilityIconContentDescription = stringResource(resource = Res.string.vehicle_availability_count),
+                nameText = nameHeaderText,
                 modifier =
                     Modifier
                         .testTag(tag = ORIGIN_CONTENT_HEADER_ROW_TAG)
@@ -137,6 +139,7 @@ private fun StationListPreview() {
             onPullToRefresh = { },
             isSystemInDarkTheme = false,
             headerIcon = WALK,
+            nameHeaderText = "Name",
         )
     }
 }

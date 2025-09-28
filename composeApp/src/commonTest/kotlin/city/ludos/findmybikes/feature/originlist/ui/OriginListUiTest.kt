@@ -40,6 +40,7 @@ class OriginListUiTest {
                     onPullToRefresh = {},
                     onRowClick = {},
                     headerIcon = ListHeaderIcon.WALK,
+                    nameHeaderText = "Lorem ipsum",
                 )
             }
 
@@ -61,6 +62,7 @@ class OriginListUiTest {
                     onPullToRefresh = {},
                     onRowClick = {},
                     headerIcon = ListHeaderIcon.WALK,
+                    nameHeaderText = "Lorem ipsum",
                 )
             }
 
@@ -82,6 +84,7 @@ class OriginListUiTest {
                     onPullToRefresh = {},
                     onRowClick = {},
                     headerIcon = ListHeaderIcon.WALK,
+                    nameHeaderText = "Lorem ipsum",
                 )
             }
 
@@ -105,6 +108,7 @@ class OriginListUiTest {
                     onPullToRefresh = { refreshCalled = true },
                     onRowClick = { },
                     headerIcon = ListHeaderIcon.WALK,
+                    nameHeaderText = "Lorem ipsum",
                 )
             }
 
@@ -144,6 +148,7 @@ class OriginListUiTest {
                     onPullToRefresh = { },
                     onRowClick = { clickedStationId = it },
                     headerIcon = ListHeaderIcon.WALK,
+                    nameHeaderText = "Lorem ipsum",
                 )
             }
 

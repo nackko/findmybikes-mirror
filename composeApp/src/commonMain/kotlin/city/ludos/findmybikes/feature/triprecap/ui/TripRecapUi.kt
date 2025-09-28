@@ -7,11 +7,11 @@
 
 package city.ludos.findmybikes.feature.triprecap.ui
 
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.feature.triprecap.ui.component.TripRecapCard
@@ -52,12 +52,14 @@ internal fun TripRecapUi(
     modifier: Modifier = Modifier,
 ) {
     TripRecapCard(
+        modifier =
+            modifier
+                .testTag(tag = TRIP_RECAP_VIEW_TEST_TAG),
         tripUiModel = tripRecapModel,
         onDirectionsFirstLeg = onDirectionsFirstLeg,
         onDirectionsSecondLeg = onDirectionsSecondLeg,
         onDirectionsThirdLeg = onDirectionsThirdLeg,
-        modifier =
-            modifier
-                .navigationBarsPadding(),
     )
 }
+
+internal const val TRIP_RECAP_VIEW_TEST_TAG = "TripRecapUi:TripRecapCard"

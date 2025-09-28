@@ -89,7 +89,6 @@ fun ListItemRow(
         }
         Box(
             modifier = Modifier.weight(NAME_COLUMN_WIDTH_PERCENTAGE),
-            contentAlignment = Alignment.Center,
         ) {
             ListContentItemName(
                 text = station.name,

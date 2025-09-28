@@ -155,7 +155,7 @@ internal class OriginListViewModel(
         getTripDestinationUseCase()
             .flatMapLatest { destination ->
                 if (destination == null) {
-                    flowOf(WALK)
+                    flowOf(destination to WALK)
                 } else {
                     getCurrentMobilityNetworkDetailsFlowUseCase()
                         .filterNotNull()
@@ -164,12 +164,17 @@ internal class OriginListViewModel(
                                 mobilityNetworkId = details.id,
                                 destination = destination,
                             ).map { isFavorite ->
-                                if (isFavorite) FAVORITE else SEARCH
+                                destination to if (isFavorite) FAVORITE else SEARCH
                             }
                         }
                 }
-            }.onEach { icon ->
-                _uiState.update { prev -> prev.copy(listHeaderIcon = icon) }
+            }.onEach { (destination, icon) ->
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        listHeaderIcon = icon,
+                        nameHeaderText = if (destination !is TripStep.Destination.DestinationStation) destination?.name.orEmpty() else "",
+                    )
+                }
             }.launchIn(viewModelScope)
     }
 
@@ -316,4 +321,5 @@ internal data class OriginListUiState(
     val selectedRowBackground: Color = Transparent,
     val mobilityNetworkStationList: List<ListItemUiModel> = emptyList(),
     val listHeaderIcon: ListHeaderIcon = WALK,
+    val nameHeaderText: String = "",
 )

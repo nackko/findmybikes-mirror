@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.BottomSheetScaffoldState
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,6 +56,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.design.layout.Padding.Small
+import city.ludos.findmybikes.core.design.layout.Size
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.feature.destinationsheet.ui.DestinationSheetView
@@ -181,7 +185,12 @@ internal fun FindView(modifier: Modifier = Modifier) {
         permissionStatus = permissionState.status,
         titleMobilityNetworkName = uiState.topBarTitleMobilityNetworkName,
         statusBarText = uiState.statusBarText,
-        statusBarBackgroundColor = uiState.statusBarBackgroundColor,
+        statusBarBackgroundColor =
+            if (uiState.isDataOutdated) {
+                MaterialTheme.colorScheme.secondary
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
         isProgressIndicatorVisible = uiState.isProgressIndicatorVisible,
         isErrorMessageVisible = uiState.isErrorMessageVisible,
         errorMessage = uiState.errorMessage,
@@ -193,7 +202,6 @@ internal fun FindView(modifier: Modifier = Modifier) {
         isEditFavoriteListFloatingActionButtonVisible = uiState.isFavoriteListEditFabVisible,
         isFavoriteListSaveFabVisible = uiState.isFavoriteListSaveFabVisible,
         isFavoriteListDiscardFabVisible = uiState.isFavoriteListDiscardFabVisible,
-        isTripRecapVisible = uiState.isTripRecapVisible,
         isTripOriginRecapVisible = uiState.isTripOriginRecapVisible,
         onClearButtonClick = viewModel::onClearButtonClick,
         onEditFavoriteListFloatingActionButtonClick = viewModel::onEditFavoriteListButtonClick,
@@ -248,7 +256,6 @@ internal fun FindUi(
     errorMessage: String?,
     isDestinationSheetSwipeEnabled: Boolean,
     isNaughtyButtonVisible: Boolean,
-    isTripRecapVisible: Boolean,
     isTripOriginRecapVisible: Boolean,
     onNaughtyButtonClick: () -> Unit,
     permissionStatus: PermissionStatus,
@@ -349,7 +356,12 @@ internal fun FindUi(
                 },
                 sheetPeekHeight = sheetPeekHeight,
                 sheetSwipeEnabled = isDestinationSheetSwipeEnabled,
-                sheetContainerColor = MaterialTheme.colorScheme.inverseSurface,
+                sheetContainerColor = MaterialTheme.colorScheme.surface,
+                sheetDragHandle = {
+                    BottomSheetDefaults.DragHandle(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                },
                 sheetContent = {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val density = LocalDensity.current
@@ -383,14 +395,21 @@ internal fun FindUi(
                     modifier =
                         Modifier
                             .fillMaxSize(),
-                    contentAlignment = TopCenter,
+                    contentAlignment = Center,
                 ) {
                     when {
-                        isProgressIndicatorVisible -> // component -- unused for now see FMB-62
+                        isNaughtyButtonVisible -> {
+                            FindNaughtyButton(
+                                onClick = onNaughtyButtonClick,
+                            )
+                        }
+
+                        isProgressIndicatorVisible -> // component -- see FMB-62
                             CircularProgressIndicator(
                                 modifier =
                                     Modifier
-                                        .testTag(tag = PROGRESS_TAG),
+                                        .testTag(tag = PROGRESS_TAG)
+                                        .size(Size.Large.L),
                             )
 
                         isErrorMessageVisible ->
@@ -400,16 +419,6 @@ internal fun FindUi(
                                     Modifier
                                         .testTag(tag = ERROR_TAG),
                             )
-
-                        isNaughtyButtonVisible -> {
-                            FindNaughtyButton(
-                                onClick = onNaughtyButtonClick,
-                                modifier =
-                                    Modifier
-                                        .testTag(tag = NAUGHTY_BUTTON_TAG),
-                            )
-                        }
-
                         else -> {
                             FindContent(
                                 onTabSelected = { newTab ->
@@ -421,7 +430,6 @@ internal fun FindUi(
                                 onAddFavoriteButtonClick = onAddFavoriteButtonClick,
                                 isClearFloatingActionButtonVisible = isClearFloatingActionButtonVisible,
                                 isAddToFavoriteFloatingActionButtonVisible = isAddToFavoriteFloatingActionButtonVisible,
-                                isTripRecapVisible = isTripRecapVisible,
                                 isTripOriginRecapVisible = isTripOriginRecapVisible,
                                 statusBarText = statusBarText,
                                 statusBarBackgroundColor = statusBarBackgroundColor,
@@ -435,6 +443,7 @@ internal fun FindUi(
                 if (isInfoSheetVisible) {
                     ModalBottomSheet(
                         onDismissRequest = hideInfoSheet,
+                        containerColor = MaterialTheme.colorScheme.inverseSurface,
                         content = {
                             Box(
                                 modifier =
@@ -456,7 +465,6 @@ internal fun FindUi(
     }
 }
 
-internal const val NAUGHTY_BUTTON_TAG = "FindUi:NaughtyButton"
 internal const val SCAFFOLD_TAG = "FindUi:Scaffold"
 internal const val TOP_APP_BAR_TAG = "FindUi:TopAppBar"
 

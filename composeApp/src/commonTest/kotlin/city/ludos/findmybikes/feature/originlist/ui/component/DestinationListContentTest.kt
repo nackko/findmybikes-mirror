@@ -71,6 +71,7 @@ class DestinationListContentTest {
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
+                    nameHeaderText = "Search",
                 )
             }
 
@@ -92,6 +93,7 @@ class DestinationListContentTest {
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
+                    nameHeaderText = "Favorites",
                 )
             }
 
@@ -113,6 +115,7 @@ class DestinationListContentTest {
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
+                    nameHeaderText = "Search",
                 )
             }
 
@@ -139,6 +142,7 @@ class DestinationListContentTest {
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
+                    nameHeaderText = "Search",
                 )
             }
 
@@ -174,6 +178,7 @@ class DestinationListContentTest {
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
+                    nameHeaderText = "Search",
                 )
             }
 
@@ -210,6 +215,7 @@ class DestinationListContentTest {
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
+                    nameHeaderText = "Search",
                 )
             }
 
@@ -263,6 +269,7 @@ class DestinationListContentTest {
                     getRowStyling = trackingGetRowStyling,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
+                    nameHeaderText = "Search",
                 )
             }
 
@@ -327,6 +334,7 @@ class DestinationListContentTest {
                     getRowStyling = customGetRowStyling,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
+                    nameHeaderText = "Search",
                 )
             }
 
@@ -350,6 +358,7 @@ class DestinationListContentTest {
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
                     onRowClick = onRowClick,
+                    nameHeaderText = "Search",
                 )
             }
 

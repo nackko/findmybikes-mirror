@@ -59,6 +59,10 @@ internal fun DestinationListView(modifier: Modifier = Modifier) {
 
     with(uiState) {
         DestinationListUi(
+            modifier =
+                modifier
+                    .fillMaxSize(),
+            nameHeaderText = uiState.nameHeaderText,
             stationList = mobilityNetworkStationList,
             isRefreshing = isRefreshing,
             isSystemInDarkTheme = isSystemInDarkTheme(),
@@ -67,9 +71,6 @@ internal fun DestinationListView(modifier: Modifier = Modifier) {
             onRowClick = viewModel::onRowClick,
             getRowStyling = viewModel::getRowStyling,
             onPullToRefresh = viewModel::onPullToRefresh,
-            modifier =
-                modifier
-                    .fillMaxSize(),
         )
     }
 }
@@ -77,6 +78,8 @@ internal fun DestinationListView(modifier: Modifier = Modifier) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
 internal fun DestinationListUi(
+    modifier: Modifier = Modifier,
+    nameHeaderText: String,
     isSystemInDarkTheme: Boolean,
     isRefreshing: Boolean,
     stationList: List<ListItemUiModel>,
@@ -92,7 +95,6 @@ internal fun DestinationListUi(
     ) -> RowStyling,
     onPullToRefresh: () -> Unit,
     onRowClick: (StationId) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     DestinationListContent(
         stationList = stationList,
@@ -103,6 +105,7 @@ internal fun DestinationListUi(
         isSystemInDarkTheme = isSystemInDarkTheme,
         onPullToRefresh = onPullToRefresh,
         isFavoriteDestination = isFavoriteDestination,
+        nameHeaderText = nameHeaderText,
         modifier =
             modifier
                 .testTag(tag = DESTINATION_LIST_CONTENT_TAG),
@@ -123,6 +126,7 @@ private fun OriginListScreenPreview() {
             onPullToRefresh = {},
             isSystemInDarkTheme = false,
             isFavoriteDestination = false,
+            nameHeaderText = "Lorem ipsum dolor sit amet",
             getRowStyling = { _, _, _, _, _, _ ->
                 RowStyling(
                     backgroundColor = Colors.selectedRowBackgroundRed,

@@ -8,7 +8,6 @@
 package city.ludos.findmybikes.feature.find.view
 
 import androidx.annotation.VisibleForTesting
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
@@ -22,7 +21,6 @@ import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditM
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetIsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
-import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDenied
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDeniedForever
@@ -96,6 +94,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -141,6 +140,8 @@ internal class FindViewModel(
     val uiEventChannel: Flow<FindUiEvent> = _uiEventChannel.receiveAsFlow()
 
     private var statusUpdateJob: Job? = null
+
+    private val isNaughtyButtonVisible: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
     private val optimalTrip: StateFlow<Trip?> =
         getOptimalTripUseCase()
@@ -216,12 +217,15 @@ internal class FindViewModel(
         observeCityBikEs()
         startPeriodicStatusBarUpdates()
         observeOptimalTrip()
+        observeUserOrigin()
     }
 
     fun onLocationPermissionNotGranted() {
         viewModelScope.launch {
             _uiEventChannel.send(element = FindUiEvent.LaunchLocationPermissionRequest)
         }
+
+        isNaughtyButtonVisible.value = true
 
         _uiState.update { uiState ->
             uiState.copy(
@@ -231,6 +235,7 @@ internal class FindViewModel(
     }
 
     fun onLocationPermissionDenied() {
+        isNaughtyButtonVisible.value = true
         _uiState.update { uiState ->
             uiState.copy(
                 isNaughtyButtonVisible = true,
@@ -241,24 +246,9 @@ internal class FindViewModel(
     fun onLocationPermissionGranted() {
         viewModelScope.launch {
             startUserLocationUpdateUseCase(intervalMillis = LOCATION_REQUEST_INTERVAL_MILLIS)
-
-            getUserOriginFlowUseCase()
-                .collect { result ->
-                    result.fold(
-                        onSuccess = { _ ->
-                            _uiState.update { uiState ->
-                                uiState.copy(
-                                    isProgressIndicatorVisible = false,
-                                    isErrorMessageVisible = false,
-                                )
-                            }
-                        },
-                        onFailure = { exception ->
-                            handleLocationException(exception = exception)
-                        },
-                    )
-                }
         }
+
+        isNaughtyButtonVisible.value = false
 
         _uiState.update { uiState ->
             uiState.copy(
@@ -276,7 +266,7 @@ internal class FindViewModel(
             if (newPage == ORIGIN) {
                 _uiEventChannel.send(HideBottomSheet)
             } else {
-                if (tripDestinationFlow.value == null) {
+                if (!isNaughtyButtonVisible.value && tripDestinationFlow.value == null) {
                     _uiEventChannel.send(PartialExpandBottomSheet)
                 }
             }
@@ -326,7 +316,6 @@ internal class FindViewModel(
                                     isClearFloatingActionButtonVisible = true,
                                     isAddFavoriteFloatingActionButtonVisible =
                                         !isFavorite,
-                                    isTripRecapVisible = true,
                                 )
                             }
                         }
@@ -351,7 +340,6 @@ internal class FindViewModel(
                     previousUiState.copy(
                         isClearFloatingActionButtonVisible = true,
                         isAddFavoriteFloatingActionButtonVisible = false,
-                        isTripRecapVisible = true,
                     )
                 }
             }
@@ -394,7 +382,6 @@ internal class FindViewModel(
             previousUiState.copy(
                 isClearFloatingActionButtonVisible = false,
                 isAddFavoriteFloatingActionButtonVisible = false,
-                isTripRecapVisible = false,
             )
         }
         viewModelScope.launch {
@@ -470,7 +457,9 @@ internal class FindViewModel(
         viewModelScope.launch {
             when {
                 isFocused -> _uiEventChannel.send(ExpandBottomSheet)
-                !isFocused && tripDestinationFlow.value == null -> _uiEventChannel.send(PartialExpandBottomSheet)
+                !isFocused &&
+                    isNaughtyButtonVisible.value &&
+                    tripDestinationFlow.value == null -> _uiEventChannel.send(PartialExpandBottomSheet)
             }
         }
     }
@@ -518,21 +507,25 @@ internal class FindViewModel(
     private fun observeTabSelection() {
         getTabSelectionFlowUseCase()
             .onEach { selection ->
-                tripDestinationFlow.value?.let { destination ->
-                    val isFavorite =
-                        isFavoriteDestinationFlowUseCase(
-                            mobilityNetworkId = currentMobilityNetworkId.value,
-                            destination = destination,
-                        ).first()
-
-                    _uiState.update { previousUiState ->
-                        previousUiState.copy(
-                            isClearFloatingActionButtonVisible = selection == DESTINATION,
-                            isAddFavoriteFloatingActionButtonVisible =
-                                selection == DESTINATION &&
-                                    !isFavorite,
-                        )
+                val destination = tripDestinationFlow.value
+                val isTripOriginRecapVisible =
+                    when (selection) {
+                        DESTINATION -> destination == null
+                        ORIGIN -> false
                     }
+
+                _uiState.update { prev ->
+                    prev.copy(
+                        isClearFloatingActionButtonVisible = (selection == DESTINATION),
+                        isTripOriginRecapVisible = isTripOriginRecapVisible,
+                        isAddFavoriteFloatingActionButtonVisible =
+                            tripDestinationFlow.value?.let { destination ->
+                                !isFavoriteDestinationFlowUseCase(
+                                    mobilityNetworkId = currentMobilityNetworkId.value,
+                                    destination = destination,
+                                ).first()
+                            } ?: true,
+                    )
                 }
             }.launchIn(viewModelScope)
     }
@@ -542,7 +535,11 @@ internal class FindViewModel(
             .onEach { destination ->
                 _uiState.update { prev ->
                     prev.copy(
-                        isTripOriginRecapVisible = destination == null,
+                        isTripOriginRecapVisible =
+                            when (tabSelection.value) {
+                                DESTINATION -> destination == null
+                                ORIGIN -> false
+                            },
                     )
                 }
             }.launchIn(viewModelScope)
@@ -567,6 +564,16 @@ internal class FindViewModel(
                     autoSelectTripOriginStationUseCase()
                 }
             }.launchIn(viewModelScope)
+    }
+
+    private fun observeUserOrigin() {
+        getUserOriginFlowUseCase()
+            .onEach { result ->
+                _uiState.update { state ->
+                    state.copy(isProgressIndicatorVisible = result.isFailure)
+                }
+            }.takeWhile { result -> result.isFailure }
+            .launchIn(viewModelScope)
     }
 
     private fun observeOptimalTrip() {
@@ -607,12 +614,7 @@ internal class FindViewModel(
         _uiState.update { previousUiState ->
             previousUiState.copy(
                 statusBarText = buildStatusBarText(),
-                statusBarBackgroundColor =
-                    if (isMobilityNetworkStatusOutdatedUseCase()) {
-                        Colors.secondaryDark
-                    } else {
-                        Colors.primaryDark
-                    },
+                isDataOutdated = isMobilityNetworkStatusOutdatedUseCase(),
             )
         }
     }
@@ -713,7 +715,7 @@ internal data class FindUiState(
     val isProgressIndicatorVisible: Boolean = false,
     val topBarTitleMobilityNetworkName: String = "",
     val statusBarText: StatusText? = null,
-    val statusBarBackgroundColor: Color = Colors.primaryDark,
+    val isDataOutdated: Boolean = false,
     val isErrorMessageVisible: Boolean = false,
     val isDestinationSheetSwipeEnabled: Boolean = true,
     val isClearFloatingActionButtonVisible: Boolean = false,
@@ -723,7 +725,6 @@ internal data class FindUiState(
     val isFavoriteListDiscardFabVisible: Boolean = false,
     val isTripOriginRecapVisible: Boolean = true,
     val isInfoSheetVisible: Boolean = false,
-    val isTripRecapVisible: Boolean = false,
     val tripRecap: TripUiModel? = null,
     val isNaughtyButtonVisible: Boolean = false,
     val errorMessage: String? = null,

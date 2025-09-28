@@ -36,7 +36,7 @@ internal fun DestinationSheetFavoriteList(
         Spacer(
             modifier =
                 Modifier
-                    .height(Size.Medium.M),
+                    .height(Size.Small.S),
         )
 
         if (favoriteList.isNotEmpty()) {

@@ -9,15 +9,14 @@ package city.ludos.findmybikes.feature.map.view
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import city.ludos.findmybikes.CameraPaddingConstants.FAB_HORIZONTAL_PADDING
-import city.ludos.findmybikes.CameraPaddingConstants.FAB_VERTICAL_PADDING
-import city.ludos.findmybikes.CameraPaddingConstants.MIN_BOTTOM_PADDING
-import city.ludos.findmybikes.CameraPaddingConstants.MIN_END_PADDING
-import city.ludos.findmybikes.CameraPaddingConstants.MIN_START_PADDING
-import city.ludos.findmybikes.CameraPaddingConstants.TOP
-import city.ludos.findmybikes.CameraPaddingConstants.TRIP_RECAP_PADDING
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
+import city.ludos.findmybikes.core.design.graphic.Icons
+import city.ludos.findmybikes.core.design.layout.CameraPadding.bottomMin
+import city.ludos.findmybikes.core.design.layout.CameraPadding.endMin
+import city.ludos.findmybikes.core.design.layout.CameraPadding.endTripRecap
+import city.ludos.findmybikes.core.design.layout.CameraPadding.startMin
+import city.ludos.findmybikes.core.design.layout.CameraPadding.topMapLibreLogo
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
@@ -104,12 +103,24 @@ internal class MapViewModel(
     init {
         observeTabSelection()
         observeTrip()
+        observeTripDestination()
         observeIsMapReady()
     }
 
     fun onMapReady(isDarkTheme: Boolean) {
         isInDarkTheme = isDarkTheme
         isMapReady.value = true
+    }
+
+    private fun observeTripDestination() {
+        tripDestinationFlow
+            .onEach { destination ->
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        isTripRecapVisible = destination != null,
+                    )
+                }
+            }.launchIn(viewModelScope)
     }
 
     private fun observeTrip() =
@@ -149,12 +160,10 @@ internal class MapViewModel(
         combine(
             getTabSelectionFlowUseCase(),
             getCurrentMobilityNetworkStationListFlowUseCase(),
-            getTripFlowUseCase(),
-        ) { tab, stationList, trip ->
-            Triple(tab, stationList, trip)
-        }.distinctUntilChangedBy { (tab, _, _) -> tab }
-            .onEach { (tabSelection, stationList, trip) ->
-                sendCameraFramingEvent(trip = trip, tabSelection = tabSelection)
+        ) { tab, stationList ->
+            tab to stationList
+        }.distinctUntilChangedBy { (tab, _) -> tab }
+            .onEach { (tabSelection, stationList) ->
 
                 _uiState.update { prev ->
                     prev.copy(
@@ -195,7 +204,12 @@ internal class MapViewModel(
             is TripStep.Destination ->
                 TripStepMarkerInfo(
                     coordinates = firstLeg.arrival.coordinates,
-                    iconResourcePath = TRIP_DESTINATION_ICON_PATH,
+                    iconResourcePath =
+                        if (isInDarkTheme ?: true) {
+                            Icons.Pin.Search.Path.INVERSE
+                        } else {
+                            Icons.Pin.Search.Path.DEFAULT
+                        },
                     iconSize = TRIP_DESTINATION_ICON_SIZE,
                     iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
                     iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
@@ -204,7 +218,12 @@ internal class MapViewModel(
             is TripStep.OriginStationStep ->
                 TripStepMarkerInfo(
                     coordinates = firstLeg.arrival.coordinates,
-                    iconResourcePath = TRIP_ORIGIN_STATION_ICON_PATH,
+                    iconResourcePath =
+                        if (isInDarkTheme ?: true) {
+                            Icons.Pin.Origin.Path.INVERSE
+                        } else {
+                            Icons.Pin.Origin.Path.DEFAULT
+                        },
                     iconSize = TRIP_STATION_ICON_SIZE,
                     iconScaleIOS = TRIP_STATION_ICON_SCALE_IOS,
                     iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
@@ -227,7 +246,14 @@ internal class MapViewModel(
                             if (addFavoriteLayer) {
                                 TripStepMarkerInfo(
                                     coordinates = secondLeg.arrival.coordinates,
-                                    iconResourcePath = TRIP_STATION_FAVORITE_ICON_PATH,
+                                    iconResourcePath =
+                                        if (isInDarkTheme
+                                            ?: true
+                                        ) {
+                                            Icons.Pin.Favorite.Station.Path.INVERSE
+                                        } else {
+                                            Icons.Pin.Favorite.Station.Path.DEFAULT
+                                        },
                                     iconSize = TRIP_STATION_ICON_SIZE * TRIP_STATION_FAVORITE_ICON_SIZE_FACTOR,
                                     iconScaleIOS = TRIP_STATION_ICON_SCALE_IOS * TRIP_STATION_FAVORITE_ICON_IOS_SCALE_FACTOR,
                                     iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
@@ -237,7 +263,14 @@ internal class MapViewModel(
                             },
                             TripStepMarkerInfo(
                                 coordinates = secondLeg.arrival.coordinates,
-                                iconResourcePath = TRIP_DESTINATION_STATION_ICON_PATH,
+                                iconResourcePath =
+                                    if (isInDarkTheme
+                                        ?: true
+                                    ) {
+                                        Icons.Pin.Destination.Path.INVERSE
+                                    } else {
+                                        Icons.Pin.Destination.Path.DEFAULT
+                                    },
                                 iconSize = TRIP_STATION_ICON_SIZE,
                                 iconScaleIOS = TRIP_STATION_ICON_SCALE_IOS,
                                 iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
@@ -247,7 +280,14 @@ internal class MapViewModel(
                         listOf(
                             TripStepMarkerInfo(
                                 coordinates = secondLeg.arrival.coordinates,
-                                iconResourcePath = TRIP_DESTINATION_STATION_ICON_PATH,
+                                iconResourcePath =
+                                    if (isInDarkTheme
+                                        ?: true
+                                    ) {
+                                        Icons.Pin.Destination.Path.INVERSE
+                                    } else {
+                                        Icons.Pin.Destination.Path.DEFAULT
+                                    },
                                 iconSize = TRIP_STATION_ICON_SIZE,
                                 iconScaleIOS = TRIP_STATION_ICON_SCALE_IOS,
                                 iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
@@ -268,11 +308,26 @@ internal class MapViewModel(
 
                 TripStepMarkerInfo(
                     coordinates = destination.coordinates,
-                    iconResourcePath = if (isFavorite) TRIP_DESTINATION_FAVORITE_PIN_ICON_PATH else TRIP_DESTINATION_ICON_PATH,
+                    iconResourcePath =
+                        when {
+                            isFavorite -> {
+                                if (isInDarkTheme ?: true) {
+                                    Icons.Pin.Favorite.Path.INVERSE
+                                } else {
+                                    Icons.Pin.Favorite.Path.DEFAULT
+                                }
+                            }
+                            else -> {
+                                if (isInDarkTheme ?: true) {
+                                    Icons.Pin.Search.Path.INVERSE
+                                } else {
+                                    Icons.Pin.Search.Path.DEFAULT
+                                }
+                            }
+                        },
                     iconSize = TRIP_DESTINATION_ICON_SIZE,
                     iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
                     iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
-                    text = destination.name,
                 )
             }
         }
@@ -300,92 +355,68 @@ internal class MapViewModel(
     private suspend fun sendCameraFramingEvent(
         trip: Trip,
         tabSelection: TabSelection,
-    ) = if (tabSelection == ORIGIN) {
-        val firstLeg = trip.firstLeg
-        when (firstLeg) {
-            is TripLeg.Defined -> {
-                _uiEventChannel.send(
-                    FrameUserAndCoordinates(
-                        toFrame = firstLeg.arrival.coordinates,
-                        cameraPadding =
-                            getCameraPadding(
-                                tabSelection = tabSelection,
-                            ),
-                    ),
-                )
-            }
-            TripLeg.Undefined -> { /* no op */ }
-        }
-    } else {
-        val tripLeg = trip.thirdLeg
-        when (tripLeg) {
-            is TripLeg.Defined -> {
-                _uiEventChannel.send(
-                    FrameCoordinates(
+    ) {
+        val firstLeg = trip.firstLeg as? TripLeg.Defined
+        val secondLeg = trip.secondLeg as? TripLeg.Defined
+        val thirdLeg = trip.thirdLeg as? TripLeg.Defined
+
+        val padding = getCameraPadding()
+
+        val event: MapUiEvent? =
+            if (secondLeg == null) {
+                // Rule 1: no second leg → frame user + firstLeg.arrival
+                firstLeg?.let {
+                    MapUiEvent.FrameUserAndCoordinates(
+                        toFrame = it.arrival.coordinates,
+                        cameraPadding = padding,
+                    )
+                }
+            } else if (tabSelection == TabSelection.ORIGIN) {
+                // Rule 2: origin tab → frame user + firstLeg.arrival
+                firstLeg?.let {
+                    MapUiEvent.FrameUserAndCoordinates(
+                        toFrame = it.arrival.coordinates,
+                        cameraPadding = padding,
+                    )
+                }
+            } else {
+                // Rule 3: destination tab
+                if (thirdLeg != null) {
+                    MapUiEvent.FrameCoordinates(
                         coordinateList =
                             listOf(
-                                tripLeg.depart.coordinates,
-                                tripLeg.arrival.coordinates,
+                                thirdLeg.depart.coordinates,
+                                thirdLeg.arrival.coordinates,
                             ),
-                        cameraPadding =
-                            getCameraPadding(
-                                tabSelection = tabSelection,
-                            ),
-                    ),
-                )
-            }
-            TripLeg.Undefined -> {
-                val secondLeg = trip.secondLeg as? TripLeg.Defined
-                if (secondLeg != null) {
-                    _uiEventChannel.send(
-                        FrameCoordinates(
-                            coordinateList =
-                                listOf(
-                                    secondLeg.arrival.coordinates,
-                                ),
-                            cameraPadding =
-                                getCameraPadding(
-                                    tabSelection = tabSelection,
-                                ),
-                        ),
+                        cameraPadding = padding,
                     )
                 } else {
-                    (trip.firstLeg as? TripLeg.Defined)?.let { firstLeg ->
-                        _uiEventChannel.send(
-                            FrameUserAndCoordinates(
-                                toFrame = firstLeg.arrival.coordinates,
-                                cameraPadding =
-                                    getCameraPadding(
-                                        tabSelection = tabSelection,
-                                    ),
-                            ),
-                        )
-                    }
+                    MapUiEvent.FrameCoordinates(
+                        coordinateList = listOf(secondLeg.arrival.coordinates),
+                        cameraPadding = padding,
+                    )
                 }
             }
+
+        if (event != null) {
+            _uiEventChannel.send(event)
         }
     }
 
-    private fun getCameraPadding(tabSelection: TabSelection): CameraPadding {
+    private fun getCameraPadding(): CameraPadding {
         val isTripActive = tripDestinationFlow.value != null
-        val isOriginTabSelected = tabSelection == ORIGIN
 
-        val top = TOP
-        val start = if (isTripActive) TRIP_RECAP_PADDING else MIN_START_PADDING
+        val top = topMapLibreLogo
+        val start = startMin
 
         val end =
-            when {
-                isOriginTabSelected -> MIN_END_PADDING
-                isTripActive -> FAB_HORIZONTAL_PADDING
-                else -> MIN_END_PADDING
+            if (isTripActive) {
+                endTripRecap
+            } else {
+                endMin
             }
 
-        val bottom =
-            when {
-                isOriginTabSelected -> MIN_BOTTOM_PADDING
-                isTripActive -> FAB_VERTICAL_PADDING
-                else -> MIN_BOTTOM_PADDING
-            }
+        val bottom = bottomMin
 
         return CameraPadding(
             top = top,
@@ -400,6 +431,7 @@ internal class MapViewModel(
 internal data class MapUiState(
     val circleMarkerInfoList: List<CircleMarkerInfo> = emptyList(),
     val tripStepMarkerInfoList: List<TripStepMarkerInfo> = emptyList(),
+    val isTripRecapVisible: Boolean = false,
 )
 
 @KoverExclude
@@ -427,6 +459,6 @@ private const val TRIP_DESTINATION_STATION_ICON_PATH = "files/icon_pin_down_blac
 private const val TRIP_DESTINATION_ICON_PATH = "files/icon_pin_search_black.png"
 
 private const val TRIP_DESTINATION_FAVORITE_PIN_ICON_PATH = "files/icon_pin_favorite_black.png"
-private const val TRIP_STATION_FAVORITE_ICON_PATH = "files/icon_favorite.png"
+private const val TRIP_STATION_FAVORITE_ICON_PATH = "files/icon_favorite_white.png"
 private const val TRIP_STATION_FAVORITE_ICON_SIZE_FACTOR = 0.65f
 private const val TRIP_STATION_FAVORITE_ICON_IOS_SCALE_FACTOR = 0.6f

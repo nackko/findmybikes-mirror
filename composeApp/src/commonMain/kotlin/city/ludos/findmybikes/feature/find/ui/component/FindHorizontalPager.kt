@@ -9,21 +9,15 @@ package city.ludos.findmybikes.feature.find.ui.component
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.TabRowDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.design.graphic.Icons
-import city.ludos.findmybikes.core.design.layout.Padding.Medium
-import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.feature.destinationlist.ui.DestinationListView
 import city.ludos.findmybikes.feature.find.ui.component.FindTabResources.DESTINATION
@@ -40,15 +34,9 @@ import org.jetbrains.compose.resources.StringResource
 internal fun FindHorizontalPager(
     onPageSelected: (TabSelection) -> Unit,
     currentTabSelection: TabSelection,
-    isTripOriginRecapVisible: Boolean,
+    pagerState: PagerState,
     modifier: Modifier = Modifier,
 ) {
-    val pagerState =
-        rememberPagerState(
-            initialPage = DESTINATION.ordinal,
-            pageCount = { FindTabResources.entries.size },
-        )
-
     LaunchedEffect(pagerState) {
         snapshotFlow {
             pagerState.currentPage to pagerState.isScrollInProgress
@@ -87,37 +75,12 @@ internal fun FindHorizontalPager(
                     )
                 }
                 DESTINATION -> {
-                    if (isTripOriginRecapVisible) {
-                        FindTripOriginRecap(
-                            modifier =
-                                Modifier
-                                    .testTag(tag = DESTINATION_TAB_TAG)
-                                    .padding(top = Medium.M),
-                        )
-                    } else {
-                        DestinationListView()
-                    }
+                    DestinationListView(
+                        modifier =
+                            Modifier
+                                .testTag(tag = DESTINATION_TAB_TAG),
+                    )
                 }
-            }
-        }
-
-        SecondaryTabRow(
-            selectedTabIndex = pagerState.currentPage,
-            indicator = {
-                TabRowDefaults.SecondaryIndicator(
-                    modifier = Modifier.tabIndicatorOffset(selectedTabIndex = pagerState.currentPage),
-                    color = Colors.secondaryLight,
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            FindTabResources.entries.forEachIndexed { index, tab ->
-                FindTab(
-                    pagerState = pagerState,
-                    index = index,
-                    iconResource = tab.iconResource,
-                    contentDescriptionResource = tab.contentDescriptionResource,
-                )
             }
         }
     }
@@ -128,11 +91,11 @@ enum class FindTabResources(
     val contentDescriptionResource: StringResource,
 ) {
     ORIGIN(
-        iconResource = Icons.Pin.Origin.default,
+        iconResource = Icons.Pin.Origin.inverse,
         contentDescriptionResource = Res.string.tab_origin_icon_content_description,
     ),
     DESTINATION(
-        iconResource = Icons.Pin.Destination.default,
+        iconResource = Icons.Pin.Destination.inverse,
         contentDescriptionResource = Res.string.tab_destination_icon_content_description,
     ),
 }

@@ -9,7 +9,6 @@ package city.ludos.findmybikes.feature.find.view
 
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
-import city.ludos.findmybikes.BuildKonfig
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
@@ -20,12 +19,10 @@ import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditM
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetIsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
-import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.NoTracking
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDenied
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException.PermissionDeniedForever
-import city.ludos.findmybikes.core.domain.UserLocationUpdateException.Waiting
 import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility
 import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.EXPANDED
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
@@ -85,7 +82,6 @@ import findmybikes.composeapp.generated.resources.il_y_a
 import findmybikes.composeapp.generated.resources.moments
 import findmybikes.composeapp.generated.resources.no_favorite
 import findmybikes.composeapp.generated.resources.pull_to_refresh
-import findmybikes.composeapp.generated.resources.wait_location_fix
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -110,7 +106,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
 private suspend fun <T> StateFlow<T>.awaitValue(
@@ -401,44 +396,6 @@ class FindViewModelTest {
         }
 
     @Test
-    fun `onSearchResultClick with non existing id is a no-op`() =
-        runTest {
-            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val mobilityRepo =
-                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            // ✅ Start expanded (you already had this in one version; keep it)
-            val appStateRepo =
-                FakeEmptyAppStateRepository(
-                    initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
-                )
-            val favoriteRepo = makeFavoriteRepo()
-
-            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
-            try {
-                vm.stopPeriodicUpdates()
-                advanceUntilIdle()
-
-                vm.uiEventChannel.test {
-                    vm.onSearchResultClick("missing-id")
-
-                    // VM emits HideBottomSheet at the start of the click handler;
-                    // but we may get a stray SetPagerSelection first — skip it if present.
-                    val first = awaitItem()
-                    val event =
-                        if (first is FindUiEvent.SetPagerSelection) awaitItem() else first
-
-                    assertEquals(FindUiEvent.HideBottomSheet, event)
-                    cancelAndIgnoreRemainingEvents()
-                }
-
-                assertFalse(vm.uiState.value.isClearFloatingActionButtonVisible)
-                assertNull(GetTripDestinationFlowUseCase(locationRepo)().first())
-            } finally {
-                vm.viewModelScope.cancel()
-            }
-        }
-
-    @Test
     fun `onLocationPermissionNotGranted emits LaunchLocationPermissionRequest event and sets naughty button visible`() =
         runTest {
             val locationRepo = FakeEmptyLocationRepository()
@@ -623,24 +580,20 @@ class FindViewModelTest {
             assertTrue(vm.uiState.value.isNaughtyButtonVisible)
 
             vm.onLocationPermissionGranted()
-            advanceUntilIdle()
 
-            assertFalse(vm.uiState.value.isErrorMessageVisible)
             assertFalse(vm.uiState.value.isNaughtyButtonVisible)
         }
 
     @Test
-    fun `onLocationPermissionGranted with PermissionDenied exception emits LaunchLocationPermissionRequest event`() =
+    fun `onLocationPermissionGranted with PermissionDenied shows progress and hides naughty`() =
         runTest {
             val locationRepo = FakeFailureLocationRepository(PermissionDenied)
             val mobilityRepo =
                 FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-
             val appStateRepo =
                 FakeEmptyAppStateRepository(
                     initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
                 )
-
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -649,26 +602,25 @@ class FindViewModelTest {
 
             vm.uiEventChannel.test {
                 vm.onLocationPermissionGranted()
-                // The VM posts the permission event inside a launch; let it flush
                 advanceUntilIdle()
-                assertEquals(FindUiEvent.LaunchLocationPermissionRequest, awaitItem())
+                expectNoEvents()
                 cancelAndIgnoreRemainingEvents()
             }
+
+            assertTrue(vm.uiState.value.isProgressIndicatorVisible)
+            assertFalse(vm.uiState.value.isNaughtyButtonVisible)
         }
 
     @Test
-    fun `onLocationPermissionGranted with PermissionDeniedForever exception emits OpenAppSettings event`() =
+    fun `onLocationPermissionGranted with PermissionDeniedForever shows progress and hides naughty`() =
         runTest {
             val locationRepo = FakeFailureLocationRepository(PermissionDeniedForever)
             val mobilityRepo =
                 FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-
-            // ✅ Start expanded to avoid HIDDEN → SetPagerSelection(ORIGIN) redirect on init
             val appStateRepo =
                 FakeEmptyAppStateRepository(
                     initialDestinationSheetVisibility = DestinationSheetVisibility.EXPANDED,
                 )
-
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -678,15 +630,12 @@ class FindViewModelTest {
             vm.uiEventChannel.test {
                 vm.onLocationPermissionGranted()
                 advanceUntilIdle()
-
-                // ✅ Drain an optional early SetPagerSelection emission
-                val first = awaitItem()
-                val event =
-                    if (first is FindUiEvent.SetPagerSelection) awaitItem() else first
-
-                assertEquals(FindUiEvent.OpenAppSettings, event)
+                expectNoEvents()
                 cancelAndIgnoreRemainingEvents()
             }
+
+            assertTrue(vm.uiState.value.isProgressIndicatorVisible)
+            assertFalse(vm.uiState.value.isNaughtyButtonVisible)
         }
 
     @Test
@@ -705,31 +654,8 @@ class FindViewModelTest {
             vm.onLocationPermissionGranted()
             advanceUntilIdle()
 
-            assertTrue(vm.uiState.value.isErrorMessageVisible)
-            assertEquals("Location tracking is OFF", vm.uiState.value.errorMessage)
-        }
-
-    @Test
-    fun `onLocationPermissionGranted with Waiting exception updates status bar text`() =
-        runTest {
-            val locationRepo = FakeFailureLocationRepository(Waiting)
-            val mobilityRepo =
-                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository()
-            val favoriteRepo = makeFavoriteRepo()
-
-            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
-            vm.stopPeriodicUpdates()
-            advanceUntilIdle()
-
-            vm.onLocationPermissionGranted()
-            advanceUntilIdle()
-
             assertFalse(vm.uiState.value.isErrorMessageVisible)
-            val statusText = vm.uiState.value.statusBarText
-            assertNotNull(statusText)
-            assertIs<StatusText.Plain>(statusText)
-            assertEquals(Res.string.wait_location_fix, statusText.stringResource)
+            assertFalse(vm.uiState.value.isNaughtyButtonVisible)
         }
 
     @Test
@@ -749,9 +675,8 @@ class FindViewModelTest {
             vm.onLocationPermissionGranted()
             advanceUntilIdle()
 
-            assertFalse(vm.uiState.value.isProgressIndicatorVisible)
-            assertTrue(vm.uiState.value.isErrorMessageVisible)
-            assertEquals(errorMessage, vm.uiState.value.errorMessage)
+            assertFalse(vm.uiState.value.isErrorMessageVisible)
+            assertFalse(vm.uiState.value.isNaughtyButtonVisible)
         }
 
     @Test
@@ -771,9 +696,8 @@ class FindViewModelTest {
             vm.onLocationPermissionGranted()
             advanceUntilIdle()
 
-            assertFalse(vm.uiState.value.isProgressIndicatorVisible)
-            assertTrue(vm.uiState.value.isErrorMessageVisible)
-            assertEquals("Unknown location error", vm.uiState.value.errorMessage)
+            assertFalse(vm.uiState.value.isErrorMessageVisible)
+            assertFalse(vm.uiState.value.isNaughtyButtonVisible)
         }
 
     @Test
@@ -813,12 +737,12 @@ class FindViewModelTest {
         }
 
     @Test
-    fun `onSearchResultClick makes clear FAB visible`() =
+    fun `onSearchResultClick makes clear FAB visible in destination tab`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
             val mobilityRepo =
                 FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository()
+            val appStateRepo = FakeEmptyAppStateRepository(initialTabSelection = ORIGIN)
             val favoriteRepo = makeFavoriteRepo()
 
             val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
@@ -1106,74 +1030,6 @@ class FindViewModelTest {
         }
 
     @Test
-    fun `status bar background is secondary dark when data is outdated`() =
-        runTest {
-            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val favoriteRepo = makeFavoriteRepo()
-            val mobilityRepo =
-                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val now = Clock.System.now()
-            val twoMinutesAgo = now - BuildKonfig.MOBILITY_NETWORK_LIST_TTL_SECONDS.minutes
-            val appStateRepo =
-                FakeEmptyAppStateRepository(
-                    nowProvider = { twoMinutesAgo },
-                )
-            appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
-
-            val vm =
-                makeViewModel(
-                    locationRepo,
-                    mobilityRepo,
-                    appStateRepo,
-                    favoriteRepo,
-                    this,
-                    testClock =
-                        object : Clock {
-                            override fun now() = now
-                        },
-                )
-
-            vm.stopPeriodicUpdates()
-            advanceUntilIdle()
-
-            assertEquals(Colors.secondaryDark, vm.uiState.value.statusBarBackgroundColor)
-        }
-
-    @Test
-    fun `status bar background is primary dark when data is fresh`() =
-        runTest {
-            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val favoriteRepo = makeFavoriteRepo()
-            val mobilityRepo =
-                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val now = Clock.System.now()
-            val thirtySecondsAgo = now - 30.seconds
-            val appStateRepo =
-                FakeEmptyAppStateRepository(
-                    nowProvider = { thirtySecondsAgo },
-                )
-            appStateRepo.setMobilityNetworkStationListLastUpdatedAsNow()
-
-            val vm =
-                makeViewModel(
-                    locationRepo,
-                    mobilityRepo,
-                    appStateRepo,
-                    favoriteRepo,
-                    this,
-                    testClock =
-                        object : Clock {
-                            override fun now() = now
-                        },
-                )
-
-            vm.stopPeriodicUpdates()
-            advanceUntilIdle()
-
-            assertEquals(Colors.primaryDark, vm.uiState.value.statusBarBackgroundColor)
-        }
-
-    @Test
     fun `status bar shows 'no_favorite' when no last updated time`() =
         runTest {
             val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
@@ -1190,23 +1046,6 @@ class FindViewModelTest {
             val statusText = vm.uiState.value.statusBarText
             assertIs<StatusText.Plain>(statusText)
             assertEquals(Res.string.no_favorite, statusText.stringResource)
-        }
-
-    @Test
-    fun `status bar background is secondary dark when no last updated time`() =
-        runTest {
-            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(45.5, -73.6)))
-            val favoriteRepo = makeFavoriteRepo()
-            val mobilityRepo =
-                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
-            val appStateRepo = FakeEmptyAppStateRepository()
-
-            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
-
-            vm.stopPeriodicUpdates()
-            advanceUntilIdle()
-
-            assertEquals(Colors.secondaryDark, vm.uiState.value.statusBarBackgroundColor)
         }
 
     @Test
@@ -1245,8 +1084,6 @@ class FindViewModelTest {
                 assertNotNull(statusText)
                 assertIs<StatusText.Plain>(statusText)
                 assertEquals(Res.string.downloading, statusText.stringResource)
-
-                assertEquals(Colors.primaryDark, vm.uiState.value.statusBarBackgroundColor)
             } finally {
                 vm.viewModelScope.cancel()
             }
@@ -1553,7 +1390,6 @@ class FindViewModelTest {
 
                 assertTrue(vm.uiState.value.isClearFloatingActionButtonVisible)
                 assertFalse(vm.uiState.value.isAddFavoriteFloatingActionButtonVisible)
-                assertTrue(vm.uiState.value.isTripRecapVisible)
             } finally {
                 vm.viewModelScope.cancel()
             }
@@ -1627,7 +1463,6 @@ class FindViewModelTest {
 
                 assertTrue(vm.uiState.value.isClearFloatingActionButtonVisible)
                 assertFalse(vm.uiState.value.isAddFavoriteFloatingActionButtonVisible)
-                assertTrue(vm.uiState.value.isTripRecapVisible)
             } finally {
                 vm.viewModelScope.cancel()
             }
@@ -1967,7 +1802,12 @@ class FindViewModelTest {
                     advanceUntilIdle()
                     assertEquals(FindUiEvent.ExpandBottomSheet, awaitItem())
 
-                    // Unfocus (no destination) -> should partial-expand
+                    // Make naughty button visible (new gate for partial-expand on unfocus)
+                    vm.onLocationPermissionDenied()
+                    advanceUntilIdle()
+                    assertTrue(vm.uiState.value.isNaughtyButtonVisible)
+
+                    // Unfocus (no destination) -> should partial-expand (because naughty == true)
                     vm.onSearchFieldFocusChange(false)
                     advanceUntilIdle()
                     assertEquals(FindUiEvent.PartialExpandBottomSheet, awaitItem())

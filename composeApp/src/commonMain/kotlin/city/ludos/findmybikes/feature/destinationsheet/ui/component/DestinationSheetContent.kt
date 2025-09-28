@@ -78,11 +78,17 @@ internal fun DestinationSheetContent(
                 .fillMaxSize()
                 .padding(horizontal = Medium.M),
     ) {
-        DestinationSheetTitle(
-            modifier =
-                Modifier
-                    .onSizeChanged { titleHeightPx = it.height },
-        )
+        AnimatedVisibility(
+            visible = !isFavoriteListInEditMode,
+            enter = expandVertically(), // Don't put tweens here or all hell will break loose
+            exit = shrinkVertically(),
+        ) {
+            DestinationSheetTitle(
+                modifier =
+                    Modifier
+                        .onSizeChanged { titleHeightPx = it.height },
+            )
+        }
 
         AnimatedVisibility(
             visible = isFavoriteListVisible,

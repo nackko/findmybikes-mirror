@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign.Companion.Center
 
 @Composable
 fun ListContentItemName(
@@ -24,7 +23,6 @@ fun ListContentItemName(
 ) {
     Text(
         text = text,
-        textAlign = Center,
         color = textColor,
         style = MaterialTheme.typography.bodyLarge,
         modifier =

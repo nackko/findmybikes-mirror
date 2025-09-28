@@ -7,7 +7,13 @@
 
 package city.ludos.findmybikes.feature.map.view.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,11 +21,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection.Ltr
 import androidx.lifecycle.viewmodel.compose.viewModel
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.design.layout.Padding.Small
 import city.ludos.findmybikes.core.map.MapController
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl.DARK
 import city.ludos.findmybikes.core.map.domain.entity.MapStyleUrl.LIGHT
@@ -27,6 +35,7 @@ import city.ludos.findmybikes.core.map.ui.MapView
 import city.ludos.findmybikes.feature.map.domain.entity.toDirectionalCameraPadding
 import city.ludos.findmybikes.feature.map.view.MapUiEvent
 import city.ludos.findmybikes.feature.map.view.MapViewModel
+import city.ludos.findmybikes.feature.triprecap.ui.TripRecapView
 import findmybikes.composeapp.generated.resources.Res
 import org.koin.mp.KoinPlatform.getKoin
 
@@ -107,19 +116,45 @@ internal fun FindMapView(modifier: Modifier = Modifier) {
             mapController = controller
             viewModel.onMapReady(isDarkTheme = isDarkTheme)
         },
+        isTripRecapVisible = uiState.isTripRecapVisible,
         modifier = modifier,
     )
 }
 
 @Composable
 internal fun MapUi(
-    onMapReady: (MapController) -> Unit,
     modifier: Modifier = Modifier,
+    isTripRecapVisible: Boolean,
+    onMapReady: (MapController) -> Unit,
 ) {
-    MapView(
-        modifier = modifier,
-    ) { controller ->
-        onMapReady(controller)
+    Box(
+        contentAlignment = Alignment.BottomEnd,
+        modifier =
+            modifier
+                .fillMaxSize(),
+    ) {
+        MapView(
+            modifier =
+                modifier
+                    .fillMaxSize(),
+        ) { controller ->
+            onMapReady(controller)
+        }
+
+        AnimatedVisibility(
+            visible = isTripRecapVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            TripRecapView(
+                modifier =
+                    Modifier
+                        .padding(
+                            end = Small.Xs,
+                            bottom = Small.Xs,
+                        ),
+            )
+        }
     }
 }
 

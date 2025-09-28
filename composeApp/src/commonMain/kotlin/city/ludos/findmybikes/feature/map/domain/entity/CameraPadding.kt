@@ -10,7 +10,7 @@ package city.ludos.findmybikes.feature.map.domain.entity
 import city.ludos.findmybikes.core.annotation.KoverExclude
 
 @KoverExclude
-class CameraPadding(
+data class CameraPadding(
     val top: Int,
     val bottom: Int,
     val start: Int,

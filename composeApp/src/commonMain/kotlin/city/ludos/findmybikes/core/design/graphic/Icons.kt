@@ -77,21 +77,48 @@ object Icons {
         object Origin {
             val default = Res.drawable.icon_pin_up
             val inverse = Res.drawable.icon_inverse_pin_up
+
+            object Path {
+                const val DEFAULT = "files/icon_pin_up_black.png"
+                const val INVERSE = "files/icon_pin_up_white.png"
+            }
         }
 
         object Destination {
             val default = Res.drawable.icon_pin_down
             val inverse = Res.drawable.icon_inverse_pin_down
+
+            object Path {
+                const val DEFAULT = "files/icon_pin_down_black.png"
+                const val INVERSE = "files/icon_pin_down_white.png"
+            }
         }
 
         object Search {
             val default = Res.drawable.icon_pin_search
             val inverse = Res.drawable.icon_inverse_pin_search
+
+            object Path {
+                const val DEFAULT = "files/icon_pin_search_black.png"
+                const val INVERSE = "files/icon_pin_search_white.png"
+            }
         }
 
         object Favorite {
             val default = Res.drawable.icon_pin_favorite
             val inverse = Res.drawable.icon_inverse_pin_favorite
+
+            object Path {
+                const val DEFAULT = "files/icon_pin_favorite_black.png"
+                const val INVERSE = "files/icon_pin_favorite_white.png"
+            }
+
+            object Station {
+                object Path {
+                    const val DEFAULT = "files/icon_favorite_black.png"
+                    const val INVERSE = "files/icon_favorite_white.png"
+                }
+            }
         }
     }
 }

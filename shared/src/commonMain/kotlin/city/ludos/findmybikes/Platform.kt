@@ -18,13 +18,3 @@ expect var languageTagBcp47: String
 expect fun initializeCurrentLanguageBcp47(platformContext: Any?)
 
 expect fun initializeMapSdk(platformContext: Any?)
-
-expect object CameraPaddingConstants {
-    val TOP: Int
-    val MIN_START_PADDING: Int
-    val MIN_BOTTOM_PADDING: Int
-    val MIN_END_PADDING: Int
-    val TRIP_RECAP_PADDING: Int
-    val FAB_HORIZONTAL_PADDING: Int
-    val FAB_VERTICAL_PADDING: Int
-}

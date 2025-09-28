@@ -18,8 +18,9 @@ fun TripOriginRecapName(
     modifier: Modifier = Modifier,
 ) {
     Text(
+        modifier = modifier,
         text = tripOriginName,
         style = MaterialTheme.typography.titleSmall,
-        modifier = modifier,
+        color = MaterialTheme.colorScheme.inverseOnSurface,
     )
 }

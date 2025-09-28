@@ -84,10 +84,10 @@ internal fun DestinationSheetSearchField(
             singleLine = true,
             colors =
                 OutlinedTextFieldDefaults.colors(
-                    focusedLabelColor = MaterialTheme.colorScheme.inverseOnSurface,
-                    focusedTextColor = MaterialTheme.colorScheme.inverseOnSurface,
-                    unfocusedTextColor = MaterialTheme.colorScheme.inverseOnSurface,
-                    unfocusedLabelColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    focusedLabelColor = MaterialTheme.colorScheme.onSurface,
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedLabelColor = MaterialTheme.colorScheme.onSurface,
                 ),
         )
 

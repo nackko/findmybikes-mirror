@@ -18,23 +18,6 @@ actual fun getPlatform(): Platform = JVMPlatform()
 actual fun initializeMapSdk(platformContext: Any?) {
 }
 
-actual object CameraPaddingConstants {
-    actual val TOP: Int
-        get() = 200
-    actual val MIN_START_PADDING: Int
-        get() = 100
-    actual val MIN_BOTTOM_PADDING: Int
-        get() = 100
-    actual val MIN_END_PADDING: Int
-        get() = 65
-    actual val TRIP_RECAP_PADDING: Int
-        get() = 460
-    actual val FAB_HORIZONTAL_PADDING: Int
-        get() = 250
-    actual val FAB_VERTICAL_PADDING: Int
-        get() = 250
-}
-
 @Volatile
 actual var languageTagBcp47: String =
     System

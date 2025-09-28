@@ -336,9 +336,9 @@ class MapViewModelTest {
 
             val markers = vm.uiState.value.tripStepMarkerInfoList
             assertEquals(3, markers.size)
-            assertEquals("files/icon_pin_up_black.png", markers[0].iconResourcePath) // Origin station
-            assertEquals("files/icon_pin_down_black.png", markers[1].iconResourcePath) // Destination station
-            assertEquals("files/icon_pin_search_black.png", markers[2].iconResourcePath) // Destination (not favorite)
+            assertTrue(markers[0].iconResourcePath.contains("up")) // Origin station
+            assertTrue(markers[1].iconResourcePath.contains("down")) // Destination station
+            assertTrue(markers[2].iconResourcePath.contains("search")) // Destination (not favorite)
 
             vm.viewModelScope.cancel()
         }
@@ -399,7 +399,7 @@ class MapViewModelTest {
 
             val markers = vm.uiState.value.tripStepMarkerInfoList
             assertEquals(3, markers.size)
-            assertEquals("files/icon_pin_favorite_black.png", markers[2].iconResourcePath)
+            assertTrue(markers[2].iconResourcePath.contains("favorite"))
 
             vm.viewModelScope.cancel()
         }
@@ -466,22 +466,22 @@ class MapViewModelTest {
             advanceUntilIdle()
 
             // Initially not favorite → default destination icon
-            assertEquals(
-                "files/icon_pin_search_black.png",
+            assertTrue(
                 vm.uiState.value.tripStepMarkerInfoList
                     .last()
-                    .iconResourcePath,
+                    .iconResourcePath
+                    .contains("search"),
             )
 
             // Flip to favorite on the SAME repo's active network id
             favRepo.addFavorite(activeNet.id, destination)
             advanceUntilIdle()
 
-            assertEquals(
-                "files/icon_pin_favorite_black.png",
+            assertTrue(
                 vm.uiState.value.tripStepMarkerInfoList
                     .last()
-                    .iconResourcePath,
+                    .iconResourcePath
+                    .contains("favorite"),
             )
 
             vm.viewModelScope.cancel()

@@ -49,14 +49,8 @@ fun TripRecapCard(
     Card(
         modifier =
             modifier
-                .testTag(tag = CARD_TEST_TAG)
-                .wrapContentWidth()
-                .padding(
-                    start = Small.Xxs,
-                    end = Small.S,
-                    top = Small.S,
-                    bottom = Small.Xxs,
-                ),
+                .testTag(tag = TRIP_RECAP_CARD_TEST_TAG)
+                .wrapContentWidth(),
         shape = MaterialTheme.shapes.medium,
         elevation = CardDefaults.cardElevation(defaultElevation = CARD_ELEVATION),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -209,6 +203,7 @@ internal const val TOTAL_DURATION_TEST_TAG = "TripRecapCard:TotalDuration"
 internal const val TOTAL_DURATION_DIVIDER_TEST_TAG = "TripRecapCard:TotalDurationDivider"
 internal const val TOTAL_DURATION_SPACER_TEST_TAG = "TripRecapCard:TotalDurationSpacer"
 
+internal const val TRIP_RECAP_CARD_TEST_TAG = "FindContent:TripRecapCard"
 private val CARD_ELEVATION = 6.dp
 private val SUM_DIVIDER_THICKNESS = 3.dp
 private const val SUM_DIVIDER_ALPHA = 0.1f

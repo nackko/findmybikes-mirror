@@ -10,14 +10,18 @@ package city.ludos.findmybikes.core.list.ui.component
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Alignment.Companion.BottomStart
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import city.ludos.findmybikes.core.design.component.ListContentHeaderIcon
 import city.ludos.findmybikes.core.design.layout.Size
+import city.ludos.findmybikes.feature.destinationsheet.ui.component.OverflowScrollText
 
 @Composable
 fun ListHeaderRow(
@@ -25,9 +29,13 @@ fun ListHeaderRow(
     durationIconContentDescription: String,
     availabilityIconPainter: Painter,
     availabilityIconContentDescription: String,
+    nameText: String,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(
             modifier =
                 Modifier
@@ -46,9 +54,13 @@ fun ListHeaderRow(
             modifier =
                 Modifier
                     .weight(NAME_COLUMN_WIDTH_PERCENTAGE),
-            contentAlignment = Center,
+            contentAlignment = BottomStart,
         ) {
-            // Empty for header
+            OverflowScrollText( // wrap in componeent
+                text = nameText,
+                color = MaterialTheme.colorScheme.inverseOnSurface,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            )
         }
         Box(
             modifier =

@@ -11,12 +11,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import city.ludos.findmybikes.core.design.graphic.Icons
-import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.info
@@ -49,13 +49,13 @@ internal fun FindTopAppBar(
                 Icon(
                     painter = painterResource(Icons.Action.info),
                     contentDescription = stringResource(resource = Res.string.info),
-                    tint = Colors.onPrimaryLight,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                 )
             }
         },
         colors =
             TopAppBarDefaults.topAppBarColors(
-                containerColor = Colors.primaryLight,
+                containerColor = MaterialTheme.colorScheme.primary,
             ),
     )
 }

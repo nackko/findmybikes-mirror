@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.location_permission_required
@@ -33,6 +34,9 @@ internal fun FindNaughtyButton(
             text = stringResource(resource = Res.string.location_permission_required),
         )
         OutlinedButton(
+            modifier =
+                Modifier
+                    .testTag(tag = NAUGHTY_BUTTON_TAG),
             onClick = onClick,
             content = {
                 Text(
@@ -52,3 +56,5 @@ private fun FindNaughtyButtonPreview() {
         )
     }
 }
+
+internal const val NAUGHTY_BUTTON_TAG = "FindUi:NaughtyButton"

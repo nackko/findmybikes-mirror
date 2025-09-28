@@ -71,6 +71,7 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
             getRowStyling = viewModel::getRowStyling,
             onPullToRefresh = viewModel::onPullToRefresh,
             headerIcon = listHeaderIcon,
+            nameHeaderText = uiState.nameHeaderText,
             modifier =
                 modifier
                     .fillMaxSize(),
@@ -81,6 +82,8 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
 internal fun OriginListUi(
+    modifier: Modifier = Modifier,
+    nameHeaderText: String,
     isSystemInDarkTheme: Boolean,
     isRefreshing: Boolean,
     headerIcon: ListHeaderIcon,
@@ -96,7 +99,6 @@ internal fun OriginListUi(
     ) -> RowStyling,
     onPullToRefresh: () -> Unit,
     onRowClick: (StationId) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     OriginListContent(
         stationList = stationList,
@@ -107,6 +109,7 @@ internal fun OriginListUi(
         headerIcon = headerIcon,
         isSystemInDarkTheme = isSystemInDarkTheme,
         onPullToRefresh = onPullToRefresh,
+        nameHeaderText = nameHeaderText,
         modifier =
             modifier
                 .testTag(tag = ORIGIN_LIST_CONTENT_TAG),
@@ -127,6 +130,7 @@ private fun OriginListScreenPreview() {
             onPullToRefresh = {},
             isSystemInDarkTheme = false,
             headerIcon = WALK,
+            nameHeaderText = "Lorem ipsum dolor sit amet",
             getRowStyling = { _, _, _, _, _, _ ->
                 RowStyling(
                     backgroundColor = Colors.selectedRowBackgroundRed,

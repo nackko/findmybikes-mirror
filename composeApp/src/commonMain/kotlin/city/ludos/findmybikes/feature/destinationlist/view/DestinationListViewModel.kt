@@ -77,7 +77,7 @@ internal class DestinationListViewModel(
         observeTripOriginStation()
         observeTripDestinationStation()
         observeBestTripList()
-        observeIsFavoriteDestination()
+        observeTripDestination()
     }
 
     internal fun getRowStyling(
@@ -191,21 +191,22 @@ internal class DestinationListViewModel(
             }.launchIn(viewModelScope)
     }
 
-    private fun observeIsFavoriteDestination() {
+    private fun observeTripDestination() {
         combine(
             getTripDestinationUseCase().filterNotNull(),
             getCurrentMobilityNetworkDetailsFlowUseCase().filterNotNull(),
         ) { destination, details ->
-            Pair(destination, details)
+            destination to details
         }.flatMapLatest { (destination, details) ->
             isFavoriteDestinationFlowUseCase(
                 mobilityNetworkId = details.id,
                 destination = destination,
-            )
-        }.onEach { isFavorite ->
+            ).map { isFavoriteDestination -> isFavoriteDestination to destination }
+        }.onEach { (isFavorite, destination) ->
             _uiState.update { previousUiState ->
                 previousUiState.copy(
                     isTripDestinationFavorite = isFavorite,
+                    nameHeaderText = if (destination !is TripStep.Destination.DestinationStation) destination.name else "",
                 )
             }
         }.launchIn(viewModelScope)
@@ -254,4 +255,5 @@ internal data class OriginListUiState(
     val selectedRowBackground: Color = Transparent,
     val mobilityNetworkStationList: List<ListItemUiModel> = emptyList(),
     val isTripDestinationFavorite: Boolean = false,
+    val nameHeaderText: String = "",
 )

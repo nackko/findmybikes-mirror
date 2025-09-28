@@ -10,6 +10,7 @@ package city.ludos.findmybikes.feature.triprecap.ui.component
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -68,7 +69,7 @@ class TripRecapCardTest {
                 }
             }
 
-            onNodeWithTag(CARD_TEST_TAG).assertIsDisplayed()
+            onNodeWithTag(TRIP_RECAP_CARD_TEST_TAG).assertIsNotDisplayed()
             onNodeWithTag(FIRST_LEG_ROW_TEST_TAG).assertDoesNotExist()
             onNodeWithTag(FIRST_LEG_SPACER_TEST_TAG).assertDoesNotExist()
             onNodeWithTag(SECOND_LEG_ROW_TEST_TAG).assertDoesNotExist()
@@ -94,7 +95,7 @@ class TripRecapCardTest {
                 }
             }
 
-            onNodeWithTag(CARD_TEST_TAG).assertIsDisplayed()
+            onNodeWithTag(TRIP_RECAP_CARD_TEST_TAG).assertIsDisplayed()
             onNodeWithTag(FIRST_LEG_ROW_TEST_TAG).assertIsDisplayed()
             onNodeWithTag(FIRST_LEG_SPACER_TEST_TAG).assertExists()
             onNodeWithTag(SECOND_LEG_ROW_TEST_TAG).assertDoesNotExist()
@@ -118,7 +119,7 @@ class TripRecapCardTest {
                 }
             }
 
-            onNodeWithTag(CARD_TEST_TAG).assertIsDisplayed()
+            onNodeWithTag(TRIP_RECAP_CARD_TEST_TAG).assertIsDisplayed()
             onNodeWithTag(SECOND_LEG_ROW_TEST_TAG).assertIsDisplayed()
             onNodeWithTag(SECOND_LEG_SPACER_TEST_TAG).assertExists()
             onNodeWithTag(FIRST_LEG_ROW_TEST_TAG).assertDoesNotExist()
@@ -142,7 +143,7 @@ class TripRecapCardTest {
                 }
             }
 
-            onNodeWithTag(CARD_TEST_TAG).assertIsDisplayed()
+            onNodeWithTag(TRIP_RECAP_CARD_TEST_TAG).assertIsDisplayed()
             onNodeWithTag(THIRD_LEG_ROW_TEST_TAG).assertIsDisplayed()
             onNodeWithTag(THIRD_LEG_SPACER_TEST_TAG).assertExists()
             onNodeWithTag(FIRST_LEG_ROW_TEST_TAG).assertDoesNotExist()
@@ -173,7 +174,7 @@ class TripRecapCardTest {
                 }
             }
 
-            onNodeWithTag(CARD_TEST_TAG).assertIsDisplayed()
+            onNodeWithTag(TRIP_RECAP_CARD_TEST_TAG).assertIsDisplayed()
             onNodeWithTag(FIRST_LEG_ROW_TEST_TAG).assertIsDisplayed()
             onNodeWithTag(FIRST_LEG_SPACER_TEST_TAG).assertExists()
             onNodeWithTag(SECOND_LEG_ROW_TEST_TAG).assertIsDisplayed()

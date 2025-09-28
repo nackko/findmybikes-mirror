@@ -30,6 +30,7 @@ import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.favorite.data.datasource.FavoriteDataSource
 import city.ludos.findmybikes.core.favorite.data.repository.FavoriteRepository
+import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteByIdFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
 import city.ludos.findmybikes.core.list.data.DefaultRowStylingStrategy
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
@@ -41,6 +42,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationSta
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
@@ -79,15 +81,19 @@ class FindHorizontalPagerTest {
                     single<MobilityRepositoryInterface> {
                         FakeSuccessMobilityRepository(
                             stationList = dummyMobilityNetworkSingleStation().stationList,
+                            initialMobilityNetworkId = "net-1",
                         )
                     }
                     single<LocationRepositoryInterface> { FakeSuccessLocationRepository() }
                     single<AppStateRepositoryInterface> { FakeEmptyAppStateRepository() }
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
+
+                    // Mobility / location use cases
+                    single { GetCurrentMobilityNetworkIdUseCase(repository = get()) }
+                    single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
                     single { GetCurrentMobilityNetworkStationListFlowUseCase(repository = get()) }
                     single { GetUserOriginFlowUseCase(repository = get()) }
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
-                    single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
                     single {
                         RefreshMobilityNetworkStatusUseCase(
                             mobilityRepository = get(),
@@ -95,7 +101,6 @@ class FindHorizontalPagerTest {
                         )
                     }
                     single { GetTripOriginStationFlowUseCase(repository = get()) }
-                    single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
                     single { SetTripOriginStationUseCase(repository = get()) }
                     single { GetTripDestinationFlowUseCase(repository = get()) }
                     single { SetTripDestinationStationUseCase(repository = get()) }
@@ -109,35 +114,38 @@ class FindHorizontalPagerTest {
                         )
                     }
                     single { GetStationStatusByIdFlowUseCase(repository = get()) }
-                    single {
-                        OriginListViewModel(
-                            getCurrentMobilityNetworkStationListFlowUseCase = get(),
-                            getUserOriginFlowUseCase = get(),
-                            getRowStylingUseCase = get(),
-                            refreshMobilityNetworkStatusUseCase = get(),
-                            getTripOriginStationFlowUseCase = get(),
-                            setTripOriginStationUseCase = get(),
-                            getCurrentMobilityNetworkDetailsFlowUseCase = get(),
-                            get20BestTripListUseCaseFlow = get(),
-                            getTripDestinationUseCase = get(),
-                            isFavoriteDestinationFlowUseCase = get(),
-                            getStationStatusByIdFlowUseCase = get(),
-                            getTripDestinationStationFlowUseCase = get(),
-                        )
-                    }
+
+                    // Favorites
                     single<FavoriteDataSource> { FakeFavoriteDataSource() }
-                    single<FavoriteRepositoryInterface> {
-                        FavoriteRepository(
-                            favoriteDataSource = get(),
-                        )
-                    }
-                    single { IsFavoriteDestinationFlowUseCase(repository = get()) }
+                    single<FavoriteRepositoryInterface> { FavoriteRepository(favoriteDataSource = get()) }
+                    single { IsFavoriteDestinationFlowUseCase(repository = get()) } // kept for other UI bits if needed
+                    single { GetFavoriteByIdFlowUseCase(repository = get()) }
+
+                    // Trip aggregation (used elsewhere in pager content)
                     single {
                         GetTripFlowUseCase(
                             getUserOriginFlowUseCase = get(),
                             getTripOriginStationFlowUseCase = get(),
                             getTripDestinationStationFlowUseCase = get(),
                             getTripDestinationFlowUseCase = get(),
+                        )
+                    }
+
+                    // Origin tab VM — updated constructor
+                    single {
+                        OriginListViewModel(
+                            getCurrentMobilityNetworkIdUseCase = get(),
+                            getStationStatusByIdFlowUseCase = get(),
+                            getCurrentMobilityNetworkStationListFlowUseCase = get(),
+                            refreshMobilityNetworkStatusUseCase = get(),
+                            getTripOriginStationFlowUseCase = get(),
+                            get20BestTripListUseCaseFlow = get(),
+                            setTripOriginStationUseCase = get(),
+                            getTripDestinationStationFlowUseCase = get(),
+                            getUserOriginFlowUseCase = get(),
+                            getTripDestinationUseCase = get(),
+                            getRowStylingUseCase = get(),
+                            getFavoriteByIdFlowUseCase = get(),
                         )
                     }
                 },
@@ -176,11 +184,9 @@ class FindHorizontalPagerTest {
                 }
             }
 
-            // onPageSelected should eventually receive DESTINATION
             assertEquals(DESTINATION, selected)
             onNodeWithTag(ROOT_COLUMN_TAG, useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag(HORIZONTAL_PAGER_TAG, useUnmergedTree = true).assertIsDisplayed()
-            // Origin tab content tag should not be present on DESTINATION page
             onNodeWithTag(ORIGIN_TAB_TAG, useUnmergedTree = true).assertDoesNotExist()
         }
 
@@ -235,7 +241,6 @@ class FindHorizontalPagerTest {
                 }
             }
 
-            // Flip after first composition
             runOnIdle { current.value = DESTINATION }
 
             waitUntil(null, 5_000) { lastSelected == DESTINATION && !pagerState.isScrollInProgress }

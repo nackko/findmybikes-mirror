@@ -1,0 +1,24 @@
+-- Backfill station so the verifier has it when building from migrations.
+
+CREATE TABLE IF NOT EXISTS station (
+    network_id TEXT NOT NULL,
+    station_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    name_folded TEXT NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    free_bike_count INTEGER NOT NULL DEFAULT 0,
+    empty_slot_count INTEGER NOT NULL DEFAULT 0,
+    total_slot_count INTEGER NOT NULL DEFAULT 0,
+    available_ebike_count INTEGER NOT NULL DEFAULT 0,
+    last_updated_remote INTEGER NOT NULL,
+    is_current INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY(network_id, station_id),
+    FOREIGN KEY(network_id) REFERENCES mobility_network(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_station_network
+  ON station(network_id);
+
+CREATE INDEX IF NOT EXISTS idx_station_network_name_folded
+  ON station(network_id, name_folded);

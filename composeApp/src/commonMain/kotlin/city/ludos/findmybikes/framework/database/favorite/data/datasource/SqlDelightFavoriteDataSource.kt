@@ -10,11 +10,12 @@ package city.ludos.findmybikes.framework.database.favorite.data.datasource
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOne
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import city.ludos.findmybikes.core.data.database.FindmybikesDatabase
-import city.ludos.findmybikes.core.data.database.SelectAllFavorites
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.location.entity.Address
 import city.ludos.findmybikes.core.favorite.data.datasource.FavoriteDataSource
+import city.ludos.findmybikes.framework.database.favorite.data.FavoriteDb
 import city.ludos.findmybikes.framework.database.favorite.data.toDomain
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +24,7 @@ import kotlinx.coroutines.flow.map
 class SqlDelightFavoriteDataSource(
     private val database: FindmybikesDatabase,
     private val scope: CoroutineScope,
-    private val selectAllMapper: (SelectAllFavorites) -> Favorite = { dbFavorite ->
+    private val favoriteMapper: (FavoriteDb) -> Favorite = { dbFavorite ->
         dbFavorite.toDomain()
     },
 ) : FavoriteDataSource {
@@ -38,13 +39,22 @@ class SqlDelightFavoriteDataSource(
             .asFlow()
             .mapToOne(context = scope.coroutineContext)
 
+    override fun getFavoriteById(favoriteId: String): Flow<Favorite?> =
+        database.favoritesQueries
+            .selectFavoriteById(id = favoriteId)
+            .asFlow()
+            .mapToOneOrNull(context = scope.coroutineContext)
+            .map { favoriteDb ->
+                favoriteDb?.toDomain()
+            }
+
     override fun getFavoriteListByMobilityNetwork(mobilityNetworkId: String) =
         database.favoritesQueries
             .selectAllFavorites(network_id = mobilityNetworkId)
             .asFlow()
             .mapToList(context = scope.coroutineContext)
             .map { queryResult ->
-                queryResult.map { selectAllMapper(it) }
+                queryResult.map { favoriteDb -> favoriteMapper(favoriteDb) }
             }
 
     override fun insertStationFavoriteBase(

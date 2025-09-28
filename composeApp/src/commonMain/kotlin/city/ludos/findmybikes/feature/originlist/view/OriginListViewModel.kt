@@ -15,7 +15,8 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
-import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
+import city.ludos.findmybikes.core.favorite.data.repository.generateFavoriteId
+import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteByIdFlowUseCase
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
 import city.ludos.findmybikes.core.list.ui.toOriginStationUiModel
 import city.ludos.findmybikes.core.location.domain.entity.Trip
@@ -26,7 +27,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlo
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
@@ -59,7 +60,7 @@ import kotlin.collections.emptyList
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class OriginListViewModel(
-    private val getCurrentMobilityNetworkDetailsFlowUseCase: GetCurrentMobilityNetworkDetailsFlowUseCase,
+    val getCurrentMobilityNetworkIdUseCase: GetCurrentMobilityNetworkIdUseCase,
     private val getStationStatusByIdFlowUseCase: GetStationStatusByIdFlowUseCase,
     private val getCurrentMobilityNetworkStationListFlowUseCase: GetCurrentMobilityNetworkStationListFlowUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
@@ -70,7 +71,7 @@ internal class OriginListViewModel(
     private val getUserOriginFlowUseCase: GetUserOriginFlowUseCase,
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val getRowStylingUseCase: GetRowStylingUseCase,
-    private val isFavoriteDestinationFlowUseCase: IsFavoriteDestinationFlowUseCase,
+    private val getFavoriteByIdFlowUseCase: GetFavoriteByIdFlowUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = OriginListUiState())
     val uiState: StateFlow<OriginListUiState> = _uiState.asStateFlow()
@@ -152,30 +153,40 @@ internal class OriginListViewModel(
     }
 
     private fun observeTripDestination() {
-        getTripDestinationUseCase()
-            .flatMapLatest { destination ->
-                if (destination == null) {
-                    flowOf(destination to WALK)
-                } else {
-                    getCurrentMobilityNetworkDetailsFlowUseCase()
-                        .filterNotNull()
-                        .flatMapLatest { details ->
-                            isFavoriteDestinationFlowUseCase(
-                                mobilityNetworkId = details.id,
-                                destination = destination,
-                            ).map { isFavorite ->
-                                destination to if (isFavorite) FAVORITE else SEARCH
-                            }
-                        }
+        combine(
+            getCurrentMobilityNetworkIdUseCase()
+                .filterNotNull(),
+            getTripDestinationUseCase(),
+        ) { mobilityNetworkId, destination ->
+            mobilityNetworkId to destination
+        }.flatMapLatest { (mobilityNetworkId, destination) ->
+            if (destination == null) {
+                flowOf(destination to null)
+            } else {
+                getFavoriteByIdFlowUseCase(
+                    favoriteId = destination.generateFavoriteId(mobilityNetworkId = mobilityNetworkId),
+                ).map { favorite ->
+                    destination to favorite
                 }
-            }.onEach { (destination, icon) ->
-                _uiState.update { currentState ->
-                    currentState.copy(
-                        listHeaderIcon = icon,
-                        nameHeaderText = if (destination !is TripStep.Destination.DestinationStation) destination?.name.orEmpty() else "",
-                    )
-                }
-            }.launchIn(viewModelScope)
+            }
+        }.onEach { (destination, favorite) ->
+            _uiState.update { currentState ->
+                currentState.copy(
+                    listHeaderIcon =
+                        when {
+                            destination == null -> WALK
+                            favorite != null -> FAVORITE
+                            else -> SEARCH
+                        },
+                    nameHeaderText =
+                        when {
+                            favorite != null -> favorite.displayName
+                            destination !is TripStep.Destination.DestinationStation -> destination?.name.orEmpty()
+                            else -> ""
+                        },
+                )
+            }
+        }.launchIn(viewModelScope)
     }
 
     private fun observeTripDestinationStation() {

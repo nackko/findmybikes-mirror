@@ -1,21 +1,29 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (c) 2025 ludos.city Inc.
+ * Copyright (c) 2025
  *
- * Created on August 04, 2025 by nackko.
+ * Created on Aug 04, 2025 by nackko.
+ * Updated on Sep 28, 2025 to match new OriginListViewModel constructor & favorite lookup.
  */
 
 package city.ludos.findmybikes.feature.originlist.view
 
 import androidx.lifecycle.viewModelScope
+import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
-import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
+import city.ludos.findmybikes.core.domain.location.entity.Coordinates
+import city.ludos.findmybikes.core.favorite.data.repository.generateFavoriteId
+import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteByIdFlowUseCase
 import city.ludos.findmybikes.core.location.domain.entity.TripStep.Destination
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.Destination.DestinationAddress
+import city.ludos.findmybikes.core.location.domain.entity.TripStep.Destination.DestinationStation
 import city.ludos.findmybikes.core.location.domain.usecase.Get20BestTripListUseCaseFlow
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
+import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkDetailsFlowUseCase
+import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
@@ -44,6 +52,20 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
+import city.ludos.findmybikes.core.domain.location.entity.Address as CoreAddress
+
+// Helper to build a Favorite that matches the VM's lookup logic
+private fun favoriteFor(
+    networkId: String,
+    dest: Destination,
+    displayName: String = dest.name,
+    uiIndex: Int = 0,
+) = Favorite(
+    id = dest.generateFavoriteId(mobilityNetworkId = networkId),
+    displayName = displayName,
+    uiIndex = uiIndex,
+    destination = dest,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class OriginListViewModelTest {
@@ -51,10 +73,12 @@ class OriginListViewModelTest {
         mobilityRepo: city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface,
         userOriginSuccess: Boolean = true,
         destination: Destination? = null,
+        // allow callers to customize/seed favorites
+        favoriteRepo: FakeFavoriteRepository = FakeFavoriteRepository { dest -> favoriteFor("net-ignored", dest) },
     ): OriginListViewModel {
         val appStateRepository = FakeEmptyAppStateRepository()
 
-        val getCurrentMobilityNetworkDetailsFlowUseCase = GetCurrentMobilityNetworkDetailsFlowUseCase(mobilityRepo)
+        val getCurrentMobilityNetworkIdUseCase = GetCurrentMobilityNetworkIdUseCase(mobilityRepo)
         val getCurrentMobilityNetworkStationListFlowUseCase = GetCurrentMobilityNetworkStationListFlowUseCase(mobilityRepo)
         val getStationStatusByIdFlowUseCase = GetStationStatusByIdFlowUseCase(mobilityRepo)
 
@@ -64,14 +88,12 @@ class OriginListViewModelTest {
                 appStateRepository = appStateRepository,
             )
 
-        // One repo backing all trip-related flows so the VM observes consistent state
+        // Single repo backing all trip flows so the VM observes consistent state
         val tripRepo = FakeEmptyLocationRepository(initialDestination = destination)
         val getTripOriginStationFlowUseCase = GetTripOriginStationFlowUseCase(tripRepo)
         val setTripOriginStationUseCase = SetTripOriginStationUseCase(tripRepo)
         val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(tripRepo)
-        val getTripDestinationStationFlowUseCase =
-            city.ludos.findmybikes.core.location.domain.usecase
-                .GetTripDestinationStationFlowUseCase(tripRepo)
+        val getTripDestinationStationFlowUseCase = GetTripDestinationStationFlowUseCase(tripRepo)
 
         val userOriginRepo =
             if (userOriginSuccess) FakeSuccessLocationRepository() else FakeEmptyLocationRepository()
@@ -86,20 +108,10 @@ class OriginListViewModelTest {
             )
 
         val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
-        val isFavoriteDestinationFlowUseCase =
-            IsFavoriteDestinationFlowUseCase(
-                FakeFavoriteRepository { dest ->
-                    city.ludos.findmybikes.core.domain.favorite.entity.Favorite(
-                        id = "fav-${dest.hashCode()}",
-                        displayName = dest.name,
-                        uiIndex = 0,
-                        destination = dest,
-                    )
-                },
-            )
+        val getFavoriteByIdFlowUseCase = GetFavoriteByIdFlowUseCase(favoriteRepo)
 
         return OriginListViewModel(
-            getCurrentMobilityNetworkDetailsFlowUseCase = getCurrentMobilityNetworkDetailsFlowUseCase,
+            getCurrentMobilityNetworkIdUseCase = getCurrentMobilityNetworkIdUseCase,
             getStationStatusByIdFlowUseCase = getStationStatusByIdFlowUseCase,
             getCurrentMobilityNetworkStationListFlowUseCase = getCurrentMobilityNetworkStationListFlowUseCase,
             refreshMobilityNetworkStatusUseCase = refreshMobilityNetworkStatusUseCase,
@@ -110,7 +122,7 @@ class OriginListViewModelTest {
             getUserOriginFlowUseCase = getUserOriginFlowUseCase,
             getTripDestinationUseCase = getTripDestinationFlowUseCase,
             getRowStylingUseCase = getRowStylingUseCase,
-            isFavoriteDestinationFlowUseCase = isFavoriteDestinationFlowUseCase,
+            getFavoriteByIdFlowUseCase = getFavoriteByIdFlowUseCase,
         )
     }
 
@@ -143,6 +155,8 @@ class OriginListViewModelTest {
 
                 // default header icon (no destination → WALK)
                 assertEquals(ListHeaderIcon.WALK, state.listHeaderIcon)
+                // No destination → empty header text
+                assertEquals("", state.nameHeaderText)
 
                 assertNull(state.selectedTripOriginId)
             } finally {
@@ -224,7 +238,7 @@ class OriginListViewModelTest {
 
             // Failing mobility repo
             val mobilityRepo = FakeFailureMobilityRepository(RuntimeException("fail"))
-            // Seed a current network so downstream filterNotNull().first() can complete
+            // Seed a current network so downstream flows don't stall
             val currentNet = dummyMobilityNetworkDetailsList().first()
             mobilityRepo.setCurrentMobilityNetworkId(currentNet.id)
 
@@ -235,6 +249,118 @@ class OriginListViewModelTest {
                 advanceUntilIdle() // let the launched refresh coroutine hit finally { isRefreshing = false }
 
                 assertFalse(vm.uiState.value.isRefreshing, "Expected refreshing to be cleared even on failure")
+            } finally {
+                vm.viewModelScope.cancel()
+                Dispatchers.resetMain()
+            }
+        }
+
+    // ---------- New favorite & header behavior coverage ----------
+
+    @Test
+    fun `listHeaderIcon FAVORITE and nameHeaderText uses favorite displayName when favorite exists`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(dispatcher)
+
+            val networkId = "net-1"
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                    initialMobilityNetworkId = networkId,
+                )
+
+            // Destination (non-station) with a name
+            val destination: Destination =
+                DestinationAddress(
+                    coordinates = Coordinates(10.0, 11.0),
+                    address = CoreAddress(houseNumber = "1"),
+                )
+
+            // Seed destination before VM
+            val tripRepo = FakeEmptyLocationRepository()
+            SetTripDestinationUseCase(tripRepo)(destination)
+
+            // Build a favorite with the correct id the VM will look up
+            val favRepo = FakeFavoriteRepository { dest -> favoriteFor(networkId, dest) }
+            val seeded = favoriteFor(networkId, destination, displayName = "Fav: Office")
+            favRepo.upsertFavorite(networkId, seeded)
+
+            val vm =
+                buildViewModel(
+                    mobilityRepo = mobilityRepo,
+                    userOriginSuccess = true,
+                    destination = destination, // ensure the VM sees the same destination
+                    favoriteRepo = favRepo,
+                )
+
+            try {
+                advanceUntilIdle()
+
+                assertEquals(ListHeaderIcon.FAVORITE, vm.uiState.value.listHeaderIcon)
+                assertEquals("Fav: Office", vm.uiState.value.nameHeaderText)
+            } finally {
+                vm.viewModelScope.cancel()
+                Dispatchers.resetMain()
+            }
+        }
+
+    @Test
+    fun `listHeaderIcon SEARCH and nameHeaderText falls back to destination name when non-station destination has no favorite`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(dispatcher)
+
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                    initialMobilityNetworkId = "net-1",
+                )
+
+            val destination: Destination =
+                Destination.DestinationPlace(
+                    coordinates = Coordinates(10.0, 11.0),
+                    address = CoreAddress(houseNumber = "1"),
+                    name = "Gym",
+                )
+
+            val vm = buildViewModel(mobilityRepo = mobilityRepo, destination = destination)
+
+            try {
+                advanceUntilIdle()
+                assertEquals(ListHeaderIcon.SEARCH, vm.uiState.value.listHeaderIcon)
+                assertEquals("Gym", vm.uiState.value.nameHeaderText)
+            } finally {
+                vm.viewModelScope.cancel()
+                Dispatchers.resetMain()
+            }
+        }
+
+    @Test
+    fun `nameHeaderText empty for station destination with no favorite and icon is SEARCH`() =
+        runTest {
+            val dispatcher = StandardTestDispatcher(testScheduler)
+            Dispatchers.setMain(dispatcher)
+
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(
+                    stationList = dummyMobilityNetworkMultipleStations().stationList,
+                    initialMobilityNetworkId = "net-1",
+                )
+
+            val destination: Destination =
+                DestinationStation(
+                    coordinates = Coordinates(0.0, 0.0),
+                    name = "Some Station",
+                    stationId = "st-2",
+                )
+
+            val vm = buildViewModel(mobilityRepo = mobilityRepo, destination = destination)
+
+            try {
+                advanceUntilIdle()
+                assertEquals(ListHeaderIcon.SEARCH, vm.uiState.value.listHeaderIcon)
+                assertEquals("", vm.uiState.value.nameHeaderText)
             } finally {
                 vm.viewModelScope.cancel()
                 Dispatchers.resetMain()

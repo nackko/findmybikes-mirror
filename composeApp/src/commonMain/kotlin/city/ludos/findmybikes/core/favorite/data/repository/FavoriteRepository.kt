@@ -91,6 +91,8 @@ class FavoriteRepository(
             mobilityNetworkId = mobilityNetworkId,
         )
 
+    override fun getFavoriteById(favoriteId: String): Flow<Favorite?> = favoriteDataSource.getFavoriteById(favoriteId = favoriteId)
+
     override suspend fun deleteFavorite(favoriteId: String) = favoriteDataSource.deleteFavorite(favoriteId = favoriteId)
 
     override suspend fun updateFavoriteDisplayName(

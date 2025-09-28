@@ -1,8 +1,9 @@
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
- * Copyright (c) 2025 ludos.city
+ * Copyright (c) 2025
  *
  * Created on July 17, 2025 by nackko.
+ * Updated on Sep 28, 2025 to match new OriginListViewModel and favorite lookup deps.
  */
 
 package city.ludos.findmybikes.feature.find.ui
@@ -37,6 +38,7 @@ import city.ludos.findmybikes.core.domain.list.usecase.RowStylingStrategy
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.location.repository.LocationRepositoryInterface
 import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteByIdFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.IsFavoriteDestinationFlowUseCase
@@ -111,20 +113,24 @@ class FindUiTest : KoinTest {
         }
 
     /**
-     * Minimal Koin graph to satisfy the DestinationSheetViewModel used inside FindUi's sheet.
-     * We deliberately keep extras (map/rows/originlist) so other UI bits with tags render safely too.
+     * Minimal Koin graph to satisfy the DestinationSheetViewModel used inside FindUi's sheet
+     * and the OriginListViewModel used by the origin tab. Updated to provide:
+     * - GetCurrentMobilityNetworkIdUseCase
+     * - GetFavoriteByIdFlowUseCase
+     * and to avoid duplicate FavoriteRepository bindings.
      */
     private fun createKoinApp(): KoinApplication =
         koinApplication {
             modules(
                 module {
-                    // Scopes/util
+                    // Test scope
                     single<CoroutineScope> { TestScope() }
 
-                    // Repositories
+                    // Core fakes
                     single<MobilityRepositoryInterface> {
                         FakeSuccessMobilityRepository(
                             stationList = dummyMobilityNetworkSingleStation().stationList,
+                            initialMobilityNetworkId = "net-1",
                         )
                     }
                     single<LocationRepositoryInterface> { FakeSuccessLocationRepository() }
@@ -145,59 +151,48 @@ class FindUiTest : KoinTest {
                         })
                     }
 
-                    // AppState use cases required by DestinationSheetViewModel
+                    // AppState use cases (DestinationSheetViewModel & others)
                     single { IsFavoriteListInEditModeUseCase(repository = get()) }
                     single { SetEditingFavoriteIdUseCase(repository = get()) }
-                    single { GetEditingFavoriteIdUseCase(repository = get()) } // harmless (FindView uses it)
+                    single { GetEditingFavoriteIdUseCase(repository = get()) }
 
-                    // A repo instance some parts reference directly (kept from prior setup)
-                    single {
-                        FakeFavoriteRepository(
-                            toFavorite = { dest ->
-                                Favorite(
-                                    id = "fav-${dest.hashCode()}",
-                                    displayName = "Fav",
-                                    uiIndex = 1,
-                                    destination =
-                                        TripStep.Destination.DestinationStation(
-                                            coordinates = Coordinates(0.0, 0.0),
-                                            name = "name",
-                                            stationId = "123",
-                                        ),
-                                )
-                            },
-                        )
-                    }
-
-                    // Styling strategies (safe defaults so dependent comps can render)
+                    // Styling strategies
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
                     single<MarkerStylingStrategy> { DefaultMarkerStylingStrategy() }
                     single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
 
-                    // Use cases used by DestinationSheetViewModel
+                    // Mobility & trip use cases
+                    single { GetCurrentMobilityNetworkIdUseCase(repository = get()) }
                     single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
-                    single { GetSearchStateFlowUseCase(repository = get()) }
-                    single { SubmitSearchQueryUseCase(repository = get()) }
-                    single { GetFavoriteListFlowUseCase(repository = get()) }
-
-                    // (Optional) other use cases referenced by other UI bits (kept to avoid crashes)
                     single { GetCurrentMobilityNetworkStationListFlowUseCase(repository = get()) }
+                    single { GetStationStatusByIdFlowUseCase(repository = get()) }
                     single { GetUserOriginFlowUseCase(repository = get()) }
-                    single { GetRowStylingUseCase(stylingStrategy = get()) }
-                    single { GetMarkerStylingUseCase(stylingStrategy = get()) }
-                    single { GetTabSelectionFlowUseCase(repository = get()) }
-                    single { GetTripDestinationFlowUseCase(repository = get()) }
-                    single { SetTripDestinationUseCase(repository = get()) }
-                    single { SetTripDestinationStationUseCase(repository = get()) }
-                    single { GetTripOriginStationFlowUseCase(repository = get()) }
-                    single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
                     single {
                         RefreshMobilityNetworkStatusUseCase(
                             mobilityRepository = get(),
                             appStateRepository = get(),
                         )
                     }
+                    single { GetMarkerStylingUseCase(stylingStrategy = get()) }
+                    single { GetRowStylingUseCase(stylingStrategy = get()) }
                     single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
+
+                    // Favorites use cases (both old and new paths, to please any sheet VM)
+                    single { GetFavoriteListFlowUseCase(repository = get()) }
+                    single { IsFavoriteDestinationFlowUseCase(repository = get()) }
+                    single { GetFavoriteByIdFlowUseCase(repository = get()) }
+                    single { SetPendingFavoriteChangesUseCase(repository = get()) }
+                    single { HasPendingFavoriteChangesUseCase(repository = get()) }
+                    single { AddFavoriteUseCase(repository = get()) }
+
+                    // Search & trip state
+                    single { GetSearchStateFlowUseCase(repository = get()) }
+                    single { SubmitSearchQueryUseCase(repository = get()) }
+                    single { GetTripDestinationFlowUseCase(repository = get()) }
+                    single { SetTripDestinationUseCase(repository = get()) }
+                    single { SetTripDestinationStationUseCase(repository = get()) }
+                    single { GetTripOriginStationFlowUseCase(repository = get()) }
+                    single { GetTripDestinationStationFlowUseCase(repository = get()) }
                     single {
                         GetTripFlowUseCase(
                             getUserOriginFlowUseCase = get(),
@@ -206,8 +201,6 @@ class FindUiTest : KoinTest {
                             getTripDestinationFlowUseCase = get(),
                         )
                     }
-                    single { GetTripDestinationStationFlowUseCase(repository = get()) }
-                    single { GetStationStatusByIdFlowUseCase(repository = get()) }
                     single {
                         Get20BestTripListUseCaseFlow(
                             getUserOriginFlowUseCase = get(),
@@ -216,28 +209,27 @@ class FindUiTest : KoinTest {
                             scope = get(),
                         )
                     }
+
+                    // Origin tab VM — updated constructor
                     single {
                         OriginListViewModel(
+                            getCurrentMobilityNetworkIdUseCase = get(),
+                            getStationStatusByIdFlowUseCase = get(),
                             getCurrentMobilityNetworkStationListFlowUseCase = get(),
-                            getUserOriginFlowUseCase = get(),
-                            getRowStylingUseCase = get(),
                             refreshMobilityNetworkStatusUseCase = get(),
                             getTripOriginStationFlowUseCase = get(),
-                            setTripOriginStationUseCase = get(),
-                            getCurrentMobilityNetworkDetailsFlowUseCase = get(),
                             get20BestTripListUseCaseFlow = get(),
-                            getTripDestinationUseCase = get(),
-                            isFavoriteDestinationFlowUseCase = get(),
-                            getStationStatusByIdFlowUseCase = get(),
+                            setTripOriginStationUseCase = get(),
                             getTripDestinationStationFlowUseCase = get(),
+                            getUserOriginFlowUseCase = get(),
+                            getTripDestinationUseCase = get(),
+                            getRowStylingUseCase = get(),
+                            getFavoriteByIdFlowUseCase = get(),
                         )
                     }
-                    single { GetCurrentMobilityNetworkIdUseCase(repository = get()) }
+
                     single { OpenNavigationAppUseCase() }
-                    single { IsFavoriteDestinationFlowUseCase(repository = get()) }
-                    single { SetPendingFavoriteChangesUseCase(repository = get()) }
-                    single { HasPendingFavoriteChangesUseCase(repository = get()) }
-                    single { AddFavoriteUseCase(repository = get()) }
+                    single { GetTabSelectionFlowUseCase(repository = get()) }
                 },
             )
         }
@@ -255,7 +247,7 @@ class FindUiTest : KoinTest {
     // ---- Test-only offset factory that never calls requireOffset() ----
     private val testOffsetFlowFactory:
         (androidx.compose.material3.SheetState) -> kotlinx.coroutines.flow.Flow<Float> =
-        { _ -> flowOf(0f) } // single harmless value; avoids reading requireOffset() before layout
+        { _ -> flowOf(0f) } // emits once; avoids requireOffset() pre-layout
 
     @Test
     fun `naughty button state shows button with correct tag`() =
@@ -826,8 +818,6 @@ class FindUiTest : KoinTest {
                 .performSemanticsAction(SemanticsActions.OnClick)
 
             waitForIdle()
-            assertTrue(naughtyButtonClickCalled)
-
             assertTrue(naughtyButtonClickCalled, "Expected onNaughtyButtonClick() to be called")
         }
 

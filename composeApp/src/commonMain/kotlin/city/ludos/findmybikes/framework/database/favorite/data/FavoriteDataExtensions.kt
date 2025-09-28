@@ -7,7 +7,6 @@
 
 package city.ludos.findmybikes.framework.database.favorite.data
 
-import city.ludos.findmybikes.core.data.database.SelectAllFavorites
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.favorite.entity.FavoriteType
 import city.ludos.findmybikes.core.domain.location.entity.Address
@@ -17,7 +16,9 @@ import city.ludos.findmybikes.core.location.domain.entity.TripStep.Destination.D
 import city.ludos.findmybikes.core.location.domain.entity.TripStep.Destination.DestinationPlace
 import city.ludos.findmybikes.core.location.domain.entity.TripStep.Destination.DestinationStation
 
-fun SelectAllFavorites.toDomain(): Favorite =
+typealias FavoriteDb = city.ludos.findmybikes.core.data.database.Favorite
+
+fun FavoriteDb.toDomain(): Favorite =
     Favorite(
         id = id,
         displayName = display_name.ifEmpty { default_name.orEmpty().ifEmpty { address?.toHouseNumberAndRoadDisplayString().orEmpty() } },

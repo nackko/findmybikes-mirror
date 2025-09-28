@@ -42,7 +42,8 @@ CREATE TABLE favorite_address (
 CREATE INDEX IF NOT EXISTS idx_favorite_base_sort_order ON favorite_base(ui_order_index);
 CREATE INDEX IF NOT EXISTS idx_favorite_base_network_type ON favorite_base(network_id, type);
 
-selectAllFavorites:
+-- View
+CREATE VIEW favorite AS
 SELECT
   fav_base.id,
   fav_base.type,
@@ -57,7 +58,6 @@ SELECT
   COALESCE(station.longitude, fav_place.longitude, fav_address.longitude, 0.0) AS longitude,
 
   COALESCE(fav_place.address, fav_address.address) AS address
-
 FROM favorite_base fav_base
 LEFT JOIN favorite_station fav_station
   ON fav_base.id = fav_station.base_id AND fav_base.type = 'STATION'
@@ -66,9 +66,27 @@ LEFT JOIN station station
 LEFT JOIN favorite_place fav_place
   ON fav_base.id = fav_place.base_id AND fav_base.type = 'PLACE'
 LEFT JOIN favorite_address fav_address
-  ON fav_base.id = fav_address.base_id AND fav_base.type = 'ADDRESS'
-WHERE fav_base.network_id = ?
-ORDER BY fav_base.ui_order_index;
+  ON fav_base.id = fav_address.base_id AND fav_base.type = 'ADDRESS';
+
+-- Check if favorite exists
+selectFavoriteExistsById:
+SELECT EXISTS(SELECT 1 FROM favorite_base WHERE id = ?) AS isFavorite;
+
+selectAllFavorites:
+SELECT *
+FROM favorite
+WHERE EXISTS (
+  SELECT 1
+  FROM favorite_base fb
+  WHERE fb.id = favorite.id AND fb.network_id = ?
+)
+ORDER BY ui_order_index;
+
+selectFavoriteById:
+SELECT *
+FROM favorite
+WHERE id = ?
+LIMIT 1;
 
 -- Insert station favorite (requires transaction)
 insertStationFavoriteBase:
@@ -118,7 +136,3 @@ WHERE id = ?;
 deleteFavorite:
 DELETE FROM favorite_base
 WHERE id = ?;
-
--- Check if favorite exists
-selectFavoriteExistsById:
-SELECT EXISTS(SELECT 1 FROM favorite_base WHERE id = ?) AS isFavorite;

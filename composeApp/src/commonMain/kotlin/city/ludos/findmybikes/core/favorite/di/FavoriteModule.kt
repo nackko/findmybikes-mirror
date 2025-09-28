@@ -12,6 +12,7 @@ import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepository
 import city.ludos.findmybikes.core.favorite.data.repository.FavoriteRepository
 import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.DiscardPendingFavoriteChangesUseCase
+import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteByIdFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
@@ -27,6 +28,7 @@ fun favoriteModule() =
 
         single { AddFavoriteUseCase(repository = get()) }
         single { IsFavoriteDestinationFlowUseCase(repository = get()) }
+        single { GetFavoriteByIdFlowUseCase(repository = get()) }
         single { GetFavoriteListFlowUseCase(repository = get()) }
         single { SetPendingFavoriteChangesUseCase(repository = get()) }
         single { GetPendingFavoriteChangesUseCase(repository = get()) }

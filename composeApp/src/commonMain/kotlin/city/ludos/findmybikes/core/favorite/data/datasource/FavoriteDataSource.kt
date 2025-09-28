@@ -16,6 +16,8 @@ interface FavoriteDataSource {
 
     fun isFavoriteId(favoriteId: String): Flow<Boolean>
 
+    fun getFavoriteById(favoriteId: String): Flow<Favorite?>
+
     fun getFavoriteListByMobilityNetwork(mobilityNetworkId: String): Flow<List<Favorite>>
 
     fun insertStationFavoriteBase(

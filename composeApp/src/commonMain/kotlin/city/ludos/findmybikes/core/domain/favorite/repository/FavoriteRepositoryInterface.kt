@@ -25,6 +25,8 @@ interface FavoriteRepositoryInterface {
 
     fun getFavoriteList(mobilityNetworkId: String): Flow<List<Favorite>>
 
+    fun getFavoriteById(favoriteId: String): Flow<Favorite?>
+
     suspend fun deleteFavorite(favoriteId: FavoriteId)
 
     suspend fun updateFavoriteDisplayName(

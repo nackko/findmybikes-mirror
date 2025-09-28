@@ -45,13 +45,13 @@ internal fun DestinationListView(modifier: Modifier = Modifier) {
                 getRowStylingUseCase = getKoin().get(),
                 refreshMobilityNetworkStatusUseCase = getKoin().get(),
                 setTripDestinationStationUseCase = getKoin().get(),
-                getCurrentMobilityNetworkDetailsFlowUseCase = getKoin().get(),
                 getTripDestinationUseCase = getKoin().get(),
                 getTripDestinationStationUseCase = getKoin().get(),
                 get20BestTripListUseCaseFlow = getKoin().get(),
-                isFavoriteDestinationFlowUseCase = getKoin().get(),
                 getStationStatusByIdFlowUseCase = getKoin().get(),
                 getTripOriginStationFlowUseCase = getKoin().get(),
+                getCurrentMobilityNetworkIdUseCase = getKoin().get(),
+                getFavoriteByIdFlowUseCase = getKoin().get(),
             )
         }
 

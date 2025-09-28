@@ -1,0 +1,26 @@
+DROP VIEW IF EXISTS favorite;
+
+CREATE VIEW favorite AS
+SELECT
+  fav_base.id,
+  fav_base.type,
+  fav_base.display_name,
+  fav_base.ui_order_index,
+
+  fav_station.station_id AS station_id,
+
+  COALESCE(station.name, fav_place.name) AS default_name,
+
+  COALESCE(station.latitude, fav_place.latitude, fav_address.latitude, 0.0)  AS latitude,
+  COALESCE(station.longitude, fav_place.longitude, fav_address.longitude, 0.0) AS longitude,
+
+  COALESCE(fav_place.address, fav_address.address) AS address
+FROM favorite_base fav_base
+LEFT JOIN favorite_station fav_station
+  ON fav_base.id = fav_station.base_id AND fav_base.type = 'STATION'
+LEFT JOIN station station
+  ON fav_station.station_id = station.station_id AND station.network_id = fav_base.network_id
+LEFT JOIN favorite_place fav_place
+  ON fav_base.id = fav_place.base_id AND fav_base.type = 'PLACE'
+LEFT JOIN favorite_address fav_address
+  ON fav_base.id = fav_address.base_id AND fav_base.type = 'ADDRESS';

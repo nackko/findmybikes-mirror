@@ -213,7 +213,7 @@ internal class MapViewModel(
                     iconSize = TRIP_DESTINATION_ICON_SIZE,
                     iconScaleIOS = TRIP_DESTINATION_ICON_SCALE_IOS,
                     iconOffsetY = TRIP_MARKER_ICON_OFFSET_Y,
-                    text = firstLeg.arrival.name,
+                    // text = firstLeg.arrival.name, TODO: FMB-234 -- finish the job
                 )
             is TripStep.OriginStationStep ->
                 TripStepMarkerInfo(

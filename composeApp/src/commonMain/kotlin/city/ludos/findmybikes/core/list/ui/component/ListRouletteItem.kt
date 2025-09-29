@@ -32,7 +32,7 @@ import city.ludos.findmybikes.core.mobility.data.toAvailabilityLevel
 internal typealias StationId = String
 
 @Composable
-fun ListItemRow(
+fun ListRouletteItem(
     station: ListItemUiModel,
     onClick: (StationId) -> Unit,
     selectedStationId: StationId,
@@ -88,7 +88,9 @@ fun ListItemRow(
             )
         }
         Box(
-            modifier = Modifier.weight(NAME_COLUMN_WIDTH_PERCENTAGE),
+            modifier =
+                Modifier
+                    .weight(NAME_COLUMN_WIDTH_PERCENTAGE),
         ) {
             ListContentItemName(
                 text = station.name,

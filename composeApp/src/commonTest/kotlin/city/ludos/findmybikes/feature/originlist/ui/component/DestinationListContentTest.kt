@@ -34,6 +34,7 @@ import city.ludos.findmybikes.core.list.ui.component.StationId
 import city.ludos.findmybikes.fake.feature.originlist.ui.dummyListItemList
 import city.ludos.findmybikes.fake.feature.originlist.ui.dummyRowStyling
 import city.ludos.findmybikes.fake.feature.originlist.ui.rowStylingLambda
+import city.ludos.findmybikes.feature.destinationlist.ui.component.DESTINATION_CONTENT_HEADER_ROW_TAG
 import city.ludos.findmybikes.feature.destinationlist.ui.component.DestinationListContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,7 +76,7 @@ class DestinationListContentTest {
                 )
             }
 
-            onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
+            onNodeWithTag(DESTINATION_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
             onNodeWithTag(LIST_HEADER_DURATION_ICON_TAG).assertIsDisplayed()
             onNodeWithTag(LIST_HEADER_AVAILABILITY_ICON_TAG).assertIsDisplayed()
         }
@@ -97,7 +98,7 @@ class DestinationListContentTest {
                 )
             }
 
-            onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
+            onNodeWithTag(DESTINATION_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
             onNodeWithTag(LIST_HEADER_DURATION_ICON_TAG).assertIsDisplayed()
             onNodeWithTag(LIST_HEADER_AVAILABILITY_ICON_TAG).assertIsDisplayed()
         }
@@ -120,7 +121,7 @@ class DestinationListContentTest {
             }
 
             // Header should be displayed
-            onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
+            onNodeWithTag(DESTINATION_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
 
             // No station rows should exist
             onNodeWithTag("${STATION_ROW_TAG_PREFIX}st-1").assertDoesNotExist()
@@ -147,7 +148,7 @@ class DestinationListContentTest {
             }
 
             // Header should be displayed
-            onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
+            onNodeWithTag(DESTINATION_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
 
             // All station rows should be displayed
             stations.forEach { station ->
@@ -183,7 +184,7 @@ class DestinationListContentTest {
             }
 
             // Header should be displayed
-            onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
+            onNodeWithTag(DESTINATION_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
 
             // All station rows should be displayed
             stations.forEach { station ->
@@ -366,7 +367,7 @@ class DestinationListContentTest {
             onNodeWithTag(LIST_PULL_TO_REFRESH_TAG).assertIsDisplayed()
 
             // Content should still be displayed during refresh
-            onNodeWithTag(ORIGIN_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
+            onNodeWithTag(DESTINATION_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
             onNodeWithTag("${STATION_ROW_TAG_PREFIX}id1").assertIsDisplayed()
         }
 

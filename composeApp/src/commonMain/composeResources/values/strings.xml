@@ -25,6 +25,7 @@
   <string name="location_permission_required">Location permission required</string>
   <!-- Used to build the subtitle in the top bar -->
   <string name="location_template">in %1$s, %2$s</string>
+  <string name="map_control_scroll">To zoom in or out, scroll the list</string>
   <!-- Used to build the status string -->
   <string name="moments">Moments</string>
   <string name="no_favorite">No Favorites</string>

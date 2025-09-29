@@ -29,8 +29,8 @@ import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.Surface
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
 import city.ludos.findmybikes.core.list.ui.component.ListHeaderRow
-import city.ludos.findmybikes.core.list.ui.component.ListLazyColumn
 import city.ludos.findmybikes.core.list.ui.component.ListPullRefreshBox
+import city.ludos.findmybikes.core.list.ui.component.ListRoulette
 import city.ludos.findmybikes.core.list.ui.component.StationId
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.dock_availability_count
@@ -81,12 +81,12 @@ internal fun DestinationListContent(
                 nameText = nameHeaderText,
                 modifier =
                     Modifier
-                        .testTag(tag = ORIGIN_CONTENT_HEADER_ROW_TAG)
+                        .testTag(tag = DESTINATION_CONTENT_HEADER_ROW_TAG)
                         .background(color = MaterialTheme.colorScheme.inverseSurface)
                         .padding(vertical = Padding.Small.Xxs),
             )
 
-            ListLazyColumn(
+            ListRoulette(
                 stationList = stationList,
                 onRowClick = onRowClick,
                 selectedStationId = selectedStationId,
@@ -136,4 +136,4 @@ private fun StationListPreview() {
     }
 }
 
-internal const val ORIGIN_CONTENT_HEADER_ROW_TAG = "StationList:Header"
+internal const val DESTINATION_CONTENT_HEADER_ROW_TAG = "StationList:DestinationHeader"

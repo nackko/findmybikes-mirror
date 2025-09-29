@@ -9,8 +9,8 @@ package city.ludos.findmybikes.core.list.ui.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.BottomStart
@@ -18,10 +18,9 @@ import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import city.ludos.findmybikes.core.design.component.ListContentHeaderIcon
+import city.ludos.findmybikes.core.design.component.ListContentHeaderText
 import city.ludos.findmybikes.core.design.layout.Size
-import city.ludos.findmybikes.feature.destinationsheet.ui.component.OverflowScrollText
 
 @Composable
 fun ListHeaderRow(
@@ -56,10 +55,11 @@ fun ListHeaderRow(
                     .weight(NAME_COLUMN_WIDTH_PERCENTAGE),
             contentAlignment = BottomStart,
         ) {
-            OverflowScrollText( // wrap in componeent
+            ListContentHeaderText(
                 text = nameText,
-                color = MaterialTheme.colorScheme.inverseOnSurface,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                modifier =
+                    Modifier
+                        .fillMaxWidth(),
             )
         }
         Box(

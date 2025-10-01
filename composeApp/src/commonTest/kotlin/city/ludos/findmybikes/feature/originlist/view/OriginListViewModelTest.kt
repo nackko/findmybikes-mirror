@@ -186,12 +186,12 @@ class OriginListViewModelTest {
                 assertNull(vm.uiState.value.selectedTripOriginId)
 
                 // click station "st-2"
-                vm.onRowClick("st-2")
+                vm.onRowHighlight("st-2")
                 advanceUntilIdle()
                 assertEquals("st-2", vm.uiState.value.selectedTripOriginId)
 
                 // click station "st-1"
-                vm.onRowClick("st-1")
+                vm.onRowHighlight("st-1")
                 advanceUntilIdle()
                 assertEquals("st-1", vm.uiState.value.selectedTripOriginId)
             } finally {

@@ -7,6 +7,7 @@
 
 package city.ludos.findmybikes.core.location.domain.usecase
 
+import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.CRITICAL
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel.HIGH
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
 import city.ludos.findmybikes.core.domain.navigation.extension.distanceTo
@@ -94,6 +95,7 @@ class Get20BestTripListUseCaseFlow(
             primaryStations: List<Station>,
             secondaryStations: List<Station>,
             isPrimaryHigh: (Station) -> Boolean,
+            isSecondaryOk: (Station) -> Boolean,
             secondaryFilter: (primary: Station, secondary: Station) -> Boolean,
             buildTrip: (primary: Station, secondary: Station) -> Trip?,
             quota: Int,
@@ -115,6 +117,7 @@ class Get20BestTripListUseCaseFlow(
                         secondaries
                             .asSequence()
                             .filter { secondaryFilter(primary, it) }
+                            .filter { isSecondaryOk(it) }
                             .mapNotNull { secondary -> buildTrip(primary, secondary) }
                             .minByOrNull { it.totalDuration }
 
@@ -164,6 +167,7 @@ class Get20BestTripListUseCaseFlow(
                 primaryStations = originsByProximityToUser,
                 secondaryStations = destinationsByProximityToDestination,
                 isPrimaryHigh = { it.availability.freeBikeCount.toAvailabilityLevel() == HIGH },
+                isSecondaryOk = { it.availability.emptySlotCount.toAvailabilityLevel() != CRITICAL },
                 secondaryFilter = { origin, dest -> origin.id != dest.id },
                 buildTrip = { originStation, dest ->
                     buildTrip(
@@ -182,6 +186,7 @@ class Get20BestTripListUseCaseFlow(
                 primaryStations = destinationsByProximityToDestination,
                 secondaryStations = originsByProximityToUser,
                 isPrimaryHigh = { it.availability.emptySlotCount.toAvailabilityLevel() == HIGH },
+                isSecondaryOk = { it.availability.freeBikeCount.toAvailabilityLevel() != CRITICAL },
                 secondaryFilter = { dest, origin -> dest.id != origin.id },
                 buildTrip = { dest, originStation ->
                     buildTrip(

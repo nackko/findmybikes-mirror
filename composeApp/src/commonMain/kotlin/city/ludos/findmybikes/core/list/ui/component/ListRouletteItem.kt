@@ -8,7 +8,6 @@
 package city.ludos.findmybikes.core.list.ui.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -34,7 +33,6 @@ internal typealias StationId = String
 @Composable
 fun ListRouletteItem(
     station: ListItemUiModel,
-    onClick: (StationId) -> Unit,
     selectedStationId: StationId,
     getRowStyling: (
         AvailabilityLevel,
@@ -68,7 +66,6 @@ fun ListRouletteItem(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier
-                .clickable { onClick(station.id) }
                 .defaultMinSize(minHeight = Large.Xs)
                 .background(color = background),
     ) {

@@ -15,6 +15,6 @@ import kotlinx.serialization.Serializable
 data class LocationDto(
     val latitude: Double,
     val longitude: Double,
-    val city: String,
-    val country: String,
+    val city: String? = null,
+    val country: String? = null,
 )

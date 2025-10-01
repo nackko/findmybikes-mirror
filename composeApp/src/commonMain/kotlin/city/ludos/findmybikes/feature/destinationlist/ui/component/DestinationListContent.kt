@@ -58,7 +58,9 @@ internal fun DestinationListContent(
         InverseOnSurface,
     ) -> RowStyling,
     onPullToRefresh: () -> Unit,
-    onRowClick: (StationId) -> Unit,
+    onRowHighlight: (StationId) -> Unit,
+    highlightIndex: Int?,
+    onRouletteScrollReady: () -> Unit,
 ) {
     ListPullRefreshBox(
         isRefreshing = isRefreshing,
@@ -88,9 +90,11 @@ internal fun DestinationListContent(
 
             ListRoulette(
                 stationList = stationList,
-                onRowClick = onRowClick,
+                onRowHighlight = onRowHighlight,
                 selectedStationId = selectedStationId,
                 getRowStyling = getRowStyling,
+                highlightIndex = highlightIndex,
+                onRouletteScrollReady = onRouletteScrollReady,
             )
         }
     }
@@ -116,7 +120,7 @@ private fun StationListPreview() {
                         duration = "~10min",
                     ),
                 ),
-            onRowClick = {},
+            onRowHighlight = {},
             selectedStationId = "",
             getRowStyling = { _, _, _, _, _, _ ->
                 RowStyling(
@@ -132,6 +136,8 @@ private fun StationListPreview() {
             onPullToRefresh = { },
             isSystemInDarkTheme = false,
             nameHeaderText = "name",
+            highlightIndex = 1,
+            onRouletteScrollReady = { },
         )
     }
 }

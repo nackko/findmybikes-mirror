@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.list.ui.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,8 +28,8 @@ import city.ludos.findmybikes.feature.originlist.ui.component.STATION_ROW_TAG_PR
 @Composable
 fun ListRouletteLazyColumn(
     modifier: Modifier = Modifier,
+    listState: LazyListState,
     stationList: List<ListItemUiModel>,
-    onRowClick: (StationId) -> Unit,
     selectedStationId: String,
     getRowStyling: (
         AvailabilityLevel,
@@ -43,6 +44,7 @@ fun ListRouletteLazyColumn(
         modifier =
             modifier
                 .testTag(tag = LAZY_COLUMN_TAG),
+        state = listState,
     ) {
         item {
             ListRouletteMapControlHint(
@@ -55,7 +57,6 @@ fun ListRouletteLazyColumn(
             item {
                 ListRouletteItem(
                     station = station,
-                    onClick = onRowClick,
                     selectedStationId = selectedStationId,
                     getRowStyling = getRowStyling,
                     durationText = station.duration,

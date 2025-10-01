@@ -14,7 +14,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import city.ludos.findmybikes.core.domain.list.usecase.InverseOnSurface
@@ -43,11 +42,12 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class DestinationListContentTest {
-    private var clickedStationId: String? = null
+    private var highlightedStationId: String? = null
     private var pullToRefreshCalled = false
+    private var rowClickSignalCount = 0
 
-    private val onRowClick: (StationId) -> Unit = { stationId ->
-        clickedStationId = stationId
+    private val onRowHighlight: (StationId) -> Unit = { stationId ->
+        highlightedStationId = stationId
     }
 
     private val onPullToRefresh: () -> Unit = {
@@ -55,8 +55,9 @@ class DestinationListContentTest {
     }
 
     private fun resetCallbacks() {
-        clickedStationId = null
+        highlightedStationId = null
         pullToRefreshCalled = false
+        rowClickSignalCount = 0
     }
 
     @Test
@@ -71,8 +72,10 @@ class DestinationListContentTest {
                     isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
-                    onRowClick = onRowClick,
+                    onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
+                    highlightIndex = null,
+                    onRouletteScrollReady = {},
                 )
             }
 
@@ -93,8 +96,10 @@ class DestinationListContentTest {
                     isFavoriteDestination = true,
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
-                    onRowClick = onRowClick,
+                    onRowHighlight = onRowHighlight,
                     nameHeaderText = "Favorites",
+                    highlightIndex = null,
+                    onRouletteScrollReady = {},
                 )
             }
 
@@ -115,8 +120,10 @@ class DestinationListContentTest {
                     isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
-                    onRowClick = onRowClick,
+                    onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
+                    highlightIndex = null,
+                    onRouletteScrollReady = {},
                 )
             }
 
@@ -142,22 +149,20 @@ class DestinationListContentTest {
                     isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
-                    onRowClick = onRowClick,
+                    onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
+                    highlightIndex = null,
+                    onRouletteScrollReady = {},
                 )
             }
 
-            // Header should be displayed
             onNodeWithTag(DESTINATION_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
-
-            // All station rows should be displayed
             stations.forEach { station ->
                 onNodeWithTag("${STATION_ROW_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
                 onNodeWithTag("${LIST_ITEM_NAME_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
                 onNodeWithTag("${LIST_ITEM_DURATION_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
                 onNodeWithTag("${LIST_ITEM_AVAILABILITY_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
 
-                // Verify station data is displayed
                 onNodeWithText(station.name).assertIsDisplayed()
                 onNodeWithText(station.duration).assertIsDisplayed()
                 onNodeWithText(station.availabilityCount.toString()).assertIsDisplayed()
@@ -178,59 +183,24 @@ class DestinationListContentTest {
                     isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
-                    onRowClick = onRowClick,
+                    onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
+                    highlightIndex = null,
+                    onRouletteScrollReady = {},
                 )
             }
 
-            // Header should be displayed
             onNodeWithTag(DESTINATION_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
-
-            // All station rows should be displayed
             stations.forEach { station ->
                 onNodeWithTag("${STATION_ROW_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
                 onNodeWithTag("${LIST_ITEM_NAME_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
                 onNodeWithTag("${LIST_ITEM_DURATION_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
                 onNodeWithTag("${LIST_ITEM_AVAILABILITY_TAG_PREFIX}${station.id}", useUnmergedTree = true).assertIsDisplayed()
 
-                // Verify station data is displayed
                 onNodeWithText(station.name).assertIsDisplayed()
                 onNodeWithText(station.duration).assertIsDisplayed()
                 onNodeWithText(station.availabilityCount.toString()).assertIsDisplayed()
             }
-        }
-
-    @Test
-    fun `calls onRowClick when station row is clicked`() =
-        runComposeUiTest {
-            resetCallbacks()
-            val stations = dummyListItemList()
-
-            setContent {
-                DestinationListContent(
-                    stationList = stations,
-                    selectedStationId = "",
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
-                    isFavoriteDestination = false,
-                    getRowStyling = rowStylingLambda,
-                    onPullToRefresh = onPullToRefresh,
-                    onRowClick = onRowClick,
-                    nameHeaderText = "Search",
-                )
-            }
-
-            // Click on first station
-            onNodeWithTag("${STATION_ROW_TAG_PREFIX}id1").performClick()
-            assertEquals("id1", clickedStationId)
-
-            // Click on second station
-            onNodeWithTag("${STATION_ROW_TAG_PREFIX}id2").performClick()
-            assertEquals("id2", clickedStationId)
-
-            // Click on third station
-            onNodeWithTag("${STATION_ROW_TAG_PREFIX}id3").performClick()
-            assertEquals("id3", clickedStationId)
         }
 
     @Test
@@ -269,8 +239,10 @@ class DestinationListContentTest {
                     isFavoriteDestination = false,
                     getRowStyling = trackingGetRowStyling,
                     onPullToRefresh = onPullToRefresh,
-                    onRowClick = onRowClick,
+                    onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
+                    highlightIndex = null,
+                    onRouletteScrollReady = {},
                 )
             }
 
@@ -279,18 +251,18 @@ class DestinationListContentTest {
 
             // Verify first station (not selected)
             val firstCall = stylingCalls[0]
-            assertEquals(AvailabilityLevel.LOW, firstCall.availabilityLevel) // Station One vehicle count
-            assertFalse(firstCall.isSelected) // st-1 is not selected
+            assertEquals(AvailabilityLevel.LOW, firstCall.availabilityLevel)
+            assertFalse(firstCall.isSelected)
 
             // Verify second station (selected)
             val secondCall = stylingCalls[1]
-            assertEquals(AvailabilityLevel.LOW, secondCall.availabilityLevel) // Station Two vehicle count
-            assertTrue(secondCall.isSelected) // st-2 is selected
+            assertEquals(AvailabilityLevel.LOW, secondCall.availabilityLevel)
+            assertTrue(secondCall.isSelected)
 
             // Verify third station (not selected)
             val thirdCall = stylingCalls[2]
-            assertEquals(AvailabilityLevel.CRITICAL, thirdCall.availabilityLevel) // Station Three vehicle count
-            assertFalse(thirdCall.isSelected) // st-3 is not selected
+            assertEquals(AvailabilityLevel.CRITICAL, thirdCall.availabilityLevel)
+            assertFalse(thirdCall.isSelected)
         }
 
     @Test
@@ -334,12 +306,13 @@ class DestinationListContentTest {
                     isFavoriteDestination = false,
                     getRowStyling = customGetRowStyling,
                     onPullToRefresh = onPullToRefresh,
-                    onRowClick = onRowClick,
+                    onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
+                    highlightIndex = null,
+                    onRouletteScrollReady = {},
                 )
             }
 
-            // Verify the station row is displayed with styling applied
             onNodeWithTag("${STATION_ROW_TAG_PREFIX}test-id", useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag("${LIST_ITEM_NAME_TAG_PREFIX}test-id", useUnmergedTree = true).assertIsDisplayed()
             onNodeWithTag("${LIST_ITEM_DURATION_TAG_PREFIX}test-id", useUnmergedTree = true).assertIsDisplayed()
@@ -358,8 +331,10 @@ class DestinationListContentTest {
                     isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
                     onPullToRefresh = onPullToRefresh,
-                    onRowClick = onRowClick,
+                    onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
+                    highlightIndex = null,
+                    onRouletteScrollReady = {},
                 )
             }
 
@@ -369,6 +344,28 @@ class DestinationListContentTest {
             // Content should still be displayed during refresh
             onNodeWithTag(DESTINATION_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
             onNodeWithTag("${STATION_ROW_TAG_PREFIX}id1").assertIsDisplayed()
+        }
+
+    @Test
+    fun `renders with roulette props and does not crash`() =
+        runComposeUiTest {
+            setContent {
+                DestinationListContent(
+                    stationList = dummyListItemList(),
+                    selectedStationId = "",
+                    isRefreshing = false,
+                    isSystemInDarkTheme = false,
+                    isFavoriteDestination = false,
+                    getRowStyling = rowStylingLambda,
+                    onPullToRefresh = onPullToRefresh,
+                    onRowHighlight = onRowHighlight,
+                    nameHeaderText = "Search",
+                    highlightIndex = 1,
+                    onRouletteScrollReady = { /* no-op */ },
+                )
+            }
+
+            onNodeWithTag(DESTINATION_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
         }
 
     private data class StylingCall(

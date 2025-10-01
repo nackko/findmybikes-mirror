@@ -63,18 +63,20 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
 
     with(uiState) {
         OriginListUi(
+            modifier =
+                modifier
+                    .fillMaxSize(),
             stationList = mobilityNetworkStationList,
             isRefreshing = isRefreshing,
             isSystemInDarkTheme = isSystemInDarkTheme(),
             selectedStationId = selectedTripOriginId.orEmpty(),
-            onRowClick = viewModel::onRowClick,
+            onRowHighlight = viewModel::onRowHighlight,
             getRowStyling = viewModel::getRowStyling,
             onPullToRefresh = viewModel::onPullToRefresh,
             headerIcon = listHeaderIcon,
             nameHeaderText = uiState.nameHeaderText,
-            modifier =
-                modifier
-                    .fillMaxSize(),
+            targetHighlightIndex = uiState.highlightIndex,
+            onRouletteScrollReady = viewModel::onRouletteScrollReady,
         )
     }
 }
@@ -98,21 +100,25 @@ internal fun OriginListUi(
         InverseOnSurface,
     ) -> RowStyling,
     onPullToRefresh: () -> Unit,
-    onRowClick: (StationId) -> Unit,
+    onRowHighlight: (StationId) -> Unit,
+    targetHighlightIndex: Int?,
+    onRouletteScrollReady: () -> Unit,
 ) {
     OriginListContent(
+        modifier =
+            modifier
+                .testTag(tag = ORIGIN_LIST_CONTENT_TAG),
         stationList = stationList,
         selectedStationId = selectedStationId,
         getRowStyling = getRowStyling,
-        onRowClick = onRowClick,
+        onRowHighlight = onRowHighlight,
         isRefreshing = isRefreshing,
         headerIcon = headerIcon,
         isSystemInDarkTheme = isSystemInDarkTheme,
         onPullToRefresh = onPullToRefresh,
         nameHeaderText = nameHeaderText,
-        modifier =
-            modifier
-                .testTag(tag = ORIGIN_LIST_CONTENT_TAG),
+        targetHighlightIndex = targetHighlightIndex,
+        onRouletteScrollReady = onRouletteScrollReady,
     )
 }
 
@@ -125,7 +131,7 @@ private fun OriginListScreenPreview() {
         OriginListUi(
             stationList = emptyList(),
             selectedStationId = "id1",
-            onRowClick = {},
+            onRowHighlight = {},
             isRefreshing = false,
             onPullToRefresh = {},
             isSystemInDarkTheme = false,
@@ -140,6 +146,8 @@ private fun OriginListScreenPreview() {
                     availabilityAlpha = Alpha.OPAQUE,
                 )
             },
+            targetHighlightIndex = 0,
+            onRouletteScrollReady = { },
         )
     }
 }

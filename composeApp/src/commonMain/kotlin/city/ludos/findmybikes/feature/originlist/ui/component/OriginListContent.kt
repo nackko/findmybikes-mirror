@@ -62,7 +62,9 @@ internal fun OriginListContent(
         InverseOnSurface,
     ) -> RowStyling,
     onPullToRefresh: () -> Unit,
-    onRowClick: (StationId) -> Unit,
+    onRowHighlight: (StationId) -> Unit,
+    targetHighlightIndex: Int?,
+    onRouletteScrollReady: () -> Unit,
 ) {
     ListPullRefreshBox(
         isRefreshing = isRefreshing,
@@ -96,9 +98,11 @@ internal fun OriginListContent(
 
             ListRoulette(
                 stationList = stationList,
-                onRowClick = onRowClick,
+                onRowHighlight = onRowHighlight,
                 selectedStationId = selectedStationId,
                 getRowStyling = getRowStyling,
+                onRouletteScrollReady = onRouletteScrollReady,
+                highlightIndex = targetHighlightIndex,
             )
         }
     }
@@ -124,7 +128,7 @@ private fun StationListPreview() {
                         duration = "~10min",
                     ),
                 ),
-            onRowClick = {},
+            onRowHighlight = {},
             selectedStationId = "",
             getRowStyling = { _, _, _, _, _, _ ->
                 RowStyling(
@@ -140,6 +144,8 @@ private fun StationListPreview() {
             isSystemInDarkTheme = false,
             headerIcon = WALK,
             nameHeaderText = "Name",
+            targetHighlightIndex = 0,
+            onRouletteScrollReady = { },
         )
     }
 }

@@ -38,8 +38,8 @@ fun MobilityNetworkDto.toDomain(): MobilityNetworkDetails =
         id = id,
         name = name,
         location = Coordinates(latitude = location.latitude, longitude = location.longitude),
-        city = location.city,
-        country = location.country,
+        city = location.city.orEmpty(),
+        country = location.country.orEmpty(),
     )
 
 fun MobilityNetworkStatusDto.toDomain(): MobilityNetworkStatus =

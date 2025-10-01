@@ -227,11 +227,11 @@ class DestinationListViewModelTest {
                     advanceUntilIdle()
                     assertNull(vm.uiState.value.selectedTripDestinationStationId)
 
-                    vm.onRowClick("st-2")
+                    vm.onRowHighlight("st-2")
                     advanceUntilIdle()
                     assertEquals("st-2", vm.uiState.value.selectedTripDestinationStationId)
 
-                    vm.onRowClick("st-1")
+                    vm.onRowHighlight("st-1")
                     advanceUntilIdle()
                     assertEquals("st-1", vm.uiState.value.selectedTripDestinationStationId)
                 } finally {

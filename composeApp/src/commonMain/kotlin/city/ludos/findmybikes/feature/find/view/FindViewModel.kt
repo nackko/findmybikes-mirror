@@ -44,7 +44,6 @@ import city.ludos.findmybikes.core.location.domain.entity.SearchState.Error
 import city.ludos.findmybikes.core.location.domain.entity.SearchState.Idle
 import city.ludos.findmybikes.core.location.domain.entity.SearchState.Loading
 import city.ludos.findmybikes.core.location.domain.entity.SearchState.Success
-import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.AutoSelectTripOriginStationUseCase
@@ -113,7 +112,7 @@ internal class FindViewModel(
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val autoSelectTripOriginStationUseCase: AutoSelectTripOriginStationUseCase,
     private val setTripDestinationUseCase: SetTripDestinationUseCase,
-    getOptimalTripUseCase: GetOptimalTripUseCase,
+    private val getOptimalTripUseCase: GetOptimalTripUseCase,
     private val setTripOriginStationUseCase: SetTripOriginStationUseCase,
     private val setTripDestinationStationUseCase: SetTripDestinationStationUseCase,
     getSearchStateFlowUseCase: GetSearchStateFlowUseCase,
@@ -142,14 +141,6 @@ internal class FindViewModel(
     private var statusUpdateJob: Job? = null
 
     private val isNaughtyButtonVisible: MutableStateFlow<Boolean> = MutableStateFlow(false)
-
-    private val optimalTrip: StateFlow<Trip?> =
-        getOptimalTripUseCase()
-            .stateIn(
-                scope = viewModelScope,
-                started = Eagerly,
-                initialValue = null,
-            )
 
     private val searchState: StateFlow<SearchState> =
         getSearchStateFlowUseCase()
@@ -577,7 +568,7 @@ internal class FindViewModel(
     }
 
     private fun observeOptimalTrip() {
-        optimalTrip
+        getOptimalTripUseCase()
             .onEach { optimalTrip ->
                 if (optimalTrip != null) {
                     setTripOriginStationUseCase((optimalTrip.firstLeg as? TripLeg.Defined)?.arrival as? TripStep.OriginStationStep)

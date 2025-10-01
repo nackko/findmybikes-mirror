@@ -67,6 +67,16 @@ internal class DestinationListViewModel(
     private val _uiState = MutableStateFlow(value = OriginListUiState())
     val uiState: StateFlow<OriginListUiState> = _uiState.asStateFlow()
 
+    private val isRouletteScrollReady = MutableStateFlow(false)
+
+    private val tripDestinationStation: StateFlow<TripStep.DestinationStationStep?> =
+        getTripDestinationStationUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = null,
+            )
+
     val best20TripList: StateFlow<List<Trip>> =
         get20BestTripListUseCaseFlow()
             .stateIn(
@@ -80,6 +90,7 @@ internal class DestinationListViewModel(
         observeTripDestinationStation()
         observeBestTripList()
         observeTripDestination()
+        observeRouletteHighlight()
     }
 
     internal fun getRowStyling(
@@ -98,7 +109,7 @@ internal class DestinationListViewModel(
         inverseOnSurface = inverseOnSurface,
     )
 
-    internal fun onRowClick(stationId: String) =
+    internal fun onRowHighlight(stationId: String) =
         viewModelScope.launch {
             val station =
                 getStationStatusByIdFlowUseCase(
@@ -114,16 +125,20 @@ internal class DestinationListViewModel(
             )
         }
 
-    internal fun onPullToRefresh() {
+    internal fun onPullToRefresh() = refresh()
+
+    private fun refresh() {
         _uiState.update { uiState ->
             uiState.copy(
                 isRefreshing = true,
+                highlightIndex = null,
             )
         }
         viewModelScope.launch {
             refreshMobilityNetworkStatusUseCase(
                 allowLocalData = false,
             )
+            onRouletteScrollReady()
             _uiState.update { prev ->
                 prev.copy(
                     isRefreshing = false,
@@ -182,8 +197,33 @@ internal class DestinationListViewModel(
             }.launchIn(viewModelScope)
     }
 
+    internal fun onRouletteScrollReady() {
+        isRouletteScrollReady.value = true
+    }
+
+    private fun observeRouletteHighlight() =
+        best20TripList
+            .onEach { tripList ->
+                isRouletteScrollReady.filter { isReady -> isReady }.first()
+
+                val destinationStation = tripDestinationStation.filterNotNull().first()
+
+                val tripUiList = tripList.toDestinationStationUiModelList()
+
+                val destinationIndex =
+                    tripUiList
+                        .indexOfFirst { model ->
+                            model.id == destinationStation.id
+                        }
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        highlightIndex = destinationIndex,
+                    )
+                }
+            }.launchIn(viewModelScope)
+
     private fun observeTripDestinationStation() {
-        getTripDestinationStationUseCase()
+        tripDestinationStation
             .onEach { originStation ->
                 _uiState.update { prev ->
                     prev.copy(
@@ -254,6 +294,17 @@ internal class DestinationListViewModel(
             }.launchIn(viewModelScope)
     }
 
+    private suspend fun List<Trip>.toDestinationStationUiModelList() =
+        map { trip ->
+            trip.toDestinationStationUiModel(
+                emptySlotCount = { stationId ->
+                    getEmptySlotCountForStation(
+                        stationId = stationId,
+                    )
+                },
+            )
+        }.distinctBy { station -> station.id }
+
     private suspend fun getEmptySlotCountForStation(stationId: String) =
         getStationStatusByIdFlowUseCase(stationId = stationId)
             .filterNotNull()
@@ -269,4 +320,5 @@ internal data class OriginListUiState(
     val mobilityNetworkStationList: List<ListItemUiModel> = emptyList(),
     val isTripDestinationFavorite: Boolean = false,
     val nameHeaderText: String = "",
+    val highlightIndex: Int? = null,
 )

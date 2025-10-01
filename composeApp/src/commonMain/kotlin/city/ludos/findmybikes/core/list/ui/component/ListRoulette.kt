@@ -8,14 +8,25 @@
 package city.ludos.findmybikes.core.list.ui.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import city.ludos.findmybikes.core.design.layout.Padding
 import city.ludos.findmybikes.core.design.layout.Size
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
@@ -26,12 +37,18 @@ import city.ludos.findmybikes.core.domain.list.usecase.OnSurface
 import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.Surface
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun ListRoulette(
     stationList: List<ListItemUiModel>,
-    onRowClick: (StationId) -> Unit,
+    onRowHighlight: (StationId) -> Unit,
     selectedStationId: String,
+    highlightIndex: Int?,
     getRowStyling: (
         AvailabilityLevel,
         IsSelected,
@@ -40,14 +57,79 @@ fun ListRoulette(
         OnSurface,
         InverseOnSurface,
     ) -> RowStyling,
+    onRouletteScrollReady: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val hapticFeedback = LocalHapticFeedback.current
+
+    val listState = rememberLazyListState()
+
+    val highlighterSizePx =
+        with(LocalDensity.current) {
+            (highlighterSize + Padding.Small.S).toPx()
+        }
+
+    var highlightInProgress by remember { mutableStateOf(false) }
+
+    val highlightLineYOffsetPx =
+        with(LocalDensity.current) {
+            (rouletteRowMinHeight * 3 - highlighterSize / 2).toPx()
+        }
+
+    LaunchedEffect(listState, stationList, highlightLineYOffsetPx) {
+        snapshotFlow {
+            val visibleItemListInfo = listState.layoutInfo.visibleItemsInfo
+
+            val hit =
+                visibleItemListInfo.firstOrNull { itemInfo ->
+                    val top = itemInfo.offset
+                    val bottom = top + itemInfo.size
+                    highlightLineYOffsetPx >= top && highlightLineYOffsetPx < bottom
+                }
+            hit?.index
+        }.filterNotNull()
+            .drop(1)
+            .distinctUntilChanged()
+            .map { itemIndex ->
+                // lazyIndex 0 is the header (MapControlHint). Stations start at index 1.
+                val stationIndex = itemIndex - 1
+
+                if (stationIndex in stationList.indices) stationList[stationIndex] else null
+            }.filterNotNull()
+            .collect { item ->
+                if (!highlightInProgress) {
+                    onRowHighlight(item.id)
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                }
+            }
+    }
+
+    LaunchedEffect(stationList.isEmpty()) {
+        snapshotFlow { listState.layoutInfo }
+            .first { layoutInfo ->
+                layoutInfo.visibleItemsInfo.isNotEmpty() &&
+                    layoutInfo.viewportSize.height > 0 &&
+                    layoutInfo.totalItemsCount > 0
+            }
+        onRouletteScrollReady()
+    }
+
+    LaunchedEffect(highlightIndex) {
+        if (highlightIndex != null) {
+            highlightInProgress = true
+            listState.scrollToItem(index = 0)
+            val scrollPx = (highlightIndex) * (highlighterSizePx)
+            listState.animateScrollBy(scrollPx)
+            highlightInProgress = false
+        }
+    }
+
     Box(
         modifier = modifier,
     ) {
         ListRouletteLazyColumn(
+            listState = listState,
             stationList = stationList,
-            onRowClick = onRowClick,
             selectedStationId = selectedStationId,
             getRowStyling = getRowStyling,
         )

@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GetOptimalTripUseCase(
@@ -37,53 +38,67 @@ class GetOptimalTripUseCase(
             }
 
     private fun monitorStationsAndSelectBestTrip(trips: List<Trip>): Flow<Trip> {
-        val stationFlowList =
-            trips.mapNotNull { trip ->
-                createStationMonitorFlow(trip)
+        val stationFlows = mutableMapOf<String, Flow<Pair<String, Boolean>>>()
+
+        trips.forEach { trip ->
+            val secondLeg = trip.secondLeg as? Defined
+            val departStationId = (secondLeg?.depart as? TripStep.OriginStationStep)?.id
+            val arrivalStationId = (secondLeg?.arrival as? TripStep.DestinationStationStep)?.id
+
+            if (departStationId != null && !stationFlows.containsKey(departStationId)) {
+                stationFlows[departStationId] = createOriginStationFlow(departStationId)
             }
 
-        return combineStationFlowsAndSelectTrip(stationFlowList)
-    }
+            if (arrivalStationId != null && !stationFlows.containsKey(arrivalStationId)) {
+                stationFlows[arrivalStationId] = createDestinationStationFlow(arrivalStationId)
+            }
+        }
 
-    private fun createStationMonitorFlow(trip: Trip): Pair<Trip, Flow<Pair<Trip, Boolean>>>? {
-        val secondLeg = trip.secondLeg as? Defined
-        val departStationId = (secondLeg?.depart as? TripStep.OriginStationStep)?.id
-        val arrivalStationId = (secondLeg?.arrival as? TripStep.DestinationStationStep)?.id
-
-        return if (departStationId != null && arrivalStationId != null) {
-            trip to
-                combine(
-                    getStationStatusByIdFlowUseCase(departStationId),
-                    getStationStatusByIdFlowUseCase(arrivalStationId),
-                ) { departStatus, arrivalStatus ->
-                    val departAvailability =
-                        departStatus
-                            ?.availability
-                            ?.freeBikeCount
-                            ?.toAvailabilityLevel() ?: CRITICAL
-
-                    val arrivalAvailability =
-                        arrivalStatus
-                            ?.availability
-                            ?.emptySlotCount
-                            ?.toAvailabilityLevel() ?: CRITICAL
-
-                    trip to (departAvailability != CRITICAL && arrivalAvailability != CRITICAL)
-                }
-        } else {
-            null
+        return combine(stationFlows.values.toList()) { stationStatuses ->
+            val availabilityMap = stationStatuses.toMap()
+            selectOptimalTrip(tripList = trips, stationAvailability = availabilityMap)
         }
     }
 
-    private fun combineStationFlowsAndSelectTrip(stationFlows: List<Pair<Trip, Flow<Pair<Trip, Boolean>>>>): Flow<Trip> =
-        combine(stationFlows.map { it.second }) { tripStatuses ->
-            selectOptimalTrip(tripStatuses)
-        }
+    private fun createOriginStationFlow(stationId: String): Flow<Pair<String, Boolean>> =
+        getStationStatusByIdFlowUseCase(stationId)
+            .map { status ->
+                val availability =
+                    status
+                        ?.availability
+                        ?.freeBikeCount
+                        ?.toAvailabilityLevel() ?: CRITICAL
+                val isOk = availability != CRITICAL
+                stationId to isOk
+            }
 
-    private fun selectOptimalTrip(tripStatuses: Array<out Pair<Trip, Boolean>>): Trip {
+    private fun createDestinationStationFlow(stationId: String): Flow<Pair<String, Boolean>> =
+        getStationStatusByIdFlowUseCase(stationId)
+            .map { status ->
+                val availability =
+                    status
+                        ?.availability
+                        ?.emptySlotCount
+                        ?.toAvailabilityLevel() ?: CRITICAL
+                val isOk = availability != CRITICAL
+                stationId to isOk
+            }
+
+    private fun selectOptimalTrip(
+        tripList: List<Trip>,
+        stationAvailability: Map<String, Boolean>,
+    ): Trip {
         val bestTrip =
-            tripStatuses.firstOrNull { it.second }?.first
-                ?: tripStatuses.firstOrNull()?.first
+            tripList.firstOrNull { trip ->
+                val secondLeg = trip.secondLeg as? Defined
+                val departStationId = (secondLeg?.depart as? TripStep.OriginStationStep)?.id
+                val arrivalStationId = (secondLeg?.arrival as? TripStep.DestinationStationStep)?.id
+
+                val departOk = stationAvailability[departStationId] ?: false
+                val arrivalOk = stationAvailability[arrivalStationId] ?: false
+
+                departOk && arrivalOk
+            } ?: tripList.firstOrNull()
 
         return evaluateTripAgainstWalking(bestTrip ?: Trip())
     }

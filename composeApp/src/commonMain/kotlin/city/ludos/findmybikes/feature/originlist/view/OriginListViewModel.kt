@@ -64,7 +64,7 @@ internal class OriginListViewModel(
     private val getStationStatusByIdFlowUseCase: GetStationStatusByIdFlowUseCase,
     private val getCurrentMobilityNetworkStationListFlowUseCase: GetCurrentMobilityNetworkStationListFlowUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
-    private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
+    getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
     get20BestTripListUseCaseFlow: Get20BestTripListUseCaseFlow,
     private val setTripOriginStationUseCase: SetTripOriginStationUseCase,
     private val getTripDestinationStationFlowUseCase: GetTripDestinationStationFlowUseCase,
@@ -76,6 +76,16 @@ internal class OriginListViewModel(
     private val _uiState = MutableStateFlow(value = OriginListUiState())
     val uiState: StateFlow<OriginListUiState> = _uiState.asStateFlow()
 
+    private val isRouletteScrollReady = MutableStateFlow(false)
+
+    private val tripOriginStation: StateFlow<TripStep.OriginStationStep?> =
+        getTripOriginStationFlowUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = null,
+            )
+
     val best20TripList: StateFlow<List<Trip>> =
         get20BestTripListUseCaseFlow()
             .stateIn(
@@ -86,10 +96,11 @@ internal class OriginListViewModel(
 
     init {
         combineStationListWithUserCoordinates()
-        observeTripOrigin()
+        observeTripOriginStation()
         observeBestTripList()
         observeTripDestination()
         observeTripDestinationStation()
+        observeRouletteHighlight()
     }
 
     internal fun getRowStyling(
@@ -108,7 +119,7 @@ internal class OriginListViewModel(
         inverseOnSurface = inverseOnSurface,
     )
 
-    internal fun onRowClick(stationId: String) =
+    internal fun onRowHighlight(stationId: String) =
         viewModelScope.launch {
             val station =
                 getStationStatusByIdFlowUseCase(
@@ -126,23 +137,30 @@ internal class OriginListViewModel(
             )
         }
 
-    internal fun onPullToRefresh() {
-        _uiState.update { it.copy(isRefreshing = true) }
+    internal fun onPullToRefresh() = refresh()
+
+    private fun refresh() {
+        _uiState.update { uiState ->
+            uiState.copy(
+                isRefreshing = true,
+                highlightIndex = null,
+            )
+        }
         viewModelScope.launch {
-            try {
-                refreshMobilityNetworkStatusUseCase(
-                    allowLocalData = false,
+            refreshMobilityNetworkStatusUseCase(
+                allowLocalData = false,
+            )
+            onRouletteScrollReady()
+            _uiState.update { prev ->
+                prev.copy(
+                    isRefreshing = false,
                 )
-            } catch (_: Throwable) {
-                // swallow / log if desired -- status bar see FMB-127
-            } finally {
-                _uiState.update { it.copy(isRefreshing = false) }
             }
         }
     }
 
-    private fun observeTripOrigin() {
-        getTripOriginStationFlowUseCase()
+    private fun observeTripOriginStation() {
+        tripOriginStation
             .onEach { originStation ->
                 _uiState.update { prev ->
                     prev.copy(
@@ -243,6 +261,56 @@ internal class OriginListViewModel(
             }.launchIn(viewModelScope)
     }
 
+    internal fun onRouletteScrollReady() {
+        isRouletteScrollReady.value = true
+    }
+
+    private fun observeRouletteHighlight() =
+        best20TripList
+            .onEach { tripList ->
+                isRouletteScrollReady.filter { isReady -> isReady }.first()
+
+                val originStation = tripOriginStation.filterNotNull().first()
+
+                val tripUiList = tripList.toOriginStationUiModelList()
+
+                var originIndex =
+                    tripUiList
+                        .indexOfFirst { model ->
+                            model.id == originStation.id
+                        }
+
+                if (originIndex == -1) {
+                    originIndex =
+                        _uiState
+                            .filter { uiState ->
+                                uiState.mobilityNetworkStationList.isNotEmpty()
+                            }.first()
+                            .mobilityNetworkStationList
+                            .indexOfFirst { model ->
+                                model.id ==
+                                    originStation.id
+                            }
+                }
+
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        highlightIndex = originIndex,
+                    )
+                }
+            }.launchIn(viewModelScope)
+
+    private suspend fun List<Trip>.toOriginStationUiModelList() =
+        map { trip ->
+            trip.toOriginStationUiModel(
+                vehicleCount = { stationId ->
+                    getVehicleCountForStation(
+                        stationId = stationId,
+                    )
+                },
+            )
+        }.distinctBy { station -> station.id }
+
     private fun observeBestTripList() {
         val destinationIsNotNull: Flow<Boolean> =
             getTripDestinationUseCase()
@@ -333,4 +401,5 @@ internal data class OriginListUiState(
     val mobilityNetworkStationList: List<ListItemUiModel> = emptyList(),
     val listHeaderIcon: ListHeaderIcon = WALK,
     val nameHeaderText: String = "",
+    val highlightIndex: Int? = null,
 )

@@ -68,9 +68,11 @@ internal fun DestinationListView(modifier: Modifier = Modifier) {
             isSystemInDarkTheme = isSystemInDarkTheme(),
             isFavoriteDestination = isTripDestinationFavorite,
             selectedStationId = selectedTripDestinationStationId.orEmpty(),
-            onRowClick = viewModel::onRowClick,
+            onRowHighlight = viewModel::onRowHighlight,
             getRowStyling = viewModel::getRowStyling,
             onPullToRefresh = viewModel::onPullToRefresh,
+            highlightIndex = uiState.highlightIndex,
+            onRouletteScrollReady = viewModel::onRouletteScrollReady,
         )
     }
 }
@@ -94,21 +96,25 @@ internal fun DestinationListUi(
         InverseOnSurface,
     ) -> RowStyling,
     onPullToRefresh: () -> Unit,
-    onRowClick: (StationId) -> Unit,
+    onRowHighlight: (StationId) -> Unit,
+    highlightIndex: Int?,
+    onRouletteScrollReady: () -> Unit,
 ) {
     DestinationListContent(
+        modifier =
+            modifier
+                .testTag(tag = DESTINATION_LIST_CONTENT_TAG),
         stationList = stationList,
         selectedStationId = selectedStationId,
         getRowStyling = getRowStyling,
-        onRowClick = onRowClick,
+        onRowHighlight = onRowHighlight,
         isRefreshing = isRefreshing,
         isSystemInDarkTheme = isSystemInDarkTheme,
         onPullToRefresh = onPullToRefresh,
         isFavoriteDestination = isFavoriteDestination,
         nameHeaderText = nameHeaderText,
-        modifier =
-            modifier
-                .testTag(tag = DESTINATION_LIST_CONTENT_TAG),
+        highlightIndex = highlightIndex,
+        onRouletteScrollReady = onRouletteScrollReady,
     )
 }
 
@@ -121,7 +127,7 @@ private fun OriginListScreenPreview() {
         DestinationListUi(
             stationList = emptyList(),
             selectedStationId = "id1",
-            onRowClick = {},
+            onRowHighlight = {},
             isRefreshing = false,
             onPullToRefresh = {},
             isSystemInDarkTheme = false,
@@ -136,6 +142,8 @@ private fun OriginListScreenPreview() {
                     availabilityAlpha = Alpha.OPAQUE,
                 )
             },
+            highlightIndex = 0,
+            onRouletteScrollReady = { },
         )
     }
 }

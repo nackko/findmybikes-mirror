@@ -35,6 +35,7 @@ import city.ludos.findmybikes.fake.feature.originlist.ui.dummyRowStyling
 import city.ludos.findmybikes.fake.feature.originlist.ui.rowStylingLambda
 import city.ludos.findmybikes.feature.destinationlist.ui.component.DESTINATION_CONTENT_HEADER_ROW_TAG
 import city.ludos.findmybikes.feature.destinationlist.ui.component.DestinationListContent
+import kotlinx.coroutines.flow.emptyFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -74,8 +75,8 @@ class DestinationListContentTest {
                     onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
-                    highlightIndex = null,
                     onRouletteScrollReady = {},
+                    uiEventFlow = emptyFlow(),
                 )
             }
 
@@ -98,8 +99,8 @@ class DestinationListContentTest {
                     onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Favorites",
-                    highlightIndex = null,
                     onRouletteScrollReady = {},
+                    uiEventFlow = emptyFlow(),
                 )
             }
 
@@ -122,8 +123,8 @@ class DestinationListContentTest {
                     onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
-                    highlightIndex = null,
                     onRouletteScrollReady = {},
+                    uiEventFlow = emptyFlow(),
                 )
             }
 
@@ -151,8 +152,8 @@ class DestinationListContentTest {
                     onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
-                    highlightIndex = null,
                     onRouletteScrollReady = {},
+                    uiEventFlow = emptyFlow(),
                 )
             }
 
@@ -185,8 +186,8 @@ class DestinationListContentTest {
                     onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
-                    highlightIndex = null,
                     onRouletteScrollReady = {},
+                    uiEventFlow = emptyFlow(),
                 )
             }
 
@@ -241,8 +242,8 @@ class DestinationListContentTest {
                     onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
-                    highlightIndex = null,
                     onRouletteScrollReady = {},
+                    uiEventFlow = emptyFlow(),
                 )
             }
 
@@ -308,8 +309,8 @@ class DestinationListContentTest {
                     onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
-                    highlightIndex = null,
                     onRouletteScrollReady = {},
+                    uiEventFlow = emptyFlow(),
                 )
             }
 
@@ -333,8 +334,8 @@ class DestinationListContentTest {
                     onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
-                    highlightIndex = null,
                     onRouletteScrollReady = {},
+                    uiEventFlow = emptyFlow(),
                 )
             }
 
@@ -360,8 +361,8 @@ class DestinationListContentTest {
                     onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
-                    highlightIndex = 1,
                     onRouletteScrollReady = { /* no-op */ },
+                    uiEventFlow = emptyFlow(),
                 )
             }
 

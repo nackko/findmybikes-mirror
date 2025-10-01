@@ -32,6 +32,7 @@ import city.ludos.findmybikes.core.list.ui.component.ListHeaderRow
 import city.ludos.findmybikes.core.list.ui.component.ListPullRefreshBox
 import city.ludos.findmybikes.core.list.ui.component.ListRoulette
 import city.ludos.findmybikes.core.list.ui.component.StationId
+import city.ludos.findmybikes.core.list.view.ListUiEvent
 import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon
 import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.FAVORITE
 import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.SEARCH
@@ -39,6 +40,8 @@ import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.WALK
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.vehicle_availability_count
 import findmybikes.composeapp.generated.resources.walk_duration_header_content_description
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -63,8 +66,8 @@ internal fun OriginListContent(
     ) -> RowStyling,
     onPullToRefresh: () -> Unit,
     onRowHighlight: (StationId) -> Unit,
-    targetHighlightIndex: Int?,
     onRouletteScrollReady: () -> Unit,
+    uiEventFlow: Flow<ListUiEvent>,
 ) {
     ListPullRefreshBox(
         isRefreshing = isRefreshing,
@@ -102,7 +105,7 @@ internal fun OriginListContent(
                 selectedStationId = selectedStationId,
                 getRowStyling = getRowStyling,
                 onRouletteScrollReady = onRouletteScrollReady,
-                highlightIndex = targetHighlightIndex,
+                uiEventFlow = uiEventFlow,
             )
         }
     }
@@ -144,8 +147,8 @@ private fun StationListPreview() {
             isSystemInDarkTheme = false,
             headerIcon = WALK,
             nameHeaderText = "Name",
-            targetHighlightIndex = 0,
             onRouletteScrollReady = { },
+            uiEventFlow = emptyFlow(),
         )
     }
 }

@@ -29,11 +29,14 @@ import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.Surface
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
 import city.ludos.findmybikes.core.list.ui.component.StationId
+import city.ludos.findmybikes.core.list.view.ListUiEvent
 import city.ludos.findmybikes.feature.originlist.ui.component.OriginListContent
 import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon
 import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.WALK
 import city.ludos.findmybikes.feature.originlist.view.OriginListViewModel
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.mp.KoinPlatform.getKoin
 
@@ -75,8 +78,8 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
             onPullToRefresh = viewModel::onPullToRefresh,
             headerIcon = listHeaderIcon,
             nameHeaderText = uiState.nameHeaderText,
-            targetHighlightIndex = uiState.highlightIndex,
             onRouletteScrollReady = viewModel::onRouletteScrollReady,
+            uiEventFlow = viewModel.uiEventChannel,
         )
     }
 }
@@ -101,8 +104,8 @@ internal fun OriginListUi(
     ) -> RowStyling,
     onPullToRefresh: () -> Unit,
     onRowHighlight: (StationId) -> Unit,
-    targetHighlightIndex: Int?,
     onRouletteScrollReady: () -> Unit,
+    uiEventFlow: Flow<ListUiEvent>,
 ) {
     OriginListContent(
         modifier =
@@ -117,8 +120,8 @@ internal fun OriginListUi(
         isSystemInDarkTheme = isSystemInDarkTheme,
         onPullToRefresh = onPullToRefresh,
         nameHeaderText = nameHeaderText,
-        targetHighlightIndex = targetHighlightIndex,
         onRouletteScrollReady = onRouletteScrollReady,
+        uiEventFlow = uiEventFlow,
     )
 }
 
@@ -146,8 +149,8 @@ private fun OriginListScreenPreview() {
                     availabilityAlpha = Alpha.OPAQUE,
                 )
             },
-            targetHighlightIndex = 0,
             onRouletteScrollReady = { },
+            uiEventFlow = emptyFlow(),
         )
     }
 }

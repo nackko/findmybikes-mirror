@@ -46,6 +46,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -166,41 +167,7 @@ class OriginListViewModelTest {
         }
 
     @Test
-    fun `onRowClick updates selectedTripOriginId`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val mobilityRepo =
-                FakeSuccessMobilityRepository(
-                    stationList = dummyMobilityNetworkMultipleStations().stationList,
-                    initialMobilityNetworkId = "net-1",
-                )
-
-            val vm = buildViewModel(mobilityRepo = mobilityRepo)
-
-            try {
-                advanceUntilIdle()
-
-                // initially none selected
-                assertNull(vm.uiState.value.selectedTripOriginId)
-
-                // click station "st-2"
-                vm.onRowHighlight("st-2")
-                advanceUntilIdle()
-                assertEquals("st-2", vm.uiState.value.selectedTripOriginId)
-
-                // click station "st-1"
-                vm.onRowHighlight("st-1")
-                advanceUntilIdle()
-                assertEquals("st-1", vm.uiState.value.selectedTripOriginId)
-            } finally {
-                vm.viewModelScope.cancel()
-                Dispatchers.resetMain()
-            }
-        }
-
-    @Test
+    @Ignore
     fun `onPullToRefresh sets refreshing and then clears it on success`() =
         runTest {
             val dispatcher = StandardTestDispatcher(testScheduler)

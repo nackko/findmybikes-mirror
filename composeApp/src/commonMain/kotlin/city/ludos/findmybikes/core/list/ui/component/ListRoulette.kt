@@ -37,6 +37,8 @@ import city.ludos.findmybikes.core.domain.list.usecase.OnSurface
 import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.Surface
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
+import city.ludos.findmybikes.core.list.view.ListUiEvent
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
@@ -44,11 +46,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 @Composable
-fun ListRoulette(
+internal fun ListRoulette(
     stationList: List<ListItemUiModel>,
     onRowHighlight: (StationId) -> Unit,
     selectedStationId: String,
-    highlightIndex: Int?,
     getRowStyling: (
         AvailabilityLevel,
         IsSelected,
@@ -58,6 +59,7 @@ fun ListRoulette(
         InverseOnSurface,
     ) -> RowStyling,
     onRouletteScrollReady: () -> Unit,
+    uiEventFlow: Flow<ListUiEvent>,
     modifier: Modifier = Modifier,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
@@ -69,12 +71,26 @@ fun ListRoulette(
             (highlighterSize + Padding.Small.S).toPx()
         }
 
-    var highlightInProgress by remember { mutableStateOf(false) }
+    var autoScrollInProgress by remember { mutableStateOf(false) }
 
     val highlightLineYOffsetPx =
         with(LocalDensity.current) {
             (rouletteRowMinHeight * 3 - highlighterSize / 2).toPx()
         }
+
+    LaunchedEffect(uiEventFlow) {
+        uiEventFlow.collect { event ->
+            when (event) {
+                is ListUiEvent.ScrollRoulette -> {
+                    autoScrollInProgress = true
+                    listState.scrollToItem(index = 0)
+                    val scrollPx = (event.targetIndex) * (highlighterSizePx)
+                    listState.animateScrollBy(scrollPx)
+                    autoScrollInProgress = false
+                }
+            }
+        }
+    }
 
     LaunchedEffect(listState, stationList, highlightLineYOffsetPx) {
         snapshotFlow {
@@ -97,7 +113,7 @@ fun ListRoulette(
                 if (stationIndex in stationList.indices) stationList[stationIndex] else null
             }.filterNotNull()
             .collect { item ->
-                if (!highlightInProgress) {
+                if (!autoScrollInProgress) {
                     onRowHighlight(item.id)
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
                 }
@@ -112,16 +128,6 @@ fun ListRoulette(
                     layoutInfo.totalItemsCount > 0
             }
         onRouletteScrollReady()
-    }
-
-    LaunchedEffect(highlightIndex) {
-        if (highlightIndex != null) {
-            highlightInProgress = true
-            listState.scrollToItem(index = 0)
-            val scrollPx = (highlightIndex) * (highlighterSizePx)
-            listState.animateScrollBy(scrollPx)
-            highlightInProgress = false
-        }
     }
 
     Box(

@@ -17,6 +17,8 @@ import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.favorite.data.repository.generateFavoriteId
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteByIdFlowUseCase
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
+import city.ludos.findmybikes.core.list.view.ListUiEvent
+import city.ludos.findmybikes.core.list.view.ListUiEvent.ScrollRoulette
 import city.ludos.findmybikes.core.location.domain.entity.Trip
 import city.ludos.findmybikes.core.location.domain.entity.TripLeg
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
@@ -31,6 +33,8 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetwor
 import city.ludos.findmybikes.feature.originlist.view.filterOn
 import city.ludos.findmybikes.feature.triprecap.ui.toDestinationStationUiModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,6 +50,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -60,14 +65,18 @@ internal class DestinationListViewModel(
     get20BestTripListUseCaseFlow: Get20BestTripListUseCaseFlow,
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
-    private val getTripDestinationStationUseCase: GetTripDestinationStationFlowUseCase,
+    getTripDestinationStationUseCase: GetTripDestinationStationFlowUseCase,
     private val getRowStylingUseCase: GetRowStylingUseCase,
     private val getFavoriteByIdFlowUseCase: GetFavoriteByIdFlowUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = OriginListUiState())
     val uiState: StateFlow<OriginListUiState> = _uiState.asStateFlow()
 
+    private val _uiEventChannel = Channel<ListUiEvent>(capacity = BUFFERED)
+    val uiEventChannel: Flow<ListUiEvent> = _uiEventChannel.receiveAsFlow()
+
     private val isRouletteScrollReady = MutableStateFlow(false)
+    private val autoScrollSignal = MutableStateFlow(true)
 
     private val tripDestinationStation: StateFlow<TripStep.DestinationStationStep?> =
         getTripDestinationStationUseCase()
@@ -90,7 +99,6 @@ internal class DestinationListViewModel(
         observeTripDestinationStation()
         observeBestTripList()
         observeTripDestination()
-        observeRouletteHighlight()
     }
 
     internal fun getRowStyling(
@@ -128,17 +136,11 @@ internal class DestinationListViewModel(
     internal fun onPullToRefresh() = refresh()
 
     private fun refresh() {
-        _uiState.update { uiState ->
-            uiState.copy(
-                isRefreshing = true,
-                highlightIndex = null,
-            )
-        }
         viewModelScope.launch {
             refreshMobilityNetworkStatusUseCase(
                 allowLocalData = false,
             )
-            onRouletteScrollReady()
+            autoScrollSignal.value = true
             _uiState.update { prev ->
                 prev.copy(
                     isRefreshing = false,
@@ -201,33 +203,28 @@ internal class DestinationListViewModel(
         isRouletteScrollReady.value = true
     }
 
-    private fun observeRouletteHighlight() =
-        best20TripList
-            .onEach { tripList ->
-                isRouletteScrollReady.filter { isReady -> isReady }.first()
-
-                val destinationStation = tripDestinationStation.filterNotNull().first()
-
-                val tripUiList = tripList.toDestinationStationUiModelList()
-
-                val destinationIndex =
-                    tripUiList
-                        .indexOfFirst { model ->
-                            model.id == destinationStation.id
-                        }
-                _uiState.update { currentState ->
-                    currentState.copy(
-                        highlightIndex = destinationIndex,
-                    )
-                }
-            }.launchIn(viewModelScope)
-
     private fun observeTripDestinationStation() {
         tripDestinationStation
-            .onEach { originStation ->
+            .onEach { destinationStation ->
+                destinationStation?.let {
+                    if (autoScrollSignal.value) {
+                        isRouletteScrollReady.filter { isReady -> isReady }.first()
+                        val tripUiList = best20TripList.value.toDestinationStationUiModelList()
+
+                        val destinationIndex =
+                            tripUiList
+                                .indexOfFirst { model ->
+                                    model.id == destinationStation.id
+                                }
+                        _uiEventChannel.send(ScrollRoulette(targetIndex = destinationIndex))
+
+                        autoScrollSignal.value = false
+                    }
+                } ?: run { autoScrollSignal.value = true }
+
                 _uiState.update { prev ->
                     prev.copy(
-                        selectedTripDestinationStationId = originStation?.id,
+                        selectedTripDestinationStationId = destinationStation?.id,
                     )
                 }
             }.launchIn(viewModelScope)

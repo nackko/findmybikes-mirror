@@ -32,9 +32,12 @@ import city.ludos.findmybikes.core.list.ui.component.ListHeaderRow
 import city.ludos.findmybikes.core.list.ui.component.ListPullRefreshBox
 import city.ludos.findmybikes.core.list.ui.component.ListRoulette
 import city.ludos.findmybikes.core.list.ui.component.StationId
+import city.ludos.findmybikes.core.list.view.ListUiEvent
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.dock_availability_count
 import findmybikes.composeapp.generated.resources.walk_duration_header_content_description
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -59,8 +62,8 @@ internal fun DestinationListContent(
     ) -> RowStyling,
     onPullToRefresh: () -> Unit,
     onRowHighlight: (StationId) -> Unit,
-    highlightIndex: Int?,
     onRouletteScrollReady: () -> Unit,
+    uiEventFlow: Flow<ListUiEvent>,
 ) {
     ListPullRefreshBox(
         isRefreshing = isRefreshing,
@@ -93,8 +96,8 @@ internal fun DestinationListContent(
                 onRowHighlight = onRowHighlight,
                 selectedStationId = selectedStationId,
                 getRowStyling = getRowStyling,
-                highlightIndex = highlightIndex,
                 onRouletteScrollReady = onRouletteScrollReady,
+                uiEventFlow = uiEventFlow,
             )
         }
     }
@@ -136,8 +139,8 @@ private fun StationListPreview() {
             onPullToRefresh = { },
             isSystemInDarkTheme = false,
             nameHeaderText = "name",
-            highlightIndex = 1,
             onRouletteScrollReady = { },
+            uiEventFlow = emptyFlow(),
         )
     }
 }

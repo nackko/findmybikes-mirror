@@ -29,9 +29,12 @@ import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.Surface
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
 import city.ludos.findmybikes.core.list.ui.component.StationId
+import city.ludos.findmybikes.core.list.view.ListUiEvent
 import city.ludos.findmybikes.feature.destinationlist.ui.component.DestinationListContent
 import city.ludos.findmybikes.feature.destinationlist.view.DestinationListViewModel
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.mp.KoinPlatform.getKoin
 
@@ -71,8 +74,8 @@ internal fun DestinationListView(modifier: Modifier = Modifier) {
             onRowHighlight = viewModel::onRowHighlight,
             getRowStyling = viewModel::getRowStyling,
             onPullToRefresh = viewModel::onPullToRefresh,
-            highlightIndex = uiState.highlightIndex,
             onRouletteScrollReady = viewModel::onRouletteScrollReady,
+            uiEventFlow = viewModel.uiEventChannel,
         )
     }
 }
@@ -97,8 +100,8 @@ internal fun DestinationListUi(
     ) -> RowStyling,
     onPullToRefresh: () -> Unit,
     onRowHighlight: (StationId) -> Unit,
-    highlightIndex: Int?,
     onRouletteScrollReady: () -> Unit,
+    uiEventFlow: Flow<ListUiEvent>,
 ) {
     DestinationListContent(
         modifier =
@@ -113,8 +116,8 @@ internal fun DestinationListUi(
         onPullToRefresh = onPullToRefresh,
         isFavoriteDestination = isFavoriteDestination,
         nameHeaderText = nameHeaderText,
-        highlightIndex = highlightIndex,
         onRouletteScrollReady = onRouletteScrollReady,
+        uiEventFlow = uiEventFlow,
     )
 }
 
@@ -142,8 +145,8 @@ private fun OriginListScreenPreview() {
                     availabilityAlpha = Alpha.OPAQUE,
                 )
             },
-            highlightIndex = 0,
             onRouletteScrollReady = { },
+            uiEventFlow = emptyFlow(),
         )
     }
 }

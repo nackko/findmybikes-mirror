@@ -18,6 +18,7 @@ import city.ludos.findmybikes.fake.feature.originlist.ui.dummyListItemList
 import city.ludos.findmybikes.fake.feature.originlist.ui.rowStylingLambda
 import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
+import kotlinx.coroutines.flow.emptyFlow
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -39,8 +40,8 @@ class OriginListUiTest {
                     onRowHighlight = {},
                     headerIcon = ListHeaderIcon.WALK,
                     nameHeaderText = "Lorem ipsum",
-                    targetHighlightIndex = null,
                     onRouletteScrollReady = {},
+                    uiEventFlow = emptyFlow(),
                 )
             }
 
@@ -63,8 +64,8 @@ class OriginListUiTest {
                     onRowHighlight = {},
                     headerIcon = ListHeaderIcon.WALK,
                     nameHeaderText = "Lorem ipsum",
-                    targetHighlightIndex = null,
                     onRouletteScrollReady = {},
+                    uiEventFlow = emptyFlow(),
                 )
             }
 
@@ -87,8 +88,8 @@ class OriginListUiTest {
                     onRowHighlight = {},
                     headerIcon = ListHeaderIcon.WALK,
                     nameHeaderText = "Lorem ipsum",
-                    targetHighlightIndex = null,
                     onRouletteScrollReady = {},
+                    uiEventFlow = emptyFlow(),
                 )
             }
 
@@ -113,8 +114,8 @@ class OriginListUiTest {
                     onRowHighlight = { },
                     headerIcon = ListHeaderIcon.WALK,
                     nameHeaderText = "Lorem ipsum",
-                    targetHighlightIndex = null,
                     onRouletteScrollReady = {},
+                    uiEventFlow = emptyFlow(),
                 )
             }
 
@@ -155,8 +156,9 @@ class OriginListUiTest {
                     onRowHighlight = {},
                     headerIcon = ListHeaderIcon.WALK,
                     nameHeaderText = "Lorem ipsum",
-                    targetHighlightIndex = 0, // supply a target index
+                    // supply a target index
                     onRouletteScrollReady = { rouletteReadyCalled = true }, // will be invoked by child when ready
+                    uiEventFlow = emptyFlow(),
                 )
             }
 

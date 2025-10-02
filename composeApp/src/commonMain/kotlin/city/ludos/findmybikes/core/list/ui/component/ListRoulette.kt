@@ -68,7 +68,7 @@ internal fun ListRoulette(
 
     val highlighterSizePx =
         with(LocalDensity.current) {
-            (highlighterSize + Padding.Small.S).toPx()
+            (highlighterSize + Padding.Small.Xxxs).toPx()
         }
 
     var autoScrollInProgress by remember { mutableStateOf(false) }
@@ -157,5 +157,5 @@ internal fun ListRoulette(
     }
 }
 
-internal val highlighterSize = Size.Medium.Xxl
+internal val highlighterSize = Size.Large.Xs
 internal val rouletteRowMinHeight = Size.Large.Xs

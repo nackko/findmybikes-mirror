@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.list.data
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.Transparent
+import city.ludos.findmybikes.core.design.theme.Alpha
 import city.ludos.findmybikes.core.design.theme.Alpha.FIFTY_PERCENT
 import city.ludos.findmybikes.core.design.theme.Alpha.OPAQUE
 import city.ludos.findmybikes.core.design.theme.Alpha.SIXTY_FIVE_PERCENT
@@ -43,7 +44,7 @@ class DefaultRowStylingStrategy : RowStylingStrategy {
         return RowStyling(
             backgroundColor = backgroundColor,
             textColor = textColor,
-            durationAlpha = alphaValues.durationAlpha,
+            durationAlpha = if (isSelected) Alpha.TRANSPARENT else alphaValues.durationAlpha,
             nameAlpha = alphaValues.nameAlpha,
             availabilityAlpha = alphaValues.availabilityAlpha,
         )

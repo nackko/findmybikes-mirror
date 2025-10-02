@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.feature.originlist.data
 
 import androidx.compose.ui.graphics.Color
+import city.ludos.findmybikes.core.design.theme.Alpha
 import city.ludos.findmybikes.core.design.theme.Colors.selectedRowBackgroundGreen
 import city.ludos.findmybikes.core.design.theme.Colors.selectedRowBackgroundRed
 import city.ludos.findmybikes.core.design.theme.Colors.selectedRowBackgroundYellow
@@ -58,7 +59,7 @@ class DefaultRowStylingStrategyTest {
 
         assertEquals(selectedRowBackgroundRed, result.backgroundColor)
         assertEquals(testOnSurface, result.textColor)
-        assertEquals(FULL_OPAQUE.durationAlpha, result.durationAlpha)
+        assertEquals(Alpha.TRANSPARENT, result.durationAlpha)
         assertEquals(FULL_OPAQUE.nameAlpha, result.nameAlpha)
         assertEquals(FULL_OPAQUE.availabilityAlpha, result.availabilityAlpha)
     }
@@ -98,7 +99,7 @@ class DefaultRowStylingStrategyTest {
 
         assertEquals(selectedRowBackgroundRed, result.backgroundColor)
         assertEquals(testInverseOnSurface, result.textColor)
-        assertEquals(FULL_OPAQUE.durationAlpha, result.durationAlpha)
+        assertEquals(Alpha.TRANSPARENT, result.durationAlpha)
         assertEquals(FULL_OPAQUE.nameAlpha, result.nameAlpha)
         assertEquals(FULL_OPAQUE.availabilityAlpha, result.availabilityAlpha)
     }
@@ -139,7 +140,7 @@ class DefaultRowStylingStrategyTest {
 
         assertEquals(selectedRowBackgroundYellow, result.backgroundColor)
         assertEquals(testOnSurface, result.textColor)
-        assertEquals(FULL_OPAQUE.durationAlpha, result.durationAlpha)
+        assertEquals(Alpha.TRANSPARENT, result.durationAlpha)
         assertEquals(FULL_OPAQUE.nameAlpha, result.nameAlpha)
         assertEquals(FULL_OPAQUE.availabilityAlpha, result.availabilityAlpha)
     }
@@ -179,7 +180,7 @@ class DefaultRowStylingStrategyTest {
 
         assertEquals(selectedRowBackgroundYellow, result.backgroundColor)
         assertEquals(testInverseOnSurface, result.textColor)
-        assertEquals(FULL_OPAQUE.durationAlpha, result.durationAlpha)
+        assertEquals(Alpha.TRANSPARENT, result.durationAlpha)
         assertEquals(FULL_OPAQUE.nameAlpha, result.nameAlpha)
         assertEquals(FULL_OPAQUE.availabilityAlpha, result.availabilityAlpha)
     }
@@ -220,7 +221,7 @@ class DefaultRowStylingStrategyTest {
 
         assertEquals(selectedRowBackgroundGreen, result.backgroundColor)
         assertEquals(testOnSurface, result.textColor)
-        assertEquals(FULL_OPAQUE.durationAlpha, result.durationAlpha)
+        assertEquals(Alpha.TRANSPARENT, result.durationAlpha)
         assertEquals(FULL_OPAQUE.nameAlpha, result.nameAlpha)
         assertEquals(FULL_OPAQUE.availabilityAlpha, result.availabilityAlpha)
     }
@@ -260,7 +261,7 @@ class DefaultRowStylingStrategyTest {
 
         assertEquals(selectedRowBackgroundGreen, result.backgroundColor)
         assertEquals(testInverseOnSurface, result.textColor) // Special case for HIGH + dark + selected
-        assertEquals(FULL_OPAQUE.durationAlpha, result.durationAlpha)
+        assertEquals(Alpha.TRANSPARENT, result.durationAlpha)
         assertEquals(FULL_OPAQUE.nameAlpha, result.nameAlpha)
         assertEquals(FULL_OPAQUE.availabilityAlpha, result.availabilityAlpha)
     }
@@ -326,7 +327,7 @@ class DefaultRowStylingStrategyTest {
     }
 
     @Test
-    fun `selected state always returns full opaque alpha values regardless of level`() {
+    fun `selected state uses transparent duration and full opaque name & availability`() {
         val levels = listOf(AvailabilityLevel.CRITICAL, AvailabilityLevel.LOW, AvailabilityLevel.HIGH)
 
         levels.forEach { level ->
@@ -342,9 +343,9 @@ class DefaultRowStylingStrategyTest {
                 )
 
             assertEquals(
-                FULL_OPAQUE.durationAlpha,
+                Alpha.TRANSPARENT,
                 result.durationAlpha,
-                "Level $level should have full opaque duration alpha when selected",
+                "Level $level should have transparent duration alpha when selected",
             )
             assertEquals(FULL_OPAQUE.nameAlpha, result.nameAlpha, "Level $level should have full opaque name alpha when selected")
             assertEquals(
@@ -356,11 +357,10 @@ class DefaultRowStylingStrategyTest {
     }
 
     @Test
-    fun `high level always returns full opaque alpha values regardless of selection`() {
-        val selectionStates = listOf(true, false)
-
-        selectionStates.forEach { isSelected ->
-            val params = getTestParams(AvailabilityLevel.HIGH, isSelected = isSelected, isDarkMode = false)
+    fun `high level uses transparent duration when selected and full opaque when unselected`() {
+        // selected
+        run {
+            val params = getTestParams(AvailabilityLevel.HIGH, isSelected = true, isDarkMode = false)
             val result =
                 strategy.getRowStyling(
                     params.availabilityLevel,
@@ -370,18 +370,25 @@ class DefaultRowStylingStrategyTest {
                     params.onSurface,
                     params.inverseOnSurface,
                 )
-
-            assertEquals(
-                FULL_OPAQUE.durationAlpha,
-                result.durationAlpha,
-                "HIGH level should have full opaque duration alpha (selected=$isSelected)",
-            )
-            assertEquals(FULL_OPAQUE.nameAlpha, result.nameAlpha, "HIGH level should have full opaque name alpha (selected=$isSelected)")
-            assertEquals(
-                FULL_OPAQUE.availabilityAlpha,
-                result.availabilityAlpha,
-                "HIGH level should have full opaque availability alpha (selected=$isSelected)",
-            )
+            assertEquals(Alpha.TRANSPARENT, result.durationAlpha)
+            assertEquals(FULL_OPAQUE.nameAlpha, result.nameAlpha)
+            assertEquals(FULL_OPAQUE.availabilityAlpha, result.availabilityAlpha)
+        }
+        // unselected
+        run {
+            val params = getTestParams(AvailabilityLevel.HIGH, isSelected = false, isDarkMode = false)
+            val result =
+                strategy.getRowStyling(
+                    params.availabilityLevel,
+                    params.isSelected,
+                    params.isDarkMode,
+                    params.surface,
+                    params.onSurface,
+                    params.inverseOnSurface,
+                )
+            assertEquals(FULL_OPAQUE.durationAlpha, result.durationAlpha)
+            assertEquals(FULL_OPAQUE.nameAlpha, result.nameAlpha)
+            assertEquals(FULL_OPAQUE.availabilityAlpha, result.availabilityAlpha)
         }
     }
 

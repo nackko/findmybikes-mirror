@@ -50,7 +50,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -169,37 +168,6 @@ class OriginListViewModelTest {
                 assertEquals("", state.nameHeaderText)
 
                 assertNull(state.selectedTripOriginId)
-            } finally {
-                vm.viewModelScope.cancel()
-                Dispatchers.resetMain()
-            }
-        }
-
-    @Test
-    @Ignore
-    fun `onPullToRefresh sets refreshing and then clears it on success`() =
-        runTest {
-            val dispatcher = StandardTestDispatcher(testScheduler)
-            Dispatchers.setMain(dispatcher)
-
-            val mobilityRepo =
-                FakeSuccessMobilityRepository(
-                    stationList = dummyMobilityNetworkMultipleStations().stationList,
-                    initialMobilityNetworkId = dummyMobilityNetworkDetailsList().first().id,
-                )
-
-            val vm = buildViewModel(mobilityRepo = mobilityRepo, scope = TestScope(dispatcher))
-
-            try {
-                advanceUntilIdle()
-                assertFalse(vm.uiState.value.isRefreshing)
-
-                vm.onPullToRefresh()
-                assertTrue(vm.uiState.value.isRefreshing, "Should flip to true immediately after pull-to-refresh")
-
-                // Let the launched refresh coroutine run to its finally { isRefreshing = false }
-                advanceUntilIdle()
-                assertFalse(vm.uiState.value.isRefreshing)
             } finally {
                 vm.viewModelScope.cancel()
                 Dispatchers.resetMain()

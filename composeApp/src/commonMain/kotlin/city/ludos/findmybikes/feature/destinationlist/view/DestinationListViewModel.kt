@@ -165,22 +165,6 @@ internal class DestinationListViewModel(
             )
         }
 
-    internal fun onPullToRefresh() = refresh()
-
-    private fun refresh() {
-        viewModelScope.launch {
-            refreshMobilityNetworkStatusUseCase(
-                allowLocalData = false,
-            )
-            autoScrollSignal.value = true
-            _uiState.update { prev ->
-                prev.copy(
-                    isRefreshing = false,
-                )
-            }
-        }
-    }
-
     internal fun onRouletteScrollReady() {
         isRouletteScrollReady.value = true
     }
@@ -294,7 +278,6 @@ internal class DestinationListViewModel(
 
 @KoverExclude
 internal data class DestinationListUiState(
-    val isRefreshing: Boolean = false,
     val selectedTripDestinationStationId: String? = null,
     val selectedRowBackground: Color = Transparent,
     val mobilityNetworkStationList: List<ListItemUiModel> = emptyList(),

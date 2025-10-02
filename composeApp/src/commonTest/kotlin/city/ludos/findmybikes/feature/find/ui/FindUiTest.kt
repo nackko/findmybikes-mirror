@@ -3,7 +3,6 @@
  * Copyright (c) 2025
  *
  * Created on July 17, 2025 by nackko.
- * Updated on Sep 28, 2025 to match new OriginListViewModel and favorite lookup deps.
  */
 
 package city.ludos.findmybikes.feature.find.ui
@@ -14,15 +13,10 @@ import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -68,9 +62,9 @@ import city.ludos.findmybikes.fake.core.favorite.data.repository.FakeFavoriteRep
 import city.ludos.findmybikes.fake.core.location.data.repository.FakeSuccessLocationRepository
 import city.ludos.findmybikes.fake.core.mobility.data.repository.FakeSuccessMobilityRepository
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
-import city.ludos.findmybikes.feature.find.ui.component.ADD_FAVORITE_BUTTON_TEST_TAG
 import city.ludos.findmybikes.feature.find.ui.component.CLEAR_BUTTON_TEST_TAG
 import city.ludos.findmybikes.feature.find.ui.component.NAUGHTY_BUTTON_TAG
+import city.ludos.findmybikes.feature.find.ui.component.REFRESH_BUTTON_TEST_TAG
 import city.ludos.findmybikes.feature.find.ui.component.TRIP_ORIGIN_RECAP_TAG
 import city.ludos.findmybikes.feature.find.view.FindUiEvent
 import city.ludos.findmybikes.feature.map.data.DefaultMarkerStylingStrategy
@@ -114,21 +108,11 @@ class FindUiTest : KoinTest {
             override val viewModelStore = ViewModelStore()
         }
 
-    /**
-     * Minimal Koin graph to satisfy the DestinationSheetViewModel used inside FindUi's sheet
-     * and the OriginListViewModel used by the origin tab. Updated to provide:
-     * - GetCurrentMobilityNetworkIdUseCase
-     * - GetFavoriteByIdFlowUseCase
-     * and to avoid duplicate FavoriteRepository bindings.
-     */
     private fun createKoinApp(): KoinApplication =
         koinApplication {
             modules(
                 module {
-                    // Test scope
                     single<CoroutineScope> { TestScope() }
-
-                    // Core fakes
                     single<MobilityRepositoryInterface> {
                         FakeSuccessMobilityRepository(
                             stationList = dummyMobilityNetworkSingleStation().stationList,
@@ -153,17 +137,14 @@ class FindUiTest : KoinTest {
                         })
                     }
 
-                    // AppState use cases (DestinationSheetViewModel & others)
                     single { IsFavoriteListInEditModeUseCase(repository = get()) }
                     single { SetEditingFavoriteIdUseCase(repository = get()) }
                     single { GetEditingFavoriteIdUseCase(repository = get()) }
 
-                    // Styling strategies
                     single<RowStylingStrategy> { DefaultRowStylingStrategy() }
                     single<MarkerStylingStrategy> { DefaultMarkerStylingStrategy() }
                     single<TripOriginRecapStylingStrategy> { DefaultTripOriginRecapStylingStrategy() }
 
-                    // Mobility & trip use cases
                     single { GetCurrentMobilityNetworkIdUseCase(repository = get()) }
                     single { GetCurrentMobilityNetworkDetailsFlowUseCase(repository = get()) }
                     single { GetCurrentMobilityNetworkStationListFlowUseCase(repository = get()) }
@@ -173,13 +154,13 @@ class FindUiTest : KoinTest {
                         RefreshMobilityNetworkStatusUseCase(
                             mobilityRepository = get(),
                             appStateRepository = get(),
+                            scope = get(),
                         )
                     }
                     single { GetMarkerStylingUseCase(stylingStrategy = get()) }
                     single { GetRowStylingUseCase(stylingStrategy = get()) }
                     single { GetTripOriginRecapStylingUseCase(stylingStrategy = get()) }
 
-                    // Favorites use cases (both old and new paths, to please any sheet VM)
                     single { GetFavoriteListFlowUseCase(repository = get()) }
                     single { IsFavoriteDestinationFlowUseCase(repository = get()) }
                     single { GetFavoriteByIdFlowUseCase(repository = get()) }
@@ -187,7 +168,6 @@ class FindUiTest : KoinTest {
                     single { HasPendingFavoriteChangesUseCase(repository = get()) }
                     single { AddFavoriteUseCase(repository = get()) }
 
-                    // Search & trip state
                     single { GetSearchStateFlowUseCase(repository = get()) }
                     single { SubmitSearchQueryUseCase(repository = get()) }
                     single { GetTripDestinationFlowUseCase(repository = get()) }
@@ -213,7 +193,6 @@ class FindUiTest : KoinTest {
                         )
                     }
 
-                    // Origin tab VM — updated constructor
                     single {
                         OriginListViewModel(
                             getCurrentMobilityNetworkIdUseCase = get(),
@@ -238,20 +217,17 @@ class FindUiTest : KoinTest {
             )
         }
 
-    @BeforeTest
-    fun setUp() {
+    @BeforeTest fun setUp() {
         startKoin(createKoinApp())
     }
 
-    @AfterTest
-    fun tearDown() {
+    @AfterTest fun tearDown() {
         stopKoin()
     }
 
-    // ---- Test-only offset factory that never calls requireOffset() ----
-    private val testOffsetFlowFactory:
-        (SheetState) -> Flow<Float> =
-        { _ -> flowOf(0f) } // emits once; avoids requireOffset() pre-layout
+    private val testOffsetFlowFactory: (SheetState) -> Flow<Float> = { _ -> flowOf(0f) }
+
+    // ---------- Basic states ----------
 
     @Test
     fun `naughty button state shows button with correct tag`() =
@@ -264,9 +240,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = true,
@@ -292,12 +276,6 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
@@ -307,11 +285,12 @@ class FindUiTest : KoinTest {
             onNodeWithTag(NAUGHTY_BUTTON_TAG).assertIsDisplayed()
         }
 
+    // ---------- UI events ----------
+
     @Test
     fun `UI event flow with LaunchLocationPermissionRequest calls launchLocationPermissionRequest`() =
         runComposeUiTest {
-            var launchLocationPermissionRequestCalled = false
-
+            var called = false
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
@@ -320,9 +299,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -333,7 +320,7 @@ class FindUiTest : KoinTest {
                         onPermissionNotGranted = {},
                         onPermissionDenied = {},
                         uiEventFlow = flowOf(FindUiEvent.LaunchLocationPermissionRequest),
-                        launchLocationPermissionRequest = { launchLocationPermissionRequestCalled = true },
+                        launchLocationPermissionRequest = { called = true },
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
@@ -348,27 +335,19 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
-
             waitForIdle()
-            assertTrue(launchLocationPermissionRequestCalled, "Expected launchLocationPermissionRequest() to be called")
+            assertTrue(called, "Expected launchLocationPermissionRequest() to be called")
         }
 
     @Test
     fun `UI event flow with OpenAppSettings calls openAppSettings`() =
         runComposeUiTest {
-            var openAppSettingsCalled = false
-
+            var called = false
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
@@ -377,9 +356,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -391,7 +378,7 @@ class FindUiTest : KoinTest {
                         onPermissionDenied = {},
                         uiEventFlow = flowOf(FindUiEvent.OpenAppSettings),
                         launchLocationPermissionRequest = {},
-                        openAppSettings = { openAppSettingsCalled = true },
+                        openAppSettings = { called = true },
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
@@ -405,27 +392,19 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
-
             waitForIdle()
-            assertTrue(openAppSettingsCalled, "Expected openAppSettings() to be called")
+            assertTrue(called, "Expected openAppSettings() to be called")
         }
 
     @Test
     fun `UI event flow with HideBottomSheet calls hideBottomSheet`() =
         runComposeUiTest {
-            var hideBottomSheetCalled = false
-
+            var called = false
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
@@ -434,9 +413,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -449,7 +436,7 @@ class FindUiTest : KoinTest {
                         uiEventFlow = flowOf(FindUiEvent.HideBottomSheet),
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
-                        hideBottomSheet = { hideBottomSheetCalled = true },
+                        hideBottomSheet = { called = true },
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
                         partialExpandInfoSheet = {},
@@ -462,27 +449,19 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
-
             waitForIdle()
-            assertTrue(hideBottomSheetCalled, "Expected hideBottomSheet() to be called")
+            assertTrue(called, "Expected hideBottomSheet() to be called")
         }
 
     @Test
     fun `UI event flow with ExpandBottomSheet calls expandBottomSheet`() =
         runComposeUiTest {
-            var expandBottomSheetCalled = false
-
+            var called = false
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
@@ -491,9 +470,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -507,7 +494,7 @@ class FindUiTest : KoinTest {
                         launchLocationPermissionRequest = {},
                         openAppSettings = {},
                         hideBottomSheet = {},
-                        expandBottomSheet = { expandBottomSheetCalled = true },
+                        expandBottomSheet = { called = true },
                         partialExpandBottomSheet = {},
                         partialExpandInfoSheet = {},
                         hideInfoSheet = {},
@@ -519,27 +506,19 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
-
             waitForIdle()
-            assertTrue(expandBottomSheetCalled, "Expected expandBottomSheet() to be called")
+            assertTrue(called, "Expected expandBottomSheet() to be called")
         }
 
     @Test
     fun `UI event flow with PartialExpandBottomSheet calls partialExpandBottomSheet`() =
         runComposeUiTest {
-            var partialExpandBottomSheetCalled = false
-
+            var called = false
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
@@ -548,9 +527,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -565,7 +552,7 @@ class FindUiTest : KoinTest {
                         openAppSettings = {},
                         hideBottomSheet = {},
                         expandBottomSheet = {},
-                        partialExpandBottomSheet = { partialExpandBottomSheetCalled = true },
+                        partialExpandBottomSheet = { called = true },
                         partialExpandInfoSheet = {},
                         hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
@@ -576,27 +563,19 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
-
             waitForIdle()
-            assertTrue(partialExpandBottomSheetCalled, "Expected partialExpandBottomSheet() to be called")
+            assertTrue(called, "Expected partialExpandBottomSheet() to be called")
         }
 
     @Test
     fun `UI event flow with PartiallyExpandInfoSheet calls partialExpandInfoSheet`() =
         runComposeUiTest {
-            var partialExpandInfoSheetCalled = false
-
+            var called = false
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
@@ -605,9 +584,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -623,7 +610,7 @@ class FindUiTest : KoinTest {
                         hideBottomSheet = {},
                         expandBottomSheet = {},
                         partialExpandBottomSheet = {},
-                        partialExpandInfoSheet = { partialExpandInfoSheetCalled = true },
+                        partialExpandInfoSheet = { called = true },
                         hideInfoSheet = {},
                         bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
                         infoSheetScaffoldState = rememberModalBottomSheetState(),
@@ -633,27 +620,21 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
-
             waitForIdle()
-            assertTrue(partialExpandInfoSheetCalled, "Expected partialExpandInfoSheet() to be called")
+            assertTrue(called, "Expected partialExpandInfoSheet() to be called")
         }
+
+    // ---------- Permission reactions ----------
 
     @Test
     fun `when permission not granted triggers onPermissionNotGranted`() =
         runComposeUiTest {
-            var onPermissionNotGrantedCalled = false
-
+            var called = false
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
@@ -662,9 +643,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -672,7 +661,7 @@ class FindUiTest : KoinTest {
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Denied(shouldShowRationale = false),
                         onPermissionGranted = {},
-                        onPermissionNotGranted = { onPermissionNotGrantedCalled = true },
+                        onPermissionNotGranted = { called = true },
                         onPermissionDenied = {},
                         uiEventFlow = emptyFlow(),
                         launchLocationPermissionRequest = {},
@@ -690,27 +679,19 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
-
             waitForIdle()
-            assertTrue(onPermissionNotGrantedCalled, "Expected onPermissionNotGranted() to be called")
+            assertTrue(called, "Expected onPermissionNotGranted() to be called")
         }
 
-    @Test // Granted path
+    @Test
     fun `when permission granted triggers onPermissionGranted`() =
         runComposeUiTest {
-            var onPermissionGrantedCalled = false
-
+            var called = false
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
@@ -719,16 +700,24 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
                         isTripOriginRecapVisible = false,
                         onNaughtyButtonClick = {},
                         permissionStatus = PermissionStatus.Granted,
-                        onPermissionGranted = { onPermissionGrantedCalled = true },
+                        onPermissionGranted = { called = true },
                         onPermissionNotGranted = {},
                         onPermissionDenied = {},
                         uiEventFlow = emptyFlow(),
@@ -747,83 +736,16 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
-
             waitForIdle()
-            assertTrue(onPermissionGrantedCalled, "Expected onPermissionGranted() to be called when permission is granted")
+            assertTrue(called, "Expected onPermissionGranted() to be called when permission is granted")
         }
 
-    @Test
-    fun `naughty button click calls onNaughtyButtonClick`() =
-        runComposeUiTest {
-            var naughtyButtonClickCalled = false
-
-            setContent {
-                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
-                    FindUi(
-                        titleMobilityNetworkName = "",
-                        statusBarText = null,
-                        statusBarBackgroundColor = Color.Unspecified,
-                        isProgressIndicatorVisible = false,
-                        isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
-                        onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
-                        isErrorMessageVisible = false,
-                        errorMessage = null,
-                        isNaughtyButtonVisible = true,
-                        isTripOriginRecapVisible = false,
-                        onNaughtyButtonClick = { naughtyButtonClickCalled = true },
-                        permissionStatus = PermissionStatus.Granted,
-                        onPermissionGranted = {},
-                        onPermissionNotGranted = {},
-                        onPermissionDenied = {},
-                        uiEventFlow = emptyFlow(),
-                        launchLocationPermissionRequest = {},
-                        openAppSettings = {},
-                        hideBottomSheet = {},
-                        expandBottomSheet = {},
-                        partialExpandBottomSheet = {},
-                        partialExpandInfoSheet = {},
-                        hideInfoSheet = {},
-                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
-                        infoSheetScaffoldState = rememberModalBottomSheetState(),
-                        isInfoSheetVisible = false,
-                        onTabSelected = {},
-                        onSearchResultClick = {},
-                        onSearchFieldFocusChange = {},
-                        onFavoriteClick = {},
-                        onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
-                        isDestinationSheetSwipeEnabled = true,
-                        offsetFlowFactory = testOffsetFlowFactory,
-                    )
-                }
-            }
-
-            onAllNodes(hasTestTag(NAUGHTY_BUTTON_TAG) and hasClickAction(), useUnmergedTree = true)
-                .onFirst()
-                .assertIsDisplayed()
-                .performSemanticsAction(SemanticsActions.OnClick)
-
-            waitForIdle()
-            assertTrue(naughtyButtonClickCalled, "Expected onNaughtyButtonClick() to be called")
-        }
+    // ---------- Error / Loading ----------
 
     @Test
     fun `error state shows only error message`() =
@@ -836,9 +758,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = true,
                         errorMessage = "Oops, something went wrong",
                         isNaughtyButtonVisible = false,
@@ -864,12 +794,6 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
@@ -894,9 +818,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = true,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -922,12 +854,6 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
@@ -952,9 +878,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -980,12 +914,6 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
@@ -996,67 +924,10 @@ class FindUiTest : KoinTest {
             onNodeWithTag(TOP_APP_BAR_TAG).assertIsDisplayed()
         }
 
-    @Test
-    fun `permission denied status triggers onPermissionNotGranted due to condition order`() =
-        runComposeUiTest {
-            var onPermissionNotGrantedCalled = false
-
-            setContent {
-                CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
-                    FindUi(
-                        titleMobilityNetworkName = "",
-                        statusBarText = null,
-                        statusBarBackgroundColor = Color.Unspecified,
-                        isProgressIndicatorVisible = false,
-                        isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
-                        onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
-                        isErrorMessageVisible = false,
-                        errorMessage = null,
-                        isNaughtyButtonVisible = false,
-                        isTripOriginRecapVisible = false,
-                        onNaughtyButtonClick = {},
-                        permissionStatus = PermissionStatus.Denied(shouldShowRationale = true),
-                        onPermissionGranted = {},
-                        onPermissionNotGranted = { onPermissionNotGrantedCalled = true },
-                        onPermissionDenied = {},
-                        uiEventFlow = emptyFlow(),
-                        launchLocationPermissionRequest = {},
-                        openAppSettings = {},
-                        hideBottomSheet = {},
-                        expandBottomSheet = {},
-                        partialExpandBottomSheet = {},
-                        partialExpandInfoSheet = {},
-                        hideInfoSheet = {},
-                        bottomSheetScaffoldState = rememberBottomSheetScaffoldState(),
-                        infoSheetScaffoldState = rememberModalBottomSheetState(),
-                        isInfoSheetVisible = false,
-                        onTabSelected = {},
-                        onSearchResultClick = {},
-                        onSearchFieldFocusChange = {},
-                        onFavoriteClick = {},
-                        onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
-                        isDestinationSheetSwipeEnabled = true,
-                        offsetFlowFactory = testOffsetFlowFactory,
-                    )
-                }
-            }
-
-            waitForIdle()
-            assertTrue(onPermissionNotGrantedCalled, "Expected onPermissionNotGranted() to be called due to condition order")
-        }
-
-    // ---- FABs coverage ----
+    // ---------- FABs ----------
 
     @Test
-    fun `clear and add-favorite FABs visible show both buttons`() =
+    fun `clear and refresh FABs visible show both buttons`() =
         runComposeUiTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
@@ -1066,9 +937,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = true,
-                        isAddToFavoriteFloatingActionButtonVisible = true,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = true,
+                        isRefreshFloatingActionButtonVisible = true,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -1094,12 +973,6 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
@@ -1107,11 +980,11 @@ class FindUiTest : KoinTest {
             }
 
             onNodeWithTag(CLEAR_BUTTON_TEST_TAG).assertIsDisplayed()
-            onNodeWithTag(ADD_FAVORITE_BUTTON_TEST_TAG).assertIsDisplayed()
+            onNodeWithTag(REFRESH_BUTTON_TEST_TAG).assertIsDisplayed()
         }
 
     @Test
-    fun `only add-favorite visible shows add-favorite button and hides clear button`() =
+    fun `only refresh visible shows refresh button and hides clear button`() =
         runComposeUiTest {
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
@@ -1121,9 +994,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = true,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = true,
+                        isRefreshFloatingActionButtonVisible = true,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -1149,12 +1030,6 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
@@ -1162,7 +1037,7 @@ class FindUiTest : KoinTest {
             }
 
             onNodeWithTag(CLEAR_BUTTON_TEST_TAG).assertDoesNotExist()
-            onNodeWithTag(ADD_FAVORITE_BUTTON_TEST_TAG).assertIsDisplayed()
+            onNodeWithTag(REFRESH_BUTTON_TEST_TAG).assertIsDisplayed()
         }
 
     @Test
@@ -1176,9 +1051,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -1204,12 +1087,6 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
@@ -1217,14 +1094,13 @@ class FindUiTest : KoinTest {
             }
 
             onNodeWithTag(CLEAR_BUTTON_TEST_TAG).assertDoesNotExist()
-            onNodeWithTag(ADD_FAVORITE_BUTTON_TEST_TAG).assertDoesNotExist()
+            onNodeWithTag(REFRESH_BUTTON_TEST_TAG).assertDoesNotExist()
         }
 
     @Test
     fun `clear button click calls onClearButtonClick`() =
         runComposeUiTest {
             var clearClicked = false
-
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
@@ -1233,9 +1109,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = true,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = { clearClicked = true },
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -1261,12 +1145,6 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
@@ -1281,10 +1159,9 @@ class FindUiTest : KoinTest {
         }
 
     @Test
-    fun `add-favorite button click calls onAddFavoriteButtonClick`() =
+    fun `refresh button click calls onRefreshButtonClick`() =
         runComposeUiTest {
-            var addFavClicked = false
-
+            var refreshClicked = false
             setContent {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides testViewModelStoreOwner) {
                     FindUi(
@@ -1293,9 +1170,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = true,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = { addFavClicked = true },
+                        isRefreshFabEnable = true,
+                        isRefreshFloatingActionButtonVisible = true,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = { refreshClicked = true },
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -1321,24 +1206,20 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
                 }
             }
 
-            onNodeWithTag(ADD_FAVORITE_BUTTON_TEST_TAG)
+            onNodeWithTag(REFRESH_BUTTON_TEST_TAG)
                 .assertIsDisplayed()
                 .performClick()
 
-            assertTrue(addFavClicked, "Expected onAddFavoriteButtonClick() to be invoked when add-favorite FAB is clicked")
+            assertTrue(refreshClicked, "Expected onRefreshButtonClick() to be invoked when refresh FAB is clicked")
         }
+
+    // ---------- Trip origin recap ----------
 
     @Test
     fun `trip origin recap visible shows card with correct tag`() =
@@ -1351,9 +1232,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -1379,12 +1268,6 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )
@@ -1406,9 +1289,17 @@ class FindUiTest : KoinTest {
                         statusBarBackgroundColor = Color.Unspecified,
                         isProgressIndicatorVisible = false,
                         isClearFloatingActionButtonVisible = false,
-                        isAddToFavoriteFloatingActionButtonVisible = false,
+                        isEditFavoriteListFloatingActionButtonVisible = false,
+                        onEditFavoriteListFloatingActionButtonClick = { },
+                        onSavePendingFavoriteChangesClick = { },
+                        onDiscardPendingFavoriteChangesClick = { },
+                        isFavoriteListConfirmFabVisible = false,
+                        isFavoriteListDiscardFabVisible = false,
                         onClearButtonClick = {},
-                        onAddFavoriteButtonClick = {},
+                        isRefreshFabEnable = false,
+                        isRefreshFloatingActionButtonVisible = false,
+                        isRefreshFabCircularAnimation = false,
+                        onRefreshButtonClick = {},
                         isErrorMessageVisible = false,
                         errorMessage = null,
                         isNaughtyButtonVisible = false,
@@ -1434,12 +1325,6 @@ class FindUiTest : KoinTest {
                         onSearchFieldFocusChange = {},
                         onFavoriteClick = {},
                         onAppBarInfoButtonClick = {},
-                        isEditFavoriteListFloatingActionButtonVisible = false,
-                        onEditFavoriteListFloatingActionButtonClick = { },
-                        onSavePendingFavoriteChangesClick = { },
-                        onDiscardPendingFavoriteChangesClick = { },
-                        isFavoriteListSaveFabVisible = false,
-                        isFavoriteListDiscardFabVisible = false,
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
                     )

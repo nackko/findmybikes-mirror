@@ -7,7 +7,6 @@
 
 package city.ludos.findmybikes.feature.destinationlist.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -67,13 +66,10 @@ internal fun DestinationListView(modifier: Modifier = Modifier) {
                     .fillMaxSize(),
             nameHeaderText = uiState.nameHeaderText,
             stationList = mobilityNetworkStationList,
-            isRefreshing = isRefreshing,
-            isSystemInDarkTheme = isSystemInDarkTheme(),
             isFavoriteDestination = isTripDestinationFavorite,
             selectedStationId = selectedTripDestinationStationId.orEmpty(),
             onRowHighlight = viewModel::onRowHighlight,
             getRowStyling = viewModel::getRowStyling,
-            onPullToRefresh = viewModel::onPullToRefresh,
             onRouletteScrollReady = viewModel::onRouletteScrollReady,
             uiEventFlow = viewModel.uiEventChannel,
         )
@@ -85,8 +81,6 @@ internal fun DestinationListView(modifier: Modifier = Modifier) {
 internal fun DestinationListUi(
     modifier: Modifier = Modifier,
     nameHeaderText: String,
-    isSystemInDarkTheme: Boolean,
-    isRefreshing: Boolean,
     stationList: List<ListItemUiModel>,
     isFavoriteDestination: Boolean,
     selectedStationId: String,
@@ -98,7 +92,6 @@ internal fun DestinationListUi(
         OnSurface,
         InverseOnSurface,
     ) -> RowStyling,
-    onPullToRefresh: () -> Unit,
     onRowHighlight: (StationId) -> Unit,
     onRouletteScrollReady: () -> Unit,
     uiEventFlow: Flow<ListUiEvent>,
@@ -111,9 +104,6 @@ internal fun DestinationListUi(
         selectedStationId = selectedStationId,
         getRowStyling = getRowStyling,
         onRowHighlight = onRowHighlight,
-        isRefreshing = isRefreshing,
-        isSystemInDarkTheme = isSystemInDarkTheme,
-        onPullToRefresh = onPullToRefresh,
         isFavoriteDestination = isFavoriteDestination,
         nameHeaderText = nameHeaderText,
         onRouletteScrollReady = onRouletteScrollReady,
@@ -131,9 +121,6 @@ private fun OriginListScreenPreview() {
             stationList = emptyList(),
             selectedStationId = "id1",
             onRowHighlight = {},
-            isRefreshing = false,
-            onPullToRefresh = {},
-            isSystemInDarkTheme = false,
             isFavoriteDestination = false,
             nameHeaderText = "Lorem ipsum dolor sit amet",
             getRowStyling = { _, _, _, _, _, _ ->

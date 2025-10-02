@@ -116,7 +116,6 @@ internal fun FindView(modifier: Modifier = Modifier) {
                 isMobilityNetworkStatusOutdatedUseCase = getKoin().get(),
                 getMobilityNetworkStationListLastUpdatedInstantUseCase = getKoin().get(),
                 isCityBikEsRequestInFlightUseCase = getKoin().get(),
-                addFavoriteUseCase = getKoin().get(),
                 isFavoriteDestinationFlowUseCase = getKoin().get(),
                 getFavoriteListUseCase = getKoin().get(),
                 isFavoriteListInEditModeUseCase = getKoin().get(),
@@ -182,6 +181,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
     }
 
     FindUi(
+        modifier = modifier,
         permissionStatus = permissionState.status,
         titleMobilityNetworkName = uiState.topBarTitleMobilityNetworkName,
         statusBarText = uiState.statusBarText,
@@ -197,17 +197,16 @@ internal fun FindView(modifier: Modifier = Modifier) {
         isNaughtyButtonVisible = uiState.isNaughtyButtonVisible,
         onNaughtyButtonClick = viewModel::onNaughtyButtonClick,
         isDestinationSheetSwipeEnabled = uiState.isDestinationSheetSwipeEnabled,
-        isClearFloatingActionButtonVisible = uiState.isClearFloatingActionButtonVisible,
-        isAddToFavoriteFloatingActionButtonVisible = uiState.isAddFavoriteFloatingActionButtonVisible,
-        isEditFavoriteListFloatingActionButtonVisible = uiState.isFavoriteListEditFabVisible,
-        isFavoriteListSaveFabVisible = uiState.isFavoriteListSaveFabVisible,
-        isFavoriteListDiscardFabVisible = uiState.isFavoriteListDiscardFabVisible,
+        isClearFloatingActionButtonVisible = uiState.fabVisibilityState.clear,
+        isEditFavoriteListFloatingActionButtonVisible = uiState.fabVisibilityState.edit,
+        isFavoriteListConfirmFabVisible = uiState.fabVisibilityState.confirm,
+        isFavoriteListDiscardFabVisible = uiState.fabVisibilityState.discard,
         isTripOriginRecapVisible = uiState.isTripOriginRecapVisible,
         onClearButtonClick = viewModel::onClearButtonClick,
         onEditFavoriteListFloatingActionButtonClick = viewModel::onEditFavoriteListButtonClick,
         onSavePendingFavoriteChangesClick = viewModel::onSaveFavoriteListPendingChangesClick,
         onDiscardPendingFavoriteChangesClick = viewModel::onDiscardFavoriteListPendingChangesClick,
-        onAddFavoriteButtonClick = viewModel::onAddFavoriteButtonClick,
+        onRefreshButtonClick = viewModel::onRefreshButtonClick,
         onPermissionGranted = viewModel::onLocationPermissionGranted,
         onPermissionDenied = viewModel::onLocationPermissionDenied,
         onPermissionNotGranted = viewModel::onLocationPermissionNotGranted,
@@ -231,7 +230,9 @@ internal fun FindView(modifier: Modifier = Modifier) {
         partialExpandBottomSheet = { scope.launch { bottomSheetState.bottomSheetState.partialExpand() } },
         partialExpandInfoSheet = { scope.launch { infoSheetState.partialExpand() } },
         hideInfoSheet = { scope.launch { infoSheetState.hide() } },
-        modifier = modifier,
+        isRefreshFabEnable = uiState.isRefreshFabEnabled,
+        isRefreshFloatingActionButtonVisible = uiState.fabVisibilityState.refresh,
+        isRefreshFabCircularAnimation = uiState.isRefreshFabAnimationCircular,
     )
 }
 
@@ -243,15 +244,17 @@ internal fun FindUi(
     statusBarBackgroundColor: Color,
     isProgressIndicatorVisible: Boolean,
     isClearFloatingActionButtonVisible: Boolean,
-    isAddToFavoriteFloatingActionButtonVisible: Boolean,
     isEditFavoriteListFloatingActionButtonVisible: Boolean,
     onEditFavoriteListFloatingActionButtonClick: () -> Unit,
     onSavePendingFavoriteChangesClick: () -> Unit,
     onDiscardPendingFavoriteChangesClick: () -> Unit,
-    isFavoriteListSaveFabVisible: Boolean,
+    isFavoriteListConfirmFabVisible: Boolean,
     isFavoriteListDiscardFabVisible: Boolean,
     onClearButtonClick: () -> Unit,
-    onAddFavoriteButtonClick: () -> Unit,
+    isRefreshFabEnable: Boolean,
+    isRefreshFloatingActionButtonVisible: Boolean,
+    isRefreshFabCircularAnimation: Boolean,
+    onRefreshButtonClick: () -> Unit,
     isErrorMessageVisible: Boolean,
     errorMessage: String?,
     isDestinationSheetSwipeEnabled: Boolean,
@@ -310,7 +313,7 @@ internal fun FindUi(
         floatingActionButton = {
             Column {
                 FindFavoriteListSaveButton(
-                    isVisible = isFavoriteListSaveFabVisible,
+                    isVisible = isFavoriteListConfirmFabVisible,
                     onclick = onSavePendingFavoriteChangesClick,
                 )
                 Spacer(
@@ -421,21 +424,23 @@ internal fun FindUi(
                             )
                         else -> {
                             FindContent(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize(),
                                 onTabSelected = { newTab ->
                                     currentTabSelection = newTab
                                     onTabSelected(newTab)
                                 },
                                 currentTabSelection = currentTabSelection,
                                 onClearButtonClick = onClearButtonClick,
-                                onAddFavoriteButtonClick = onAddFavoriteButtonClick,
+                                onRefreshButtonClick = onRefreshButtonClick,
                                 isClearFloatingActionButtonVisible = isClearFloatingActionButtonVisible,
-                                isAddToFavoriteFloatingActionButtonVisible = isAddToFavoriteFloatingActionButtonVisible,
                                 isTripOriginRecapVisible = isTripOriginRecapVisible,
                                 statusBarText = statusBarText,
                                 statusBarBackgroundColor = statusBarBackgroundColor,
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize(),
+                                isRefreshFabEnable = isRefreshFabEnable,
+                                isRefreshFloatingActionButtonVisible = isRefreshFloatingActionButtonVisible,
+                                isRefreshFabCircularAnimation = isRefreshFabCircularAnimation,
                             )
                         }
                     }

@@ -7,7 +7,6 @@
 
 package city.ludos.findmybikes.feature.originlist.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -71,12 +70,9 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
                 modifier
                     .fillMaxSize(),
             stationList = mobilityNetworkStationList,
-            isRefreshing = isRefreshing,
-            isSystemInDarkTheme = isSystemInDarkTheme(),
             selectedStationId = selectedTripOriginId.orEmpty(),
             onRowHighlight = viewModel::onRowHighlight,
             getRowStyling = viewModel::getRowStyling,
-            onPullToRefresh = viewModel::onPullToRefresh,
             headerIcon = listHeaderIcon,
             nameHeaderText = uiState.nameHeaderText,
             onRouletteScrollReady = viewModel::onRouletteScrollReady,
@@ -90,8 +86,6 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
 internal fun OriginListUi(
     modifier: Modifier = Modifier,
     nameHeaderText: String,
-    isSystemInDarkTheme: Boolean,
-    isRefreshing: Boolean,
     headerIcon: ListHeaderIcon,
     stationList: List<ListItemUiModel>,
     selectedStationId: String,
@@ -103,7 +97,6 @@ internal fun OriginListUi(
         OnSurface,
         InverseOnSurface,
     ) -> RowStyling,
-    onPullToRefresh: () -> Unit,
     onRowHighlight: (StationId) -> Unit,
     onRouletteScrollReady: () -> Unit,
     uiEventFlow: Flow<ListUiEvent>,
@@ -116,10 +109,7 @@ internal fun OriginListUi(
         selectedStationId = selectedStationId,
         getRowStyling = getRowStyling,
         onRowHighlight = onRowHighlight,
-        isRefreshing = isRefreshing,
         headerIcon = headerIcon,
-        isSystemInDarkTheme = isSystemInDarkTheme,
-        onPullToRefresh = onPullToRefresh,
         nameHeaderText = nameHeaderText,
         onRouletteScrollReady = onRouletteScrollReady,
         uiEventFlow = uiEventFlow,
@@ -136,9 +126,6 @@ private fun OriginListScreenPreview() {
             stationList = emptyList(),
             selectedStationId = "id1",
             onRowHighlight = {},
-            isRefreshing = false,
-            onPullToRefresh = {},
-            isSystemInDarkTheme = false,
             headerIcon = WALK,
             nameHeaderText = "Lorem ipsum dolor sit amet",
             getRowStyling = { _, _, _, _, _, _ ->

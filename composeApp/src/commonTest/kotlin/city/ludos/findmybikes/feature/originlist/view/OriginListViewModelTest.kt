@@ -40,6 +40,7 @@ import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetw
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkMultipleStations
 import city.ludos.findmybikes.fake.core.mobility.domain.entity.dummyMobilityNetworkSingleStation
 import city.ludos.findmybikes.fake.feature.originlist.data.FakeRowStylingStrategy
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -79,6 +80,7 @@ class OriginListViewModelTest {
         destination: Destination? = null,
         // allow callers to customize/seed favorites
         favoriteRepo: FakeFavoriteRepository = FakeFavoriteRepository { dest -> favoriteFor("net-ignored", dest) },
+        scope: CoroutineScope,
     ): OriginListViewModel {
         val appStateRepository = FakeEmptyAppStateRepository()
 
@@ -90,6 +92,7 @@ class OriginListViewModelTest {
             RefreshMobilityNetworkStatusUseCase(
                 mobilityRepository = mobilityRepo,
                 appStateRepository = appStateRepository,
+                scope = scope,
             )
 
         // Single repo backing all trip flows so the VM observes consistent state
@@ -144,7 +147,8 @@ class OriginListViewModelTest {
                     initialMobilityNetworkId = "net-1",
                 )
 
-            val vm = buildViewModel(mobilityRepo = mobilityRepo, userOriginSuccess = true, destination = null)
+            val vm =
+                buildViewModel(mobilityRepo = mobilityRepo, userOriginSuccess = true, destination = null, scope = TestScope(dispatcher))
 
             try {
                 advanceUntilIdle()
@@ -184,7 +188,7 @@ class OriginListViewModelTest {
                     initialMobilityNetworkId = dummyMobilityNetworkDetailsList().first().id,
                 )
 
-            val vm = buildViewModel(mobilityRepo = mobilityRepo)
+            val vm = buildViewModel(mobilityRepo = mobilityRepo, scope = TestScope(dispatcher))
 
             try {
                 advanceUntilIdle()
@@ -214,7 +218,7 @@ class OriginListViewModelTest {
             val currentNet = dummyMobilityNetworkDetailsList().first()
             mobilityRepo.setCurrentMobilityNetworkId(currentNet.id)
 
-            val vm = buildViewModel(mobilityRepo = mobilityRepo)
+            val vm = buildViewModel(mobilityRepo = mobilityRepo, scope = TestScope(dispatcher))
 
             try {
                 vm.onPullToRefresh()
@@ -264,6 +268,7 @@ class OriginListViewModelTest {
                     userOriginSuccess = true,
                     destination = destination, // ensure the VM sees the same destination
                     favoriteRepo = favRepo,
+                    scope = TestScope(dispatcher),
                 )
 
             try {
@@ -296,7 +301,7 @@ class OriginListViewModelTest {
                     name = "Gym",
                 )
 
-            val vm = buildViewModel(mobilityRepo = mobilityRepo, destination = destination)
+            val vm = buildViewModel(mobilityRepo = mobilityRepo, destination = destination, scope = TestScope(dispatcher))
 
             try {
                 advanceUntilIdle()
@@ -327,7 +332,7 @@ class OriginListViewModelTest {
                     stationId = "st-2",
                 )
 
-            val vm = buildViewModel(mobilityRepo = mobilityRepo, destination = destination)
+            val vm = buildViewModel(mobilityRepo = mobilityRepo, destination = destination, scope = TestScope(dispatcher))
 
             try {
                 advanceUntilIdle()

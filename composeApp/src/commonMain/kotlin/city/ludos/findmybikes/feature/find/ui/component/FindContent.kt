@@ -45,23 +45,29 @@ internal fun FindContent(
     currentTabSelection: TabSelection,
     isTripOriginRecapVisible: Boolean,
     isClearFloatingActionButtonVisible: Boolean,
-    isAddToFavoriteFloatingActionButtonVisible: Boolean,
     onClearButtonClick: () -> Unit,
-    onAddFavoriteButtonClick: () -> Unit,
+    isRefreshFabEnable: Boolean,
+    isRefreshFloatingActionButtonVisible: Boolean,
+    isRefreshFabCircularAnimation: Boolean,
+    onRefreshButtonClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier,
         floatingActionButton = {
             Row {
-                FindAddFavoriteActionButton(
-                    onclick = onAddFavoriteButtonClick,
-                    isVisible = isAddToFavoriteFloatingActionButtonVisible,
-                )
-                Spacer(Modifier.width(Padding.Small.L))
                 FindClearActionButton(
                     onclick = onClearButtonClick,
                     isVisible = isClearFloatingActionButtonVisible,
+                )
+
+                Spacer(Modifier.width(Padding.Small.L))
+
+                FindRefreshActionButton(
+                    onclick = onRefreshButtonClick,
+                    isVisible = isRefreshFloatingActionButtonVisible,
+                    isEnable = isRefreshFabEnable,
+                    isRefreshFabCircularAnimation = isRefreshFabCircularAnimation,
                 )
             }
         },
@@ -85,6 +91,7 @@ internal fun FindContent(
                 FindMapView(Modifier.matchParentSize())
 
                 // Trip recap overlay
+                @Suppress("RemoveRedundantQualifierName")
                 androidx.compose.animation.AnimatedVisibility(
                     visible = isTripOriginRecapVisible,
                     enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),
@@ -101,6 +108,7 @@ internal fun FindContent(
                 }
 
                 // Status bar shown on top of the recap
+                @Suppress("RemoveRedundantQualifierName")
                 androidx.compose.animation.AnimatedVisibility(
                     visible = isTripOriginRecapVisible,
                     enter = slideInVertically(initialOffsetY = { -it }) + fadeIn(),

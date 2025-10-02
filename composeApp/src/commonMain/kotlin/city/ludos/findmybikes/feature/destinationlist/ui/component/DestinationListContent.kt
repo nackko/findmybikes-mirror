@@ -29,7 +29,6 @@ import city.ludos.findmybikes.core.domain.list.usecase.RowStyling
 import city.ludos.findmybikes.core.domain.list.usecase.Surface
 import city.ludos.findmybikes.core.list.ui.ListItemUiModel
 import city.ludos.findmybikes.core.list.ui.component.ListHeaderRow
-import city.ludos.findmybikes.core.list.ui.component.ListPullRefreshBox
 import city.ludos.findmybikes.core.list.ui.component.ListRoulette
 import city.ludos.findmybikes.core.list.ui.component.StationId
 import city.ludos.findmybikes.core.list.view.ListUiEvent
@@ -49,8 +48,6 @@ internal fun DestinationListContent(
     nameHeaderText: String,
     stationList: List<ListItemUiModel>,
     selectedStationId: String,
-    isRefreshing: Boolean,
-    isSystemInDarkTheme: Boolean,
     isFavoriteDestination: Boolean,
     getRowStyling: (
         AvailabilityLevel,
@@ -60,46 +57,38 @@ internal fun DestinationListContent(
         OnSurface,
         InverseOnSurface,
     ) -> RowStyling,
-    onPullToRefresh: () -> Unit,
     onRowHighlight: (StationId) -> Unit,
     onRouletteScrollReady: () -> Unit,
     uiEventFlow: Flow<ListUiEvent>,
 ) {
-    ListPullRefreshBox(
-        isRefreshing = isRefreshing,
-        onPullToRefresh = onPullToRefresh,
-        isSystemInDarkTheme = isSystemInDarkTheme,
+    Column(
         modifier = modifier,
     ) {
-        Column(
-            modifier = Modifier,
-        ) {
-            ListHeaderRow(
-                durationIconPainter =
-                    painterResource(
-                        resource =
-                            if (isFavoriteDestination) Icons.Pin.Favorite.inverse else Icons.Pin.Search.inverse,
-                    ),
-                durationIconContentDescription = stringResource(resource = Res.string.walk_duration_header_content_description), // nope
-                availabilityIconPainter = painterResource(resource = Icons.Bike.Dashed.default),
-                availabilityIconContentDescription = stringResource(resource = Res.string.dock_availability_count),
-                nameText = nameHeaderText,
-                modifier =
-                    Modifier
-                        .testTag(tag = DESTINATION_CONTENT_HEADER_ROW_TAG)
-                        .background(color = MaterialTheme.colorScheme.inverseSurface)
-                        .padding(vertical = Padding.Small.Xxs),
-            )
+        ListHeaderRow(
+            durationIconPainter =
+                painterResource(
+                    resource =
+                        if (isFavoriteDestination) Icons.Pin.Favorite.inverse else Icons.Pin.Search.inverse,
+                ),
+            durationIconContentDescription = stringResource(resource = Res.string.walk_duration_header_content_description), // nope
+            availabilityIconPainter = painterResource(resource = Icons.Bike.Dashed.default),
+            availabilityIconContentDescription = stringResource(resource = Res.string.dock_availability_count),
+            nameText = nameHeaderText,
+            modifier =
+                Modifier
+                    .testTag(tag = DESTINATION_CONTENT_HEADER_ROW_TAG)
+                    .background(color = MaterialTheme.colorScheme.inverseSurface)
+                    .padding(vertical = Padding.Small.Xxs),
+        )
 
-            ListRoulette(
-                stationList = stationList,
-                onRowHighlight = onRowHighlight,
-                selectedStationId = selectedStationId,
-                getRowStyling = getRowStyling,
-                onRouletteScrollReady = onRouletteScrollReady,
-                uiEventFlow = uiEventFlow,
-            )
-        }
+        ListRoulette(
+            stationList = stationList,
+            onRowHighlight = onRowHighlight,
+            selectedStationId = selectedStationId,
+            getRowStyling = getRowStyling,
+            onRouletteScrollReady = onRouletteScrollReady,
+            uiEventFlow = uiEventFlow,
+        )
     }
 }
 
@@ -134,10 +123,7 @@ private fun StationListPreview() {
                     availabilityAlpha = Alpha.OPAQUE,
                 )
             },
-            isRefreshing = false,
             isFavoriteDestination = false,
-            onPullToRefresh = { },
-            isSystemInDarkTheme = false,
             nameHeaderText = "name",
             onRouletteScrollReady = { },
             uiEventFlow = emptyFlow(),

@@ -33,7 +33,6 @@ import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
-import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.DiscardPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
@@ -73,7 +72,6 @@ import findmybikes.composeapp.generated.resources.downloading
 import findmybikes.composeapp.generated.resources.il_y_a
 import findmybikes.composeapp.generated.resources.moments
 import findmybikes.composeapp.generated.resources.no_favorite
-import findmybikes.composeapp.generated.resources.pull_to_refresh
 import findmybikes.composeapp.generated.resources.wait_location_fix
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -87,7 +85,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -122,13 +119,12 @@ internal class FindViewModel(
     private val isMobilityNetworkStatusOutdatedUseCase: IsMobilityNetworkStatusOutdatedUseCase,
     private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
     isCityBikEsRequestInFlightUseCase: IsCityBikEsRequestInFlightUseCase,
-    private val addFavoriteUseCase: AddFavoriteUseCase,
     private val isFavoriteDestinationFlowUseCase: IsFavoriteDestinationFlowUseCase,
     private val getFavoriteListUseCase: GetFavoriteListFlowUseCase,
-    private val isFavoriteListInEditModeUseCase: IsFavoriteListInEditModeUseCase,
+    isFavoriteListInEditModeUseCase: IsFavoriteListInEditModeUseCase,
     private val setIsFavoriteListInEditModeUseCase: SetIsFavoriteListInEditModeUseCase,
     private val getEditingFavoriteIdUseCase: GetEditingFavoriteIdUseCase,
-    private val hasPendingFavoriteChangesUseCase: HasPendingFavoriteChangesUseCase,
+    hasPendingFavoriteChangesUseCase: HasPendingFavoriteChangesUseCase,
     private val savePendingFavoriteChangesUseCase: SavePendingFavoriteChangesUseCase,
     private val discardPendingFavoriteChangesUseCase: DiscardPendingFavoriteChangesUseCase,
 ) : ViewModel() {
@@ -188,6 +184,22 @@ internal class FindViewModel(
 
     private val isCityBikEsRequestInFlight: StateFlow<Boolean> =
         isCityBikEsRequestInFlightUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = false,
+            )
+
+    private val isFavoriteListInEditMode: StateFlow<Boolean> =
+        isFavoriteListInEditModeUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = false,
+            )
+
+    private val hasFavoriteListPendingChanges: StateFlow<Boolean> =
+        hasPendingFavoriteChangesUseCase()
             .stateIn(
                 scope = viewModelScope,
                 started = Eagerly,
@@ -295,20 +307,14 @@ internal class FindViewModel(
                             destination =
                             destination,
                         )
-                        viewModelScope.launch {
-                            val isFavorite =
-                                isFavoriteDestinationFlowUseCase(
-                                    mobilityNetworkId = currentMobilityNetworkId.value,
-                                    destination = destination,
-                                ).first()
 
-                            _uiState.update { previousUiState ->
-                                previousUiState.copy(
-                                    isClearFloatingActionButtonVisible = true,
-                                    isAddFavoriteFloatingActionButtonVisible =
-                                        !isFavorite,
-                                )
-                            }
+                        _uiState.update { previousUiState ->
+                            previousUiState.copy(
+                                fabVisibilityState =
+                                    getFabVisibilityState(
+                                        isSearch = false,
+                                    ),
+                            )
                         }
                     }
             }
@@ -329,8 +335,10 @@ internal class FindViewModel(
 
                 _uiState.update { previousUiState ->
                     previousUiState.copy(
-                        isClearFloatingActionButtonVisible = true,
-                        isAddFavoriteFloatingActionButtonVisible = false,
+                        fabVisibilityState =
+                            getFabVisibilityState(
+                                isSearch = false,
+                            ),
                     )
                 }
             }
@@ -371,8 +379,10 @@ internal class FindViewModel(
         clearTripUseCase()
         _uiState.update { previousUiState ->
             previousUiState.copy(
-                isClearFloatingActionButtonVisible = false,
-                isAddFavoriteFloatingActionButtonVisible = false,
+                fabVisibilityState =
+                    getFabVisibilityState(
+                        isSearch = false,
+                    ),
             )
         }
         viewModelScope.launch {
@@ -381,19 +391,22 @@ internal class FindViewModel(
         }
     }
 
-    internal fun onAddFavoriteButtonClick() {
+    internal fun onRefreshButtonClick() {
+        _uiState.update { uiState ->
+            uiState.copy(
+                isRefreshFabEnabled = false,
+                isRefreshFabAnimationCircular = true,
+            )
+        }
         viewModelScope.launch {
-            tripDestinationFlow.value?.let { destination ->
-                addFavoriteUseCase(
-                    mobilityNetworkId = currentMobilityNetworkId.value,
-                    favoriteDestination = destination,
+            refreshMobilityNetworkStatusUseCase(
+                allowLocalData = false,
+            )
+            _uiState.update { prev ->
+                prev.copy(
+                    isRefreshFabEnabled = true,
+                    isRefreshFabAnimationCircular = false,
                 )
-
-                _uiState.update { previousUiState ->
-                    previousUiState.copy(
-                        isAddFavoriteFloatingActionButtonVisible = false,
-                    )
-                }
             }
         }
     }
@@ -439,10 +452,13 @@ internal class FindViewModel(
     }
 
     internal fun onSearchFieldFocusChange(isFocused: Boolean) {
-        _uiState.update { currentState ->
-            currentState.copy(
+        _uiState.update { previousUiState ->
+            previousUiState.copy(
                 isDestinationSheetSwipeEnabled = !isFocused,
-                isFavoriteListEditFabVisible = !isFocused,
+                fabVisibilityState =
+                    getFabVisibilityState(
+                        isSearch = isFocused,
+                    ),
             )
         }
         viewModelScope.launch {
@@ -467,36 +483,25 @@ internal class FindViewModel(
 
     private fun observeFavoriteEdition() {
         combine(
-            isFavoriteListInEditModeUseCase(), // edit mode on/off
+            isFavoriteListInEditMode, // edit mode on/off
             getEditingFavoriteIdUseCase(), // which item is being edited (null when none)
             destinationSheetVisibility, // EXPANDED / PARTIALLY_EXPANDED / HIDDEN
             favoriteList, // current favorites for active network
-            hasPendingFavoriteChangesUseCase(),
-        ) { isInEditMode, editingFavoriteId, visibility, favorites, hasPending ->
-            val hasFavorites = favorites.isNotEmpty()
-            _uiState.update { prev ->
-                prev.copy(
-                    isFavoriteListSaveFabVisible =
-                        editingFavoriteId == null &&
-                            isInEditMode &&
-                            hasPending &&
-                            visibility != HIDDEN,
-                    isFavoriteListDiscardFabVisible =
-                        editingFavoriteId == null &&
-                            isInEditMode &&
-                            visibility != HIDDEN,
-                    isFavoriteListEditFabVisible =
-                        editingFavoriteId == null &&
-                            !isInEditMode &&
-                            visibility != HIDDEN &&
-                            hasFavorites,
+            hasFavoriteListPendingChanges,
+        ) { _, _, _, _, _ ->
+            _uiState.update { previousUiState ->
+                previousUiState.copy(
+                    fabVisibilityState =
+                        getFabVisibilityState(
+                            isSearch = false,
+                        ),
                 )
             }
         }.launchIn(viewModelScope)
     }
 
     private fun observeTabSelection() {
-        getTabSelectionFlowUseCase()
+        tabSelection
             .onEach { selection ->
                 val destination = tripDestinationFlow.value
                 val isTripOriginRecapVisible =
@@ -507,22 +512,18 @@ internal class FindViewModel(
 
                 _uiState.update { prev ->
                     prev.copy(
-                        isClearFloatingActionButtonVisible = (selection == DESTINATION),
                         isTripOriginRecapVisible = isTripOriginRecapVisible,
-                        isAddFavoriteFloatingActionButtonVisible =
-                            tripDestinationFlow.value?.let { destination ->
-                                !isFavoriteDestinationFlowUseCase(
-                                    mobilityNetworkId = currentMobilityNetworkId.value,
-                                    destination = destination,
-                                ).first()
-                            } ?: true,
+                        fabVisibilityState =
+                            getFabVisibilityState(
+                                isSearch = false,
+                            ),
                     )
                 }
             }.launchIn(viewModelScope)
     }
 
     private fun observeTripDestination() {
-        getTripDestinationUseCase()
+        tripDestinationFlow
             .onEach { destination ->
                 _uiState.update { prev ->
                     prev.copy(
@@ -622,7 +623,6 @@ internal class FindViewModel(
                             listOf(
                                 "",
                                 StatusText.Plain(Res.string.moments),
-                                getStatusBarPostfix(),
                             ),
                     )
                 else ->
@@ -631,21 +631,8 @@ internal class FindViewModel(
                             listOf(
                                 StatusText.Plain(Res.string.il_y_a),
                                 "$ageMinutes min",
-                                getStatusBarPostfix(),
                             ),
                     )
-            }
-        }
-
-    private fun getStatusBarPostfix() =
-        when (tabSelection.value) {
-            ORIGIN -> StatusText.Plain(Res.string.pull_to_refresh)
-            DESTINATION -> {
-                if (tripDestinationFlow.value == null) {
-                    ""
-                } else {
-                    StatusText.Plain(Res.string.pull_to_refresh)
-                }
             }
         }
 
@@ -664,6 +651,42 @@ internal class FindViewModel(
                 }
         }
     }
+
+    private fun getFabVisibilityState(isSearch: Boolean): FabVisibilityState =
+        when (tabSelection.value) {
+            ORIGIN -> {
+                FabVisibilityState(
+                    refresh = true,
+                )
+            }
+            DESTINATION -> {
+                if (tripDestinationFlow.value != null) {
+                    FabVisibilityState(
+                        clear = true,
+                        refresh = true,
+                    )
+                } else {
+                    when {
+                        !isFavoriteListInEditMode.value -> {
+                            FabVisibilityState(
+                                edit = favoriteList.value.isNotEmpty() && !isSearch,
+                            )
+                        }
+                        !hasFavoriteListPendingChanges.value -> {
+                            FabVisibilityState(
+                                discard = true,
+                            )
+                        }
+                        else -> {
+                            FabVisibilityState(
+                                confirm = true,
+                                discard = true,
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
     private fun handleLocationException(exception: Throwable) =
         when (exception) {
@@ -702,6 +725,15 @@ internal class FindViewModel(
 }
 
 @KoverExclude
+internal data class FabVisibilityState(
+    val clear: Boolean = false,
+    val refresh: Boolean = false,
+    val edit: Boolean = false,
+    val confirm: Boolean = false,
+    val discard: Boolean = false,
+)
+
+@KoverExclude
 internal data class FindUiState(
     val isProgressIndicatorVisible: Boolean = false,
     val topBarTitleMobilityNetworkName: String = "",
@@ -709,11 +741,9 @@ internal data class FindUiState(
     val isDataOutdated: Boolean = false,
     val isErrorMessageVisible: Boolean = false,
     val isDestinationSheetSwipeEnabled: Boolean = true,
-    val isClearFloatingActionButtonVisible: Boolean = false,
-    val isAddFavoriteFloatingActionButtonVisible: Boolean = false,
-    val isFavoriteListEditFabVisible: Boolean = false,
-    val isFavoriteListSaveFabVisible: Boolean = false,
-    val isFavoriteListDiscardFabVisible: Boolean = false,
+    val fabVisibilityState: FabVisibilityState = FabVisibilityState(),
+    val isRefreshFabEnabled: Boolean = true,
+    val isRefreshFabAnimationCircular: Boolean = false,
     val isTripOriginRecapVisible: Boolean = true,
     val isInfoSheetVisible: Boolean = false,
     val tripRecap: TripUiModel? = null,

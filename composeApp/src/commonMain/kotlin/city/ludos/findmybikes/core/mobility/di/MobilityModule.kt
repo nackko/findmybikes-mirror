@@ -38,6 +38,7 @@ fun mobilityModule(): Module =
             RefreshMobilityNetworkStatusUseCase(
                 mobilityRepository = get(),
                 appStateRepository = get(),
+                scope = get(),
             )
         }
         single {

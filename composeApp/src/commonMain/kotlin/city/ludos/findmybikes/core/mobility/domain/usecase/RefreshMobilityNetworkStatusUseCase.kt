@@ -10,18 +10,23 @@ package city.ludos.findmybikes.core.mobility.domain.usecase
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.repository.DataSource.REMOTE
 import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.withContext
 
 class RefreshMobilityNetworkStatusUseCase(
     private val mobilityRepository: MobilityRepositoryInterface,
     private val appStateRepository: AppStateRepositoryInterface,
+    private val scope: CoroutineScope,
 ) {
     suspend operator fun invoke(allowLocalData: Boolean) =
-        mobilityRepository
-            .refreshCurrentMobilityNetworkStationList(
-                allowLocalData = allowLocalData,
-            ).onSuccess { dataOrigin ->
-                if (dataOrigin == REMOTE) {
-                    appStateRepository.setMobilityNetworkStationListLastUpdatedAsNow()
+        withContext(scope.coroutineContext) {
+            mobilityRepository
+                .refreshCurrentMobilityNetworkStationList(
+                    allowLocalData = allowLocalData,
+                ).onSuccess { dataOrigin ->
+                    if (dataOrigin == REMOTE) {
+                        appStateRepository.setMobilityNetworkStationListLastUpdatedAsNow()
+                    }
                 }
-            }
+        }
 }

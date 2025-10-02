@@ -99,6 +99,7 @@ class FindHorizontalPagerTest {
                         RefreshMobilityNetworkStatusUseCase(
                             mobilityRepository = get(),
                             appStateRepository = get(),
+                            scope = get(),
                         )
                     }
                     single { GetTripOriginStationFlowUseCase(repository = get()) }

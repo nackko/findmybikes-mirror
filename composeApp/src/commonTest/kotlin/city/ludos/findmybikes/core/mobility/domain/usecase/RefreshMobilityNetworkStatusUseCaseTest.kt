@@ -58,6 +58,7 @@ class RefreshMobilityNetworkStatusUseCaseTest {
                 RefreshMobilityNetworkStatusUseCase(
                     mobilityRepository = mobilityRepo,
                     appStateRepository = appStateRepo,
+                    scope = this,
                 )
 
             // Precondition
@@ -90,6 +91,7 @@ class RefreshMobilityNetworkStatusUseCaseTest {
                 RefreshMobilityNetworkStatusUseCase(
                     mobilityRepository = mobilityRepo,
                     appStateRepository = appStateRepo,
+                    scope = this,
                 )
 
             assertNull(appStateRepo.mobilityNetworkStationListLastUpdated.value)
@@ -119,6 +121,7 @@ class RefreshMobilityNetworkStatusUseCaseTest {
                 RefreshMobilityNetworkStatusUseCase(
                     mobilityRepository = mobilityRepo,
                     appStateRepository = appStateRepo,
+                    scope = this,
                 )
 
             assertNull(appStateRepo.mobilityNetworkStationListLastUpdated.value)

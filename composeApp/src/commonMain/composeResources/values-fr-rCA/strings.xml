@@ -37,12 +37,13 @@
   <string name="openstreetmap_power">propulsé par OpenStreetMap</string>
   <!-- for status bar -->
   <string name="pull_to_refresh">- Tirer pour actualiser</string>
+  <string name="refresh_button_content_description">Rafraîchir les données</string>
   <string name="reorder_favorite_list_item_button_content_description">Réordoner le favori</string>
   <string name="search_field_clear_button_content_description">Fermer la recherche</string>
   <!-- Displayed in the search field as a hint -->
   <string name="search_field_label">Chercher un lieu, station ou addresse</string>
   <!-- Template to build the status bar content -->
-  <string name="status_string_template">%1$s%2$s de citybik.es %3$s</string>
+  <string name="status_string_template">%1$s%2$s de citybik.es</string>
   <!-- Corresponds to tab B in the tabbed view. For screen readers -->
   <string name="tab_destination_icon_content_description">Destination</string>
   <!-- Corresponds to tab A in the tabbed view. For screen readers -->

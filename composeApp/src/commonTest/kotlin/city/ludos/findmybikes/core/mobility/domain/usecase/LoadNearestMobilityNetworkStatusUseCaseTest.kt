@@ -21,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -81,6 +82,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                     RefreshMobilityNetworkStatusUseCase(
                         mobilityRepository = mobilityRepo,
                         appStateRepository = appStateRepo,
+                        scope = TestScope(dispatcher),
                     )
 
                 val useCase =
@@ -138,6 +140,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                     RefreshMobilityNetworkStatusUseCase(
                         mobilityRepository = mobilityRepo,
                         appStateRepository = appStateRepo,
+                        scope = TestScope(dispatcher),
                     )
 
                 val useCase =
@@ -191,6 +194,7 @@ class LoadNearestMobilityNetworkStatusUseCaseTest {
                     RefreshMobilityNetworkStatusUseCase(
                         mobilityRepository = mobilityRepo,
                         appStateRepository = appStateRepo,
+                        scope = TestScope(dispatcher),
                     )
 
                 val useCase =

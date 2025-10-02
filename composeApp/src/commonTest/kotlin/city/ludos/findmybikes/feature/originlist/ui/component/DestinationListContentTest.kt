@@ -28,7 +28,6 @@ import city.ludos.findmybikes.core.list.ui.component.LIST_HEADER_DURATION_ICON_T
 import city.ludos.findmybikes.core.list.ui.component.LIST_ITEM_AVAILABILITY_TAG_PREFIX
 import city.ludos.findmybikes.core.list.ui.component.LIST_ITEM_DURATION_TAG_PREFIX
 import city.ludos.findmybikes.core.list.ui.component.LIST_ITEM_NAME_TAG_PREFIX
-import city.ludos.findmybikes.core.list.ui.component.LIST_PULL_TO_REFRESH_TAG
 import city.ludos.findmybikes.core.list.ui.component.StationId
 import city.ludos.findmybikes.fake.feature.originlist.ui.dummyListItemList
 import city.ludos.findmybikes.fake.feature.originlist.ui.dummyRowStyling
@@ -68,11 +67,8 @@ class DestinationListContentTest {
                 DestinationListContent(
                     stationList = emptyList(),
                     selectedStationId = "",
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
                     isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
                     onRouletteScrollReady = {},
@@ -92,11 +88,8 @@ class DestinationListContentTest {
                 DestinationListContent(
                     stationList = emptyList(),
                     selectedStationId = "",
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
                     isFavoriteDestination = true,
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Favorites",
                     onRouletteScrollReady = {},
@@ -116,11 +109,8 @@ class DestinationListContentTest {
                 DestinationListContent(
                     stationList = emptyList(),
                     selectedStationId = "",
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
                     isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
                     onRouletteScrollReady = {},
@@ -145,11 +135,8 @@ class DestinationListContentTest {
                 DestinationListContent(
                     stationList = stations,
                     selectedStationId = "id2",
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
                     isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
                     onRouletteScrollReady = {},
@@ -179,11 +166,8 @@ class DestinationListContentTest {
                 DestinationListContent(
                     stationList = stations,
                     selectedStationId = "id2",
-                    isRefreshing = false,
-                    isSystemInDarkTheme = true,
                     isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
                     onRouletteScrollReady = {},
@@ -235,11 +219,8 @@ class DestinationListContentTest {
                 DestinationListContent(
                     stationList = stations,
                     selectedStationId = "id2", // Station Two is selected
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
                     isFavoriteDestination = false,
                     getRowStyling = trackingGetRowStyling,
-                    onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
                     onRouletteScrollReady = {},
@@ -302,11 +283,8 @@ class DestinationListContentTest {
                 DestinationListContent(
                     stationList = stations,
                     selectedStationId = "",
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
                     isFavoriteDestination = false,
                     getRowStyling = customGetRowStyling,
-                    onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
                     onRouletteScrollReady = {},
@@ -321,44 +299,14 @@ class DestinationListContentTest {
         }
 
     @Test
-    fun `shows refreshing state correctly`() =
-        runComposeUiTest {
-            setContent {
-                DestinationListContent(
-                    stationList = dummyListItemList(),
-                    selectedStationId = "",
-                    isRefreshing = true,
-                    isSystemInDarkTheme = false,
-                    isFavoriteDestination = false,
-                    getRowStyling = rowStylingLambda,
-                    onPullToRefresh = onPullToRefresh,
-                    onRowHighlight = onRowHighlight,
-                    nameHeaderText = "Search",
-                    onRouletteScrollReady = {},
-                    uiEventFlow = emptyFlow(),
-                )
-            }
-
-            // Pull to refresh container should be displayed
-            onNodeWithTag(LIST_PULL_TO_REFRESH_TAG).assertIsDisplayed()
-
-            // Content should still be displayed during refresh
-            onNodeWithTag(DESTINATION_CONTENT_HEADER_ROW_TAG).assertIsDisplayed()
-            onNodeWithTag("${STATION_ROW_TAG_PREFIX}id1").assertIsDisplayed()
-        }
-
-    @Test
     fun `renders with roulette props and does not crash`() =
         runComposeUiTest {
             setContent {
                 DestinationListContent(
                     stationList = dummyListItemList(),
                     selectedStationId = "",
-                    isRefreshing = false,
-                    isSystemInDarkTheme = false,
                     isFavoriteDestination = false,
                     getRowStyling = rowStylingLambda,
-                    onPullToRefresh = onPullToRefresh,
                     onRowHighlight = onRowHighlight,
                     nameHeaderText = "Search",
                     onRouletteScrollReady = { /* no-op */ },

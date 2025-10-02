@@ -59,8 +59,8 @@ class FindStatusBarTest {
                     FindStatusBar(
                         statusText =
                             StatusText.Compounded(
-                                // default template: "%1$s%2$s ago from citybik.es %3$s"
-                                args = listOf("5 min", "", null),
+                                // default template: "%1$s%2$s ago from citybik.es"
+                                args = listOf("5 min", ""),
                             ),
                     )
                 }
@@ -68,6 +68,6 @@ class FindStatusBarTest {
 
             onNodeWithTag(FIND_STATUS_BAR_TAG)
                 .assertIsDisplayed()
-                .assertTextEquals("5 min ago from citybik.es ")
+                .assertTextEquals("5 min ago from citybik.es")
         }
 }

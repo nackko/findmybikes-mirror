@@ -83,6 +83,8 @@ class AndroidMapLibreController(
     override fun setStyle(styleUrl: MapStyleUrl) {
         map.setStyle(Style.Builder().fromUri(styleUrl.url)) {
             map.uiSettings.apply {
+                setAllGesturesEnabled(false)
+
                 isAttributionEnabled = false
                 logoGravity = Gravity.START
                 attributionGravity = Gravity.TOP

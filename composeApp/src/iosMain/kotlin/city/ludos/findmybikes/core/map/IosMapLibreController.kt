@@ -80,6 +80,8 @@ class IosMapLibreController(
         )
         map.userTrackingMode = MLNUserTrackingModeNone
 
+        map.userInteractionEnabled = false
+
         // Set logo position and margins (CGPoint with x and y offsets)
         map.logoViewPosition = MLNOrnamentPositionTopLeft
         map.logoViewMargins = CGPointMake(5.0, 5.0)

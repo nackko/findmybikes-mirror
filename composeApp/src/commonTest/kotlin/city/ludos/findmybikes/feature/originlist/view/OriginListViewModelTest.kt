@@ -9,6 +9,7 @@
 package city.ludos.findmybikes.feature.originlist.view
 
 import androidx.lifecycle.viewModelScope
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
@@ -23,6 +24,7 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetTripDestinationSta
 import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripOriginStationUseCase
+import city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkStationListFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase
@@ -42,6 +44,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -71,7 +74,7 @@ private fun favoriteFor(
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class OriginListViewModelTest {
     private fun buildViewModel(
-        mobilityRepo: city.ludos.findmybikes.core.mobility.domain.repository.MobilityRepositoryInterface,
+        mobilityRepo: MobilityRepositoryInterface,
         userOriginSuccess: Boolean = true,
         destination: Destination? = null,
         // allow callers to customize/seed favorites
@@ -95,6 +98,7 @@ class OriginListViewModelTest {
         val setTripOriginStationUseCase = SetTripOriginStationUseCase(tripRepo)
         val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(tripRepo)
         val getTripDestinationStationFlowUseCase = GetTripDestinationStationFlowUseCase(tripRepo)
+        val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepository)
 
         val userOriginRepo =
             if (userOriginSuccess) FakeSuccessLocationRepository() else FakeEmptyLocationRepository()
@@ -105,7 +109,7 @@ class OriginListViewModelTest {
                 getUserOriginFlowUseCase = getUserOriginFlowUseCase,
                 getCurrentMobilityNetworkStationListFlowUseCase = getCurrentMobilityNetworkStationListFlowUseCase,
                 getTripDestinationUseCase = getTripDestinationFlowUseCase,
-                scope = kotlinx.coroutines.test.TestScope(),
+                scope = TestScope(),
             )
 
         val getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy())
@@ -124,6 +128,7 @@ class OriginListViewModelTest {
             getTripDestinationUseCase = getTripDestinationFlowUseCase,
             getRowStylingUseCase = getRowStylingUseCase,
             getFavoriteByIdFlowUseCase = getFavoriteByIdFlowUseCase,
+            getTabSelectionFlowUseCase = getTabSelectionFlowUseCase,
         )
     }
 

@@ -146,7 +146,7 @@ class DestinationListViewModelTest {
                     )
 
                 try {
-                    assertEquals(expected = OriginListUiState(), actual = vm.uiState.value)
+                    assertEquals(expected = DestinationListUiState(), actual = vm.uiState.value)
                 } finally {
                     vm.viewModelScope.cancel()
                 }

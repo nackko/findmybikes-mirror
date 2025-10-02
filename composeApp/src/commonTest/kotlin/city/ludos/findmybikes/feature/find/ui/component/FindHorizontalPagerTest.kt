@@ -20,6 +20,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
@@ -105,6 +106,7 @@ class FindHorizontalPagerTest {
                     single { GetTripDestinationFlowUseCase(repository = get()) }
                     single { SetTripDestinationStationUseCase(repository = get()) }
                     single { GetTripDestinationStationFlowUseCase(repository = get()) }
+                    single { GetTabSelectionFlowUseCase(repository = get()) }
                     single {
                         Get20BestTripListUseCaseFlow(
                             getUserOriginFlowUseCase = get(),
@@ -146,6 +148,7 @@ class FindHorizontalPagerTest {
                             getTripDestinationUseCase = get(),
                             getRowStylingUseCase = get(),
                             getFavoriteByIdFlowUseCase = get(),
+                            getTabSelectionFlowUseCase = get(),
                         )
                     }
                 },

@@ -64,13 +64,13 @@ internal class DestinationListViewModel(
     private val setTripDestinationStationUseCase: SetTripDestinationStationUseCase,
     get20BestTripListUseCaseFlow: Get20BestTripListUseCaseFlow,
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
-    private val getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
+    getTripOriginStationFlowUseCase: GetTripOriginStationFlowUseCase,
     getTripDestinationStationUseCase: GetTripDestinationStationFlowUseCase,
     private val getRowStylingUseCase: GetRowStylingUseCase,
     private val getFavoriteByIdFlowUseCase: GetFavoriteByIdFlowUseCase,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(value = OriginListUiState())
-    val uiState: StateFlow<OriginListUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(value = DestinationListUiState())
+    val uiState: StateFlow<DestinationListUiState> = _uiState.asStateFlow()
 
     private val _uiEventChannel = Channel<ListUiEvent>(capacity = BUFFERED)
     val uiEventChannel: Flow<ListUiEvent> = _uiEventChannel.receiveAsFlow()
@@ -87,15 +87,47 @@ internal class DestinationListViewModel(
             )
 
     val best20TripList: StateFlow<List<Trip>> =
-        get20BestTripListUseCaseFlow()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = emptyList(),
-            )
+        combine(
+            get20BestTripListUseCaseFlow(),
+            getTripOriginStationFlowUseCase(),
+        ) { tripList, originStation ->
+            if (tripList.isEmpty() || originStation == null) {
+                tripList
+            } else {
+                tripList
+                    .map { trip ->
+                        val firstLeg = trip.firstLeg as TripLeg.Defined
+                        val secondLeg = trip.secondLeg as TripLeg.Defined
+
+                        trip.copy(
+                            firstLeg =
+                                firstLeg.copy(
+                                    arrival =
+                                        TripStep.OriginStationStep(
+                                            coordinates = originStation.coordinates,
+                                            id = originStation.id,
+                                            name = originStation.name,
+                                        ),
+                                ),
+                            secondLeg =
+                                secondLeg.copy(
+                                    depart =
+                                        TripStep.OriginStationStep(
+                                            coordinates = originStation.coordinates,
+                                            id = originStation.id,
+                                            name = originStation.name,
+                                        ),
+                                ),
+                        )
+                    }.sortedBy { trip -> trip.totalDuration }
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList(),
+        )
 
     init {
-        observeTripOriginStation()
         observeTripDestinationStation()
         observeBestTripList()
         observeTripDestination()
@@ -147,56 +179,6 @@ internal class DestinationListViewModel(
                 )
             }
         }
-    }
-
-    private fun observeTripOriginStation() {
-        getTripOriginStationFlowUseCase()
-            .filterNotNull()
-            .onEach { originStation ->
-                val updatedModelList =
-                    best20TripList.value
-                        .map { trip ->
-                            val firstLeg = (trip.firstLeg as TripLeg.Defined)
-                            val secondLeg = (trip.secondLeg as TripLeg.Defined)
-                            val firstLegArrival = firstLeg.arrival as TripStep.OriginStationStep
-                            val secondLegDepart = secondLeg.depart as TripStep.OriginStationStep
-
-                            trip.copy(
-                                firstLeg =
-                                    firstLeg.copy(
-                                        arrival =
-                                            firstLegArrival.copy(
-                                                coordinates = originStation.coordinates,
-                                                name = originStation.name,
-                                                id = originStation.id,
-                                            ),
-                                    ),
-                                secondLeg =
-                                    secondLeg.copy(
-                                        depart =
-                                            secondLegDepart.copy(
-                                                coordinates = originStation.coordinates,
-                                                name = originStation.name,
-                                                id = originStation.id,
-                                            ),
-                                    ),
-                            )
-                        }.map { trip ->
-                            trip.toDestinationStationUiModel(
-                                emptySlotCount = { stationId ->
-                                    getEmptySlotCountForStation(
-                                        stationId = stationId,
-                                    )
-                                },
-                            )
-                        }.distinctBy { station -> station.id }
-
-                _uiState.update { prevState ->
-                    prevState.copy(
-                        mobilityNetworkStationList = updatedModelList,
-                    )
-                }
-            }.launchIn(viewModelScope)
     }
 
     internal fun onRouletteScrollReady() {
@@ -291,6 +273,7 @@ internal class DestinationListViewModel(
             }.launchIn(viewModelScope)
     }
 
+    // todo: FMB-240 -- see if that can be removed (rely only on the ui state list)
     private suspend fun List<Trip>.toDestinationStationUiModelList() =
         map { trip ->
             trip.toDestinationStationUiModel(
@@ -310,7 +293,7 @@ internal class DestinationListViewModel(
 }
 
 @KoverExclude
-internal data class OriginListUiState(
+internal data class DestinationListUiState(
     val isRefreshing: Boolean = false,
     val selectedTripDestinationStationId: String? = null,
     val selectedRowBackground: Color = Transparent,

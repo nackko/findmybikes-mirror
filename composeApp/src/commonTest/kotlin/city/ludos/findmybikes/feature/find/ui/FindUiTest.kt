@@ -9,6 +9,7 @@
 package city.ludos.findmybikes.feature.find.ui
 
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -85,6 +86,7 @@ import city.ludos.findmybikes.feature.originrecap.domain.usecase.TripOriginRecap
 import com.mohamedrejeb.calf.permissions.ExperimentalPermissionsApi
 import com.mohamedrejeb.calf.permissions.PermissionStatus
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -193,6 +195,7 @@ class FindUiTest : KoinTest {
                     single { SetTripDestinationStationUseCase(repository = get()) }
                     single { GetTripOriginStationFlowUseCase(repository = get()) }
                     single { GetTripDestinationStationFlowUseCase(repository = get()) }
+                    single { GetTabSelectionFlowUseCase(repository = get()) }
                     single {
                         GetTripFlowUseCase(
                             getUserOriginFlowUseCase = get(),
@@ -225,6 +228,7 @@ class FindUiTest : KoinTest {
                             getTripDestinationUseCase = get(),
                             getRowStylingUseCase = get(),
                             getFavoriteByIdFlowUseCase = get(),
+                            getTabSelectionFlowUseCase = get(),
                         )
                     }
 
@@ -246,7 +250,7 @@ class FindUiTest : KoinTest {
 
     // ---- Test-only offset factory that never calls requireOffset() ----
     private val testOffsetFlowFactory:
-        (androidx.compose.material3.SheetState) -> kotlinx.coroutines.flow.Flow<Float> =
+        (SheetState) -> Flow<Float> =
         { _ -> flowOf(0f) } // emits once; avoids requireOffset() pre-layout
 
     @Test

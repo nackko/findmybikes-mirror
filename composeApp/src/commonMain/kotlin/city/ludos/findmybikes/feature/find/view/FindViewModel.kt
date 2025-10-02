@@ -235,6 +235,9 @@ internal class FindViewModel(
                 isNaughtyButtonVisible = true,
             )
         }
+        viewModelScope.launch {
+            _uiEventChannel.send(HideBottomSheet)
+        }
     }
 
     fun onLocationPermissionDenied() {
@@ -243,6 +246,9 @@ internal class FindViewModel(
             uiState.copy(
                 isNaughtyButtonVisible = true,
             )
+        }
+        viewModelScope.launch {
+            _uiEventChannel.send(HideBottomSheet)
         }
     }
 
@@ -464,9 +470,7 @@ internal class FindViewModel(
         viewModelScope.launch {
             when {
                 isFocused -> _uiEventChannel.send(ExpandBottomSheet)
-                !isFocused &&
-                    isNaughtyButtonVisible.value &&
-                    tripDestinationFlow.value == null -> _uiEventChannel.send(PartialExpandBottomSheet)
+                !isFocused -> _uiEventChannel.send(PartialExpandBottomSheet)
             }
         }
     }

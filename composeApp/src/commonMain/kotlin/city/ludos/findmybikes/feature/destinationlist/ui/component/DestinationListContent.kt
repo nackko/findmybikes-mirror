@@ -59,12 +59,18 @@ internal fun DestinationListContent(
     ) -> RowStyling,
     onRowHighlight: (StationId) -> Unit,
     onRouletteScrollReady: () -> Unit,
+    onNameHeaderClick: () -> Unit,
     uiEventFlow: Flow<ListUiEvent>,
 ) {
     Column(
         modifier = modifier,
     ) {
         ListHeaderRow(
+            modifier =
+                Modifier
+                    .testTag(tag = DESTINATION_CONTENT_HEADER_ROW_TAG)
+                    .background(color = MaterialTheme.colorScheme.inverseSurface)
+                    .padding(vertical = Padding.Small.Xxs),
             durationIconPainter =
                 painterResource(
                     resource =
@@ -74,11 +80,7 @@ internal fun DestinationListContent(
             availabilityIconPainter = painterResource(resource = Icons.Bike.Dashed.default),
             availabilityIconContentDescription = stringResource(resource = Res.string.dock_availability_count),
             nameText = nameHeaderText,
-            modifier =
-                Modifier
-                    .testTag(tag = DESTINATION_CONTENT_HEADER_ROW_TAG)
-                    .background(color = MaterialTheme.colorScheme.inverseSurface)
-                    .padding(vertical = Padding.Small.Xxs),
+            onNameClick = onNameHeaderClick,
         )
 
         ListRoulette(
@@ -127,6 +129,7 @@ private fun StationListPreview() {
             nameHeaderText = "name",
             onRouletteScrollReady = { },
             uiEventFlow = emptyFlow(),
+            onNameHeaderClick = { },
         )
     }
 }

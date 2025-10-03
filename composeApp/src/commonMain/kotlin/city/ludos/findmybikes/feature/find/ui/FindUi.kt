@@ -239,12 +239,14 @@ internal fun FindView(modifier: Modifier = Modifier) {
         isRefreshFabEnable = uiState.isRefreshFabEnabled,
         isRefreshFloatingActionButtonVisible = uiState.fabVisibilityState.refresh,
         isRefreshFabCircularAnimation = uiState.isRefreshFabAnimationCircular,
+        onListNameHeaderClick = viewModel::onListNameHeaderClick,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
 internal fun FindUi(
+    modifier: Modifier = Modifier,
     titleMobilityNetworkName: String,
     statusBarText: StatusText?,
     statusBarBackgroundColor: Color,
@@ -287,7 +289,7 @@ internal fun FindUi(
     onSearchFieldFocusChange: (Boolean) -> Unit,
     onFavoriteClick: (FavoriteId) -> Unit,
     onAppBarInfoButtonClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    onListNameHeaderClick: () -> Unit,
     offsetFlowFactory: (SheetState) -> Flow<Float> =
         { state -> snapshotFlow { state.requireOffset() } },
 ) {
@@ -447,6 +449,7 @@ internal fun FindUi(
                                 isRefreshFabEnable = isRefreshFabEnable,
                                 isRefreshFloatingActionButtonVisible = isRefreshFloatingActionButtonVisible,
                                 isRefreshFabCircularAnimation = isRefreshFabCircularAnimation,
+                                onListNameHeaderClick = onListNameHeaderClick,
                             )
                         }
                     }

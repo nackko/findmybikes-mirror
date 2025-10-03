@@ -32,10 +32,11 @@ import org.jetbrains.compose.resources.StringResource
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FindHorizontalPager(
+    modifier: Modifier = Modifier,
+    onListNameHeaderClick: () -> Unit,
     onPageSelected: (TabSelection) -> Unit,
     currentTabSelection: TabSelection,
     pagerState: PagerState,
-    modifier: Modifier = Modifier,
 ) {
     LaunchedEffect(pagerState) {
         snapshotFlow {
@@ -72,6 +73,7 @@ internal fun FindHorizontalPager(
                         modifier =
                             Modifier
                                 .testTag(tag = ORIGIN_TAB_TAG),
+                        onListNameHeaderClick = onListNameHeaderClick,
                     )
                 }
                 DESTINATION -> {
@@ -79,6 +81,7 @@ internal fun FindHorizontalPager(
                         modifier =
                             Modifier
                                 .testTag(tag = DESTINATION_TAB_TAG),
+                        onListNameHeaderClick = onListNameHeaderClick,
                     )
                 }
             }

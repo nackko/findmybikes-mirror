@@ -288,6 +288,14 @@ internal class FindViewModel(
         }
     }
 
+    fun onListNameHeaderClick() {
+        onClearButtonClick()
+
+        viewModelScope.launch {
+            _uiEventChannel.send(SetPagerSelection(selection = DESTINATION))
+        }
+    }
+
     fun onNaughtyButtonClick() = viewModelScope.launch { _uiEventChannel.send(element = OpenAppSettings) }
 
     fun onPageSelected(newPage: TabSelection) {

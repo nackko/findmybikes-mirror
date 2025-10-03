@@ -24,12 +24,13 @@ import city.ludos.findmybikes.core.design.layout.Size
 
 @Composable
 fun ListHeaderRow(
+    modifier: Modifier = Modifier,
     durationIconPainter: Painter,
     durationIconContentDescription: String,
     availabilityIconPainter: Painter,
     availabilityIconContentDescription: String,
     nameText: String,
-    modifier: Modifier = Modifier,
+    onNameClick: () -> Unit,
 ) {
     Row(
         modifier = modifier,
@@ -56,10 +57,11 @@ fun ListHeaderRow(
             contentAlignment = BottomStart,
         ) {
             ListContentHeaderText(
-                text = nameText,
                 modifier =
                     Modifier
                         .fillMaxWidth(),
+                text = nameText,
+                onClick = onNameClick,
             )
         }
         Box(

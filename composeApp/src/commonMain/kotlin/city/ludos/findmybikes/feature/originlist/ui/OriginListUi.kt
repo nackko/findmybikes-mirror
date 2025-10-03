@@ -42,7 +42,10 @@ import org.koin.mp.KoinPlatform.getKoin
 @OptIn(ExperimentalPermissionsApi::class)
 @KoverExclude
 @Composable
-internal fun OriginListView(modifier: Modifier = Modifier) {
+internal fun OriginListView(
+    modifier: Modifier = Modifier,
+    onListNameHeaderClick: () -> Unit,
+) {
     val viewModel: OriginListViewModel =
         viewModel {
             OriginListViewModel(
@@ -76,6 +79,7 @@ internal fun OriginListView(modifier: Modifier = Modifier) {
             headerIcon = listHeaderIcon,
             nameHeaderText = uiState.nameHeaderText,
             onRouletteScrollReady = viewModel::onRouletteScrollReady,
+            onNameHeaderClick = onListNameHeaderClick,
             uiEventFlow = viewModel.uiEventChannel,
         )
     }
@@ -99,6 +103,7 @@ internal fun OriginListUi(
     ) -> RowStyling,
     onRowHighlight: (StationId) -> Unit,
     onRouletteScrollReady: () -> Unit,
+    onNameHeaderClick: () -> Unit,
     uiEventFlow: Flow<ListUiEvent>,
 ) {
     OriginListContent(
@@ -112,6 +117,7 @@ internal fun OriginListUi(
         headerIcon = headerIcon,
         nameHeaderText = nameHeaderText,
         onRouletteScrollReady = onRouletteScrollReady,
+        onNameHeaderClick = onNameHeaderClick,
         uiEventFlow = uiEventFlow,
     )
 }
@@ -139,6 +145,7 @@ private fun OriginListScreenPreview() {
             },
             onRouletteScrollReady = { },
             uiEventFlow = emptyFlow(),
+            onNameHeaderClick = { },
         )
     }
 }

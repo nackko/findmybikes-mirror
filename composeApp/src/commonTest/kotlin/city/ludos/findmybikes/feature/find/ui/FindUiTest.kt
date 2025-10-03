@@ -278,6 +278,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -337,6 +338,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -394,6 +396,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -451,6 +454,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -508,6 +512,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -565,6 +570,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -622,6 +628,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -681,6 +688,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -738,6 +746,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -796,6 +805,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -856,6 +866,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -916,6 +927,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -975,6 +987,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -1032,6 +1045,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -1089,6 +1103,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -1147,6 +1162,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -1208,6 +1224,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -1270,6 +1287,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -1327,6 +1345,7 @@ class FindUiTest : KoinTest {
                         onAppBarInfoButtonClick = {},
                         isDestinationSheetSwipeEnabled = true,
                         offsetFlowFactory = testOffsetFlowFactory,
+                        onListNameHeaderClick = { },
                     )
                 }
             }

@@ -73,6 +73,7 @@ class DestinationListContentTest {
                     nameHeaderText = "Search",
                     onRouletteScrollReady = {},
                     uiEventFlow = emptyFlow(),
+                    onNameHeaderClick = { },
                 )
             }
 
@@ -94,6 +95,7 @@ class DestinationListContentTest {
                     nameHeaderText = "Favorites",
                     onRouletteScrollReady = {},
                     uiEventFlow = emptyFlow(),
+                    onNameHeaderClick = { },
                 )
             }
 
@@ -115,6 +117,7 @@ class DestinationListContentTest {
                     nameHeaderText = "Search",
                     onRouletteScrollReady = {},
                     uiEventFlow = emptyFlow(),
+                    onNameHeaderClick = { },
                 )
             }
 
@@ -141,6 +144,7 @@ class DestinationListContentTest {
                     nameHeaderText = "Search",
                     onRouletteScrollReady = {},
                     uiEventFlow = emptyFlow(),
+                    onNameHeaderClick = { },
                 )
             }
 
@@ -172,6 +176,7 @@ class DestinationListContentTest {
                     nameHeaderText = "Search",
                     onRouletteScrollReady = {},
                     uiEventFlow = emptyFlow(),
+                    onNameHeaderClick = { },
                 )
             }
 
@@ -225,6 +230,7 @@ class DestinationListContentTest {
                     nameHeaderText = "Search",
                     onRouletteScrollReady = {},
                     uiEventFlow = emptyFlow(),
+                    onNameHeaderClick = { },
                 )
             }
 
@@ -289,6 +295,7 @@ class DestinationListContentTest {
                     nameHeaderText = "Search",
                     onRouletteScrollReady = {},
                     uiEventFlow = emptyFlow(),
+                    onNameHeaderClick = { },
                 )
             }
 
@@ -311,6 +318,7 @@ class DestinationListContentTest {
                     nameHeaderText = "Search",
                     onRouletteScrollReady = { /* no-op */ },
                     uiEventFlow = emptyFlow(),
+                    onNameHeaderClick = { },
                 )
             }
 

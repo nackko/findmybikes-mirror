@@ -50,6 +50,7 @@ internal fun FindContent(
     isRefreshFloatingActionButtonVisible: Boolean,
     isRefreshFabCircularAnimation: Boolean,
     onRefreshButtonClick: () -> Unit,
+    onListNameHeaderClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -148,13 +149,14 @@ internal fun FindContent(
                 pagerState = pagerState,
             )
             FindHorizontalPager(
-                onPageSelected = onTabSelected,
-                currentTabSelection = currentTabSelection,
-                pagerState = pagerState,
                 modifier =
                     Modifier
                         .weight(1f)
                         .fillMaxWidth(),
+                onListNameHeaderClick = onListNameHeaderClick,
+                onPageSelected = onTabSelected,
+                currentTabSelection = currentTabSelection,
+                pagerState = pagerState,
             )
         }
     }

@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.core.design.component
 
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,8 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 
 @Composable
 fun ListContentHeaderText(
-    text: String,
     modifier: Modifier = Modifier,
+    text: String,
+    onClick: () -> Unit,
 ) {
     Text(
         text = text,
@@ -25,6 +27,8 @@ fun ListContentHeaderText(
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
         modifier =
             modifier
-                .basicMarquee(iterations = Int.MAX_VALUE),
+                .clickable {
+                    onClick()
+                }.basicMarquee(iterations = Int.MAX_VALUE),
     )
 }

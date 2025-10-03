@@ -63,12 +63,18 @@ internal fun OriginListContent(
     ) -> RowStyling,
     onRowHighlight: (StationId) -> Unit,
     onRouletteScrollReady: () -> Unit,
+    onNameHeaderClick: () -> Unit,
     uiEventFlow: Flow<ListUiEvent>,
 ) {
     Column(
         modifier = modifier,
     ) {
         ListHeaderRow(
+            modifier =
+                Modifier
+                    .testTag(tag = ORIGIN_CONTENT_HEADER_ROW_TAG)
+                    .background(color = MaterialTheme.colorScheme.inverseSurface)
+                    .padding(vertical = Padding.Small.Xxs),
             durationIconPainter =
                 painterResource(
                     resource =
@@ -82,11 +88,7 @@ internal fun OriginListContent(
             availabilityIconPainter = painterResource(resource = Icons.Bike.Plain.default),
             availabilityIconContentDescription = stringResource(resource = Res.string.vehicle_availability_count),
             nameText = nameHeaderText,
-            modifier =
-                Modifier
-                    .testTag(tag = ORIGIN_CONTENT_HEADER_ROW_TAG)
-                    .background(color = MaterialTheme.colorScheme.inverseSurface)
-                    .padding(vertical = Padding.Small.Xxs),
+            onNameClick = onNameHeaderClick,
         )
 
         ListRoulette(
@@ -135,6 +137,7 @@ private fun StationListPreview() {
             nameHeaderText = "Name",
             onRouletteScrollReady = { },
             uiEventFlow = emptyFlow(),
+            onNameHeaderClick = { },
         )
     }
 }

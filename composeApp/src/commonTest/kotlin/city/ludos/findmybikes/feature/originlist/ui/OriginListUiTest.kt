@@ -36,6 +36,7 @@ class OriginListUiTest {
                     nameHeaderText = "Lorem ipsum",
                     onRouletteScrollReady = {},
                     uiEventFlow = emptyFlow(),
+                    onNameHeaderClick = { },
                 )
             }
 
@@ -57,6 +58,7 @@ class OriginListUiTest {
                     nameHeaderText = "Lorem ipsum",
                     onRouletteScrollReady = {},
                     uiEventFlow = emptyFlow(),
+                    onNameHeaderClick = { },
                 )
             }
 
@@ -78,6 +80,7 @@ class OriginListUiTest {
                     nameHeaderText = "Lorem ipsum",
                     onRouletteScrollReady = {},
                     uiEventFlow = emptyFlow(),
+                    onNameHeaderClick = { },
                 )
             }
 
@@ -102,6 +105,7 @@ class OriginListUiTest {
                     // supply a target index
                     onRouletteScrollReady = { rouletteReadyCalled = true }, // will be invoked by child when ready
                     uiEventFlow = emptyFlow(),
+                    onNameHeaderClick = { },
                 )
             }
 

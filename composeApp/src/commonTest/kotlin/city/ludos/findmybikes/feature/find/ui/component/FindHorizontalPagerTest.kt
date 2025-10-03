@@ -184,6 +184,7 @@ class FindHorizontalPagerTest {
                         onPageSelected = { selected = it },
                         currentTabSelection = DESTINATION,
                         pagerState = pagerState,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -212,6 +213,7 @@ class FindHorizontalPagerTest {
                         onPageSelected = { selected = it },
                         currentTabSelection = ORIGIN,
                         pagerState = pagerState,
+                        onListNameHeaderClick = { },
                     )
                 }
             }
@@ -241,6 +243,7 @@ class FindHorizontalPagerTest {
                         onPageSelected = { lastSelected = it },
                         currentTabSelection = current.value,
                         pagerState = pagerState,
+                        onListNameHeaderClick = { },
                     )
                 }
             }

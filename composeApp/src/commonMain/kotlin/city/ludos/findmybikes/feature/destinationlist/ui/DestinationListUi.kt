@@ -40,7 +40,10 @@ import org.koin.mp.KoinPlatform.getKoin
 @OptIn(ExperimentalPermissionsApi::class)
 @KoverExclude
 @Composable
-internal fun DestinationListView(modifier: Modifier = Modifier) {
+internal fun DestinationListView(
+    modifier: Modifier = Modifier,
+    onListNameHeaderClick: () -> Unit,
+) {
     val viewModel: DestinationListViewModel =
         viewModel {
             DestinationListViewModel(
@@ -71,6 +74,7 @@ internal fun DestinationListView(modifier: Modifier = Modifier) {
             onRowHighlight = viewModel::onRowHighlight,
             getRowStyling = viewModel::getRowStyling,
             onRouletteScrollReady = viewModel::onRouletteScrollReady,
+            onNameHeaderClick = onListNameHeaderClick,
             uiEventFlow = viewModel.uiEventChannel,
         )
     }
@@ -94,6 +98,7 @@ internal fun DestinationListUi(
     ) -> RowStyling,
     onRowHighlight: (StationId) -> Unit,
     onRouletteScrollReady: () -> Unit,
+    onNameHeaderClick: () -> Unit,
     uiEventFlow: Flow<ListUiEvent>,
 ) {
     DestinationListContent(
@@ -107,6 +112,7 @@ internal fun DestinationListUi(
         isFavoriteDestination = isFavoriteDestination,
         nameHeaderText = nameHeaderText,
         onRouletteScrollReady = onRouletteScrollReady,
+        onNameHeaderClick = onNameHeaderClick,
         uiEventFlow = uiEventFlow,
     )
 }
@@ -134,6 +140,7 @@ private fun OriginListScreenPreview() {
             },
             onRouletteScrollReady = { },
             uiEventFlow = emptyFlow(),
+            onNameHeaderClick = { },
         )
     }
 }

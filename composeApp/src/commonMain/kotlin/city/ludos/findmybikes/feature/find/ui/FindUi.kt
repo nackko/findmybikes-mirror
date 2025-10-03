@@ -7,6 +7,7 @@
 
 package city.ludos.findmybikes.feature.find.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -369,8 +371,16 @@ internal fun FindUi(
                 sheetSwipeEnabled = isDestinationSheetSwipeEnabled,
                 sheetContainerColor = MaterialTheme.colorScheme.surface,
                 sheetDragHandle = {
+                    val alpha by animateFloatAsState(
+                        targetValue = if (isDestinationSheetSwipeEnabled) 1f else 0f,
+                        label = "dragHandleAlpha",
+                    )
+
                     BottomSheetDefaults.DragHandle(
                         color = MaterialTheme.colorScheme.onSurface,
+                        modifier =
+                            Modifier
+                                .alpha(alpha),
                     )
                 },
                 sheetContent = {

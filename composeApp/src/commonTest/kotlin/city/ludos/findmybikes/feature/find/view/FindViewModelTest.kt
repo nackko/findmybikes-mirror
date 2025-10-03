@@ -1490,7 +1490,7 @@ class FindViewModelTest {
                     // Unfocus (no destination) -> should partial-expand (because naughty == true)
                     vm.onSearchFieldFocusChange(false)
                     advanceUntilIdle()
-                    assertEquals(FindUiEvent.PartialExpandBottomSheet, awaitItem())
+                    assertEquals(FindUiEvent.HideBottomSheet, awaitItem())
 
                     // State assertions after unfocus
                     assertTrue(vm.uiState.value.isDestinationSheetSwipeEnabled)

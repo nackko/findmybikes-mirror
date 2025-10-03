@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.feature.destinationsheet.view
 
 import androidx.lifecycle.viewModelScope
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.design.theme.Alpha.OPAQUE
@@ -19,6 +20,7 @@ import city.ludos.findmybikes.core.favorite.domain.usecase.AddFavoriteUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.GetFavoriteListFlowUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.HasPendingFavoriteChangesUseCase
 import city.ludos.findmybikes.core.favorite.domain.usecase.SetPendingFavoriteChangesUseCase
+import city.ludos.findmybikes.core.location.domain.entity.SearchState
 import city.ludos.findmybikes.core.location.domain.entity.TripStep
 import city.ludos.findmybikes.core.location.domain.usecase.GetSearchStateFlowUseCase
 import city.ludos.findmybikes.core.location.domain.usecase.SubmitSearchQueryUseCase
@@ -102,6 +104,7 @@ class DestinationSheetViewModelTest {
             hasPendingFavoriteChangesUseCase = HasPendingFavoriteChangesUseCase(appStateRepo),
             addToFavoriteUseCase = AddFavoriteUseCase(favoriteRepo),
             getSearchStateFlowUseCase = GetSearchStateFlowUseCase(repo),
+            getEditingFavoriteIdUseCase = GetEditingFavoriteIdUseCase(appStateRepo),
         )
 
     @Test
@@ -134,7 +137,7 @@ class DestinationSheetViewModelTest {
                 FakeEmptyLocationRepository(
                     onSubmit = { _, _, q -> seen += q },
                     // return a single Idle so VM clears spinner if needed
-                    searchStub = { _, _, _, emit -> emit(city.ludos.findmybikes.core.location.domain.entity.SearchState.Idle) },
+                    searchStub = { _, _, _, emit -> emit(SearchState.Idle) },
                 )
             val vm = newVm(repo = repo)
 
@@ -161,7 +164,7 @@ class DestinationSheetViewModelTest {
 
             // Next submit will emit a Success
             repo.enqueueSearchStates(
-                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                SearchState.Success(
                     resultList = listOf(place),
                     isLoadingMore = false,
                 ),
@@ -201,7 +204,7 @@ class DestinationSheetViewModelTest {
             val repo =
                 FakeEmptyLocationRepository().apply {
                     enqueueSearchStates(
-                        city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                        SearchState.Success(
                             resultList = listOf(place),
                             isLoadingMore = false,
                         ),
@@ -257,7 +260,7 @@ class DestinationSheetViewModelTest {
             val repo =
                 FakeEmptyLocationRepository(
                     onSubmit = { _, _, _ -> count++ },
-                    searchStub = { _, _, _, emit -> emit(city.ludos.findmybikes.core.location.domain.entity.SearchState.Idle) },
+                    searchStub = { _, _, _, emit -> emit(SearchState.Idle) },
                 )
             val vm = newVm(repo)
 
@@ -283,7 +286,7 @@ class DestinationSheetViewModelTest {
 
             // Next submit emits Success with our place
             repo.enqueueSearchStates(
-                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                SearchState.Success(
                     resultList = listOf(place),
                     isLoadingMore = false,
                 ),
@@ -315,7 +318,7 @@ class DestinationSheetViewModelTest {
             val vm = newVm(repo)
 
             repo.enqueueSearchStates(
-                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                SearchState.Success(
                     resultList = listOf(addr),
                     isLoadingMore = false,
                 ),
@@ -347,7 +350,7 @@ class DestinationSheetViewModelTest {
             val vm = newVm(repo)
 
             repo.enqueueSearchStates(
-                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                SearchState.Success(
                     resultList = listOf(st),
                     isLoadingMore = false,
                 ),
@@ -388,7 +391,7 @@ class DestinationSheetViewModelTest {
             val vm = newVm(repo)
 
             repo.enqueueSearchStates(
-                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                SearchState.Success(
                     resultList = results,
                     isLoadingMore = false,
                 ),
@@ -422,8 +425,8 @@ class DestinationSheetViewModelTest {
 
             // Next submit: Loading then Success
             repo.enqueueSearchStates(
-                city.ludos.findmybikes.core.location.domain.entity.SearchState.Loading,
-                city.ludos.findmybikes.core.location.domain.entity.SearchState
+                SearchState.Loading,
+                SearchState
                     .Success(emptyList(), isLoadingMore = false),
             )
 
@@ -447,7 +450,7 @@ class DestinationSheetViewModelTest {
             val vm = newVm(repo)
 
             repo.enqueueSearchStates(
-                city.ludos.findmybikes.core.location.domain.entity.SearchState.Error(
+                SearchState.Error(
                     exception = IllegalStateException("No result"),
                 ),
             )
@@ -873,7 +876,7 @@ class DestinationSheetViewModelTest {
                 )
 
             repo.enqueueSearchStates(
-                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                SearchState.Success(
                     resultList = listOf(r),
                     isLoadingMore = false,
                 ),
@@ -907,7 +910,7 @@ class DestinationSheetViewModelTest {
                 )
 
             repo.enqueueSearchStates(
-                city.ludos.findmybikes.core.location.domain.entity.SearchState.Success(
+                SearchState.Success(
                     resultList = listOf(r),
                     isLoadingMore = false,
                 ),

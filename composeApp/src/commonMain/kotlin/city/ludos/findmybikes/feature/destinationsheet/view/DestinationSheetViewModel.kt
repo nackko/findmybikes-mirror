@@ -10,6 +10,7 @@ package city.ludos.findmybikes.feature.destinationsheet.view
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.design.theme.Alpha.OPAQUE
@@ -76,6 +77,7 @@ internal class DestinationSheetViewModel(
     private val getFavoriteListFlowUseCase: GetFavoriteListFlowUseCase,
     private val isFavoriteListInEditModeUseCase: IsFavoriteListInEditModeUseCase,
     private val setEditingFavoriteIdUseCase: SetEditingFavoriteIdUseCase,
+    val getEditingFavoriteIdUseCase: GetEditingFavoriteIdUseCase,
     private val setPendingFavoriteChangesUseCase: SetPendingFavoriteChangesUseCase,
     private val hasPendingFavoriteChangesUseCase: HasPendingFavoriteChangesUseCase,
     private val addToFavoriteUseCase: AddFavoriteUseCase,
@@ -91,6 +93,14 @@ internal class DestinationSheetViewModel(
 
     private val latestQuery = MutableStateFlow("")
     private val isSearchFieldFocused = MutableStateFlow(false)
+
+    private val currentFavoriteEditId: StateFlow<String?> =
+        getEditingFavoriteIdUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = null,
+            )
 
     private val searchResultList: StateFlow<List<SearchResult>?> =
         getSearchStateFlowUseCase()
@@ -138,11 +148,25 @@ internal class DestinationSheetViewModel(
         observeFavoriteListPendingChanges()
     }
 
+    internal fun onBackPress() {
+        when {
+            isSearchFieldFocused.value && latestQuery.value.isNotEmpty() -> onSearchFieldClearButtonClick()
+            currentFavoriteEditId.value != null -> onFavoriteDiscardClick(currentFavoriteEditId.value.orEmpty())
+        }
+
+        _uiState.update { currentState ->
+            currentState.copy(
+                isBackDone = true,
+            )
+        }
+    }
+
     internal fun onSearchFieldFocusChange(isFocused: Boolean) {
         isSearchFieldFocused.value = isFocused
         _uiState.update { previousState ->
             previousState.copy(
                 isSearchFieldClearButtonVisible = isFocused,
+                isBackDone = false,
             )
         }
     }
@@ -217,6 +241,7 @@ internal class DestinationSheetViewModel(
 
         _uiState.update { previousState ->
             previousState.copy(
+                isBackDone = false,
                 favoritesList =
                     previousState.favoritesList.map { favoriteUiModel ->
                         val isFavoriteClick = favoriteUiModel.id == favoriteId
@@ -569,6 +594,7 @@ internal data class DestinationSheetUiState(
     val favoritesList: List<FavoriteUiModel> = emptyList(),
     val isFavoriteListVisible: Boolean = false,
     val isFavoriteListInEditMode: Boolean = false,
+    val isBackDone: Boolean = true,
 )
 
 @KoverExclude

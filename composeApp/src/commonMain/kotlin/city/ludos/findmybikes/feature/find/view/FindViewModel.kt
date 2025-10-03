@@ -173,15 +173,6 @@ internal class FindViewModel(
                 initialValue = emptyList(),
             )
 
-    private val currentMobilityNetworkId: StateFlow<String> =
-        getCurrentMobilityNetworkIdUseCase()
-            .filterNotNull()
-            .stateIn(
-                scope = viewModelScope,
-                started = Eagerly,
-                initialValue = "",
-            )
-
     private val isCityBikEsRequestInFlight: StateFlow<Boolean> =
         isCityBikEsRequestInFlightUseCase()
             .stateIn(
@@ -263,6 +254,37 @@ internal class FindViewModel(
             uiState.copy(
                 isNaughtyButtonVisible = false,
             )
+        }
+    }
+
+    fun onBackPress() {
+        when {
+            isFavoriteListInEditMode.value -> {
+                onDiscardFavoriteListPendingChangesClick()
+            }
+            destinationSheetVisibility.value == EXPANDED -> {
+                viewModelScope.launch {
+                    _uiEventChannel.send(PartialExpandBottomSheet)
+                }
+            }
+            destinationSheetVisibility.value == PARTIALLY_EXPANDED -> {
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        isExitOnBack = true,
+                    )
+                }
+                viewModelScope.launch {
+                    _uiEventChannel.send(HideBottomSheet)
+                }
+            }
+            tabSelection.value == ORIGIN -> {
+                viewModelScope.launch {
+                    _uiEventChannel.send(SetPagerSelection(selection = DESTINATION))
+                }
+            }
+            tabSelection.value == DESTINATION && tripDestinationFlow.value != null -> {
+                onClearButtonClick()
+            }
         }
     }
 
@@ -521,6 +543,7 @@ internal class FindViewModel(
                             getFabVisibilityState(
                                 isSearch = false,
                             ),
+                        isExitOnBack = selection == ORIGIN && tripDestinationFlow.value == null,
                     )
                 }
             }.launchIn(viewModelScope)
@@ -752,6 +775,7 @@ internal data class FindUiState(
     val isInfoSheetVisible: Boolean = false,
     val tripRecap: TripUiModel? = null,
     val isNaughtyButtonVisible: Boolean = false,
+    val isExitOnBack: Boolean = false,
     val errorMessage: String? = null,
 )
 

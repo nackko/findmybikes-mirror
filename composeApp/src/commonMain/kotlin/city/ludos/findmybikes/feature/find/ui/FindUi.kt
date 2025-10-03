@@ -44,7 +44,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment.Companion.Center
 import androidx.compose.ui.Alignment.Companion.TopCenter
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -93,7 +95,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import org.koin.mp.KoinPlatform.getKoin
 
-@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @KoverExclude
 @Composable
 internal fun FindView(modifier: Modifier = Modifier) {
@@ -178,6 +180,10 @@ internal fun FindView(modifier: Modifier = Modifier) {
             Hidden -> viewModel.onInfoSheetDidHide()
             Expanded, PartiallyExpanded -> { /* no-op */ }
         }
+    }
+
+    BackHandler(enabled = !uiState.isExitOnBack) {
+        viewModel.onBackPress()
     }
 
     FindUi(

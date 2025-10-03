@@ -109,9 +109,10 @@ internal fun DestinationSheetFavoriteListItem(
                 Modifier
                     .weight(1f)
                     .animateContentSize(animationSpec = CONTENT_SIZE_SPRING_SPEC),
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Start,
             textAlpha = favorite.nameAlpha,
             staticTextAlpha = favorite.isDeleteCountdownVisible,
+            maxLineCount = if (isFavoriteListInEditMode) Int.MAX_VALUE else 1,
         )
 
         FavoriteListItemSideControl(

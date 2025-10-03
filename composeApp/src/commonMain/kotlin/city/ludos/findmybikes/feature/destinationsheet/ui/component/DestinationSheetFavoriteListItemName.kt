@@ -33,6 +33,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow.Companion.Ellipsis
 
 @Composable
 internal fun DestinationSheetFavoriteListItemName(
@@ -43,6 +44,7 @@ internal fun DestinationSheetFavoriteListItemName(
     textAlign: TextAlign,
     textAlpha: Float,
     staticTextAlpha: Boolean,
+    maxLineCount: Int,
     modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -89,6 +91,9 @@ internal fun DestinationSheetFavoriteListItemName(
 
     if (isEditMode) {
         BasicTextField(
+            modifier =
+                modifier
+                    .focusRequester(focusRequester),
             value = textFieldValue,
             onValueChange = { newValue ->
                 textFieldValue = newValue
@@ -96,9 +101,6 @@ internal fun DestinationSheetFavoriteListItemName(
                     onTextChange(newValue.text)
                 }
             },
-            modifier =
-                modifier
-                    .focusRequester(focusRequester),
             textStyle =
                 LocalTextStyle.current.copy(
                     textAlign = textAlign,
@@ -113,7 +115,6 @@ internal fun DestinationSheetFavoriteListItemName(
                         keyboardController?.hide()
                     },
                 ),
-            singleLine = true,
         )
     } else {
         Text(
@@ -124,6 +125,8 @@ internal fun DestinationSheetFavoriteListItemName(
             text = text,
             style = MaterialTheme.typography.titleMedium,
             textAlign = textAlign,
+            maxLines = maxLineCount,
+            overflow = Ellipsis,
         )
     }
 }

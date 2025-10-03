@@ -152,6 +152,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.calf.permissions)
             implementation(libs.compass.geolocation)
+            implementation(libs.compose.ui.backhandler)
             implementation(libs.kermit)
             implementation(libs.koin.compose)
             implementation(libs.koin.core)

@@ -32,7 +32,8 @@ class DestinationSheetFavoriteListItemNameTest {
                     onEditDone = {},
                     textAlign = TextAlign.Center,
                     textAlpha = 1f,
-                    staticTextAlpha = false, // exercise animated path
+                    staticTextAlpha = false,
+                    maxLineCount = 1,
                 )
             }
 
@@ -55,6 +56,7 @@ class DestinationSheetFavoriteListItemNameTest {
                     textAlign = TextAlign.Left,
                     textAlpha = 1f,
                     staticTextAlpha = false,
+                    maxLineCount = 1,
                 )
             }
 
@@ -79,7 +81,8 @@ class DestinationSheetFavoriteListItemNameTest {
                     onEditDone = {},
                     textAlign = TextAlign.Center,
                     textAlpha = alpha.value,
-                    staticTextAlpha = false, // animated alpha
+                    staticTextAlpha = false,
+                    maxLineCount = 1,
                 )
             }
 
@@ -121,7 +124,8 @@ class DestinationSheetFavoriteListItemNameTest {
                     onEditDone = {},
                     textAlign = TextAlign.Center,
                     textAlpha = 1f,
-                    staticTextAlpha = true, // keep static while testing edit branch
+                    staticTextAlpha = true,
+                    maxLineCount = 1,
                 )
             }
 

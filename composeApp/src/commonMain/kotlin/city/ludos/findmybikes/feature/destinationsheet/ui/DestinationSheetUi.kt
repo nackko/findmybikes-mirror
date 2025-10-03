@@ -14,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
@@ -29,6 +31,7 @@ import city.ludos.findmybikes.feature.destinationsheet.view.DestinationSheetView
 import kotlinx.coroutines.flow.Flow
 import org.koin.mp.KoinPlatform.getKoin
 
+@OptIn(ExperimentalComposeUiApi::class)
 @KoverExclude
 @Composable
 internal fun DestinationSheetView(
@@ -50,10 +53,15 @@ internal fun DestinationSheetView(
                 hasPendingFavoriteChangesUseCase = getKoin().get(),
                 addToFavoriteUseCase = getKoin().get(),
                 getSearchStateFlowUseCase = getKoin().get(),
+                getEditingFavoriteIdUseCase = getKoin().get(),
             )
         }
 
     val uiState by viewModel.uiState.collectAsState()
+
+    BackHandler(enabled = !uiState.isBackDone) {
+        viewModel.onBackPress()
+    }
 
     DestinationSheetUi(
         onSearchFieldValueChange = viewModel::onSearchFieldValueChange,

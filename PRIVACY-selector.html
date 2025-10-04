@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy</title>
+    <script>
+        // Supported languages
+        const supportedLangs = ['en', 'fr'];
+        const defaultLang = 'en';
+
+        // Check URL parameter first
+        const urlParams = new URLSearchParams(window.location.search);
+        const langParam = urlParams.get('lang');
+
+        let targetLang = defaultLang;
+
+        if (langParam && supportedLangs.includes(langParam)) {
+            // Use URL parameter if valid
+            targetLang = langParam;
+        } else {
+            // Detect browser language
+            const browserLang = navigator.language || navigator.userLanguage;
+            const langCode = browserLang.split('-')[0].toLowerCase();
+
+            // Use browser language if supported, otherwise default
+            if (supportedLangs.includes(langCode)) {
+                targetLang = langCode;
+            }
+        }
+
+        // Redirect to the appropriate language file
+        window.location.replace(`/${targetLang}/privacy`);
+    </script>
+</head>
+<body>
+<p>Redirecting to privacy policy...</p>
+</body>
+</html>

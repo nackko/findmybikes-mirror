@@ -500,7 +500,9 @@ internal class FindViewModel(
         viewModelScope.launch {
             when {
                 isFocused -> _uiEventChannel.send(ExpandBottomSheet)
-                !isFocused && tripDestinationFlow.value == null -> _uiEventChannel.send(PartialExpandBottomSheet)
+                !isFocused &&
+                    tripDestinationFlow.value == null &&
+                    !_uiState.value.isProgressIndicatorVisible -> _uiEventChannel.send(PartialExpandBottomSheet)
             }
         }
     }

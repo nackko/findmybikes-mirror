@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color.Companion.Transparent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsNetworkRequestInFlightUseCase
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.favorite.data.repository.generateFavoriteId
@@ -29,7 +30,6 @@ import city.ludos.findmybikes.core.location.domain.usecase.GetTripOriginStationF
 import city.ludos.findmybikes.core.location.domain.usecase.SetTripDestinationStationUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNetworkIdUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase
-import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
 import city.ludos.findmybikes.feature.originlist.view.filterOn
 import city.ludos.findmybikes.feature.triprecap.ui.toDestinationStationUiModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,7 +60,6 @@ import kotlin.collections.map
 internal class DestinationListViewModel(
     val getCurrentMobilityNetworkIdUseCase: GetCurrentMobilityNetworkIdUseCase,
     private val getStationStatusByIdFlowUseCase: GetStationStatusByIdFlowUseCase,
-    private val refreshMobilityNetworkStatusUseCase: RefreshMobilityNetworkStatusUseCase,
     private val setTripDestinationStationUseCase: SetTripDestinationStationUseCase,
     get20BestTripListUseCaseFlow: Get20BestTripListUseCaseFlow,
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
@@ -68,6 +67,7 @@ internal class DestinationListViewModel(
     getTripDestinationStationUseCase: GetTripDestinationStationFlowUseCase,
     private val getRowStylingUseCase: GetRowStylingUseCase,
     private val getFavoriteByIdFlowUseCase: GetFavoriteByIdFlowUseCase,
+    private val isNetworkRequestInFlightUseCase: IsNetworkRequestInFlightUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = DestinationListUiState())
     val uiState: StateFlow<DestinationListUiState> = _uiState.asStateFlow()
@@ -131,6 +131,7 @@ internal class DestinationListViewModel(
         observeTripDestinationStation()
         observeBestTripList()
         observeTripDestination()
+        observeNetworkActivity()
     }
 
     internal fun getRowStyling(
@@ -253,6 +254,15 @@ internal class DestinationListViewModel(
                     previousUiState.copy(
                         mobilityNetworkStationList = stationUiModelList,
                     )
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    private fun observeNetworkActivity() {
+        isNetworkRequestInFlightUseCase()
+            .onEach { isInFlight ->
+                if (isInFlight) {
+                    autoScrollSignal.value = true
                 }
             }.launchIn(viewModelScope)
     }

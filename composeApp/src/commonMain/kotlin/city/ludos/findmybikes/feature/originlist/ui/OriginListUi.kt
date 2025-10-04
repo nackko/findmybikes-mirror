@@ -62,6 +62,7 @@ internal fun OriginListView(
                 getCurrentMobilityNetworkIdUseCase = getKoin().get(),
                 getFavoriteByIdFlowUseCase = getKoin().get(),
                 getTabSelectionFlowUseCase = getKoin().get(),
+                isNetworkRequestInFlightUseCase = getKoin().get(),
             )
         }
 

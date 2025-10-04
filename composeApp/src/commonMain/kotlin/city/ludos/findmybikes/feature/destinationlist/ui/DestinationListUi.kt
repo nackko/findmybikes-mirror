@@ -48,7 +48,6 @@ internal fun DestinationListView(
         viewModel {
             DestinationListViewModel(
                 getRowStylingUseCase = getKoin().get(),
-                refreshMobilityNetworkStatusUseCase = getKoin().get(),
                 setTripDestinationStationUseCase = getKoin().get(),
                 getTripDestinationUseCase = getKoin().get(),
                 getTripDestinationStationUseCase = getKoin().get(),
@@ -57,6 +56,7 @@ internal fun DestinationListView(
                 getTripOriginStationFlowUseCase = getKoin().get(),
                 getCurrentMobilityNetworkIdUseCase = getKoin().get(),
                 getFavoriteByIdFlowUseCase = getKoin().get(),
+                isNetworkRequestInFlightUseCase = getKoin().get(),
             )
         }
 

@@ -10,6 +10,7 @@ package city.ludos.findmybikes.feature.originlist.view
 
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsNetworkRequestInFlightUseCase
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.domain.location.entity.Coordinates
@@ -93,6 +94,7 @@ class OriginListViewModelTest {
                 appStateRepository = appStateRepository,
                 scope = scope,
             )
+        val appStateRepo = FakeEmptyAppStateRepository()
 
         // Single repo backing all trip flows so the VM observes consistent state
         val tripRepo = FakeEmptyLocationRepository(initialDestination = destination)
@@ -101,6 +103,7 @@ class OriginListViewModelTest {
         val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(tripRepo)
         val getTripDestinationStationFlowUseCase = GetTripDestinationStationFlowUseCase(tripRepo)
         val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepository)
+        val isNetworkRequestInFlightUseCase = IsNetworkRequestInFlightUseCase(appStateRepository)
 
         val userOriginRepo =
             if (userOriginSuccess) FakeSuccessLocationRepository() else FakeEmptyLocationRepository()
@@ -131,6 +134,7 @@ class OriginListViewModelTest {
             getRowStylingUseCase = getRowStylingUseCase,
             getFavoriteByIdFlowUseCase = getFavoriteByIdFlowUseCase,
             getTabSelectionFlowUseCase = getTabSelectionFlowUseCase,
+            isNetworkRequestInFlightUseCase = isNetworkRequestInFlightUseCase,
         )
     }
 

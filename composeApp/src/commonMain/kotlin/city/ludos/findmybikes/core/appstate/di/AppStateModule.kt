@@ -14,9 +14,9 @@ import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdU
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
-import city.ludos.findmybikes.core.appstate.domain.usecase.IsCityBikEsRequestInFlightUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsNetworkRequestInFlightUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetIsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
@@ -51,7 +51,7 @@ fun appStateModule() =
             )
         }
         single {
-            IsCityBikEsRequestInFlightUseCase(
+            IsNetworkRequestInFlightUseCase(
                 appStateRepository = get(),
             )
         }

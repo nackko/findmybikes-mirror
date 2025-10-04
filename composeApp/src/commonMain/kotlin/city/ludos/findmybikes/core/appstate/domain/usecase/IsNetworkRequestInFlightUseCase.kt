@@ -11,7 +11,7 @@ import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-class IsCityBikEsRequestInFlightUseCase(
+class IsNetworkRequestInFlightUseCase(
     private val appStateRepository: AppStateRepositoryInterface,
 ) {
     operator fun invoke(): Flow<Boolean> = appStateRepository.isCityBikEsRequestInFlight.distinctUntilChanged()

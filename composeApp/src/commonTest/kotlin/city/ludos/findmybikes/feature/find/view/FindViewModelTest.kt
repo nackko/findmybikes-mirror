@@ -14,9 +14,9 @@ import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdU
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
-import city.ludos.findmybikes.core.appstate.domain.usecase.IsCityBikEsRequestInFlightUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsNetworkRequestInFlightUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetIsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
 import city.ludos.findmybikes.core.domain.UserLocationUpdateException
@@ -277,7 +277,7 @@ class FindViewModelTest {
             getMobilityNetworkStationListAgeDurationUseCase = calculateMobilityNetworkStationListAgeUseCase,
             isMobilityNetworkStatusOutdatedUseCase = isMobilityNetworkStatusOutdatedUseCase,
             refreshMobilityNetworkStatusUseCase = refreshMobilityNetworkStatusUseCase,
-            isCityBikEsRequestInFlightUseCase = IsCityBikEsRequestInFlightUseCase(appStateRepo),
+            isNetworkRequestInFlightUseCase = IsNetworkRequestInFlightUseCase(appStateRepo),
             isFavoriteDestinationFlowUseCase = isFavoriteDestinationFlowUseCase,
             getFavoriteListUseCase = getFavoriteListUseCase,
             isFavoriteListInEditModeUseCase = isFavoriteListInEditModeUseCase,

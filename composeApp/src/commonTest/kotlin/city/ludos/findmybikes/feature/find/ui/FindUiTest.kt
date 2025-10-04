@@ -24,6 +24,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsNetworkRequestInFlightUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
@@ -192,6 +193,7 @@ class FindUiTest : KoinTest {
                             scope = get(),
                         )
                     }
+                    single { IsNetworkRequestInFlightUseCase(appStateRepository = get()) }
 
                     single {
                         OriginListViewModel(
@@ -208,6 +210,7 @@ class FindUiTest : KoinTest {
                             getRowStylingUseCase = get(),
                             getFavoriteByIdFlowUseCase = get(),
                             getTabSelectionFlowUseCase = get(),
+                            isNetworkRequestInFlightUseCase = get(),
                         )
                     }
 

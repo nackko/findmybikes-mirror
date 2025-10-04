@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsNetworkRequestInFlightUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.ORIGIN
@@ -133,6 +134,7 @@ class FindHorizontalPagerTest {
                             getTripDestinationFlowUseCase = get(),
                         )
                     }
+                    single { IsNetworkRequestInFlightUseCase(appStateRepository = get()) }
 
                     // Origin tab VM — updated constructor
                     single {
@@ -150,6 +152,7 @@ class FindHorizontalPagerTest {
                             getRowStylingUseCase = get(),
                             getFavoriteByIdFlowUseCase = get(),
                             getTabSelectionFlowUseCase = get(),
+                            isNetworkRequestInFlightUseCase = get(),
                         )
                     }
                 },

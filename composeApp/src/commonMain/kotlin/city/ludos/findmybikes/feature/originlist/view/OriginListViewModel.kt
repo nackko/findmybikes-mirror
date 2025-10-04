@@ -13,6 +13,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsNetworkRequestInFlightUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
@@ -80,6 +81,7 @@ internal class OriginListViewModel(
     private val getRowStylingUseCase: GetRowStylingUseCase,
     private val getFavoriteByIdFlowUseCase: GetFavoriteByIdFlowUseCase,
     private val getTabSelectionFlowUseCase: GetTabSelectionFlowUseCase,
+    private val isNetworkRequestInFlightUseCase: IsNetworkRequestInFlightUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = OriginListUiState())
     val uiState: StateFlow<OriginListUiState> = _uiState.asStateFlow()
@@ -146,6 +148,7 @@ internal class OriginListViewModel(
         observeBestTripList()
         observeTripDestination()
         observeTabSelection()
+        observeNetworkActivity()
     }
 
     internal fun getRowStyling(
@@ -224,6 +227,20 @@ internal class OriginListViewModel(
             .onEach { originStation ->
                 if (originStation == null) {
                     autoScrollSignal.value = true
+                } else if (autoScrollSignal.value) {
+                    isRouletteScrollReady.filter { isReady -> isReady }.first()
+
+                    val tripUiList =
+                        _uiState.filter { list -> list.mobilityNetworkStationList.isNotEmpty() }.first().mobilityNetworkStationList
+
+                    val destinationIndex =
+                        tripUiList
+                            .indexOfFirst { model ->
+                                model.id == originStation.id
+                            }
+                    _uiEventChannel.send(ScrollRoulette(targetIndex = destinationIndex))
+
+                    autoScrollSignal.value = false
                 }
 
                 _uiState.update { prev ->
@@ -300,6 +317,15 @@ internal class OriginListViewModel(
                     previousUiState.copy(
                         mobilityNetworkStationList = stationUiModelList,
                     )
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    private fun observeNetworkActivity() {
+        isNetworkRequestInFlightUseCase()
+            .onEach { isInFlight ->
+                if (isInFlight) {
+                    autoScrollSignal.value = true
                 }
             }.launchIn(viewModelScope)
     }

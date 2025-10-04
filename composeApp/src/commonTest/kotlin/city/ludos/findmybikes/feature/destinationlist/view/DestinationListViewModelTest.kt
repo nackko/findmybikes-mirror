@@ -8,6 +8,7 @@
 package city.ludos.findmybikes.feature.destinationlist.view
 
 import androidx.lifecycle.viewModelScope
+import city.ludos.findmybikes.core.appstate.domain.usecase.IsNetworkRequestInFlightUseCase
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
 import city.ludos.findmybikes.core.domain.location.entity.Address
@@ -115,6 +116,11 @@ class DestinationListViewModelTest {
                     getTripDestinationFlowUseCase = getTripDestinationFlow,
                 )
 
+                val isNetworkRequestInFlightUseCase =
+                    IsNetworkRequestInFlightUseCase(
+                        appStateRepository = appStateRepo,
+                    )
+
                 val bestTripFlowUseCase =
                     Get20BestTripListUseCaseFlow(
                         getUserOriginFlowUseCase = getUserOrigin,
@@ -135,7 +141,6 @@ class DestinationListViewModelTest {
                     DestinationListViewModel(
                         getCurrentMobilityNetworkIdUseCase = getCurrentMobilityNetworkId,
                         getStationStatusByIdFlowUseCase = getStationStatus,
-                        refreshMobilityNetworkStatusUseCase = refresh,
                         setTripDestinationStationUseCase = setTripDestinationStation,
                         get20BestTripListUseCaseFlow = bestTripFlowUseCase,
                         getTripDestinationUseCase = getTripDestinationFlow,
@@ -143,6 +148,7 @@ class DestinationListViewModelTest {
                         getTripDestinationStationUseCase = getTripDestinationStationFlow,
                         getRowStylingUseCase = getRowStyling,
                         getFavoriteByIdFlowUseCase = getFavoriteById,
+                        isNetworkRequestInFlightUseCase = isNetworkRequestInFlightUseCase,
                     )
 
                 try {
@@ -180,6 +186,7 @@ class DestinationListViewModelTest {
                 val getStationStatus = GetStationStatusByIdFlowUseCase(mobilityRepo)
 
                 val locRepo = FakeEmptyLocationRepository()
+                val appStateRepo = FakeEmptyAppStateRepository()
 
                 val destination =
                     TripStep.Destination.DestinationAddress(
@@ -220,6 +227,11 @@ class DestinationListViewModelTest {
                         scope = backgroundScope,
                     )
 
+                val isNetworkRequestInFlightUseCase =
+                    IsNetworkRequestInFlightUseCase(
+                        appStateRepository = appStateRepo,
+                    )
+
                 val favRepo =
                     FakeFavoriteRepository { dest ->
                         favoriteFor(details.id, dest)
@@ -232,12 +244,6 @@ class DestinationListViewModelTest {
                     DestinationListViewModel(
                         getCurrentMobilityNetworkIdUseCase = getCurrentMobilityNetworkId,
                         getStationStatusByIdFlowUseCase = getStationStatus,
-                        refreshMobilityNetworkStatusUseCase =
-                            RefreshMobilityNetworkStatusUseCase(
-                                mobilityRepo,
-                                FakeEmptyAppStateRepository(),
-                                scope = TestScope(dispatcher),
-                            ),
                         setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locRepo),
                         get20BestTripListUseCaseFlow = bestTripFlowUseCase,
                         getTripDestinationUseCase = getDestFlow,
@@ -245,6 +251,7 @@ class DestinationListViewModelTest {
                         getTripDestinationStationUseCase = getDestStationFlow,
                         getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy()),
                         getFavoriteByIdFlowUseCase = GetFavoriteByIdFlowUseCase(favRepo),
+                        isNetworkRequestInFlightUseCase = isNetworkRequestInFlightUseCase,
                     )
 
                 advanceUntilIdle()
@@ -280,6 +287,7 @@ class DestinationListViewModelTest {
                 val getStationStatus = GetStationStatusByIdFlowUseCase(mobilityRepo)
 
                 val locRepo = FakeEmptyLocationRepository()
+                val appStateRepo = FakeEmptyAppStateRepository()
                 val destination =
                     TripStep.Destination.DestinationPlace(
                         coordinates = Coordinates(10.0, 11.0),
@@ -292,6 +300,10 @@ class DestinationListViewModelTest {
                 val getDestStationFlow = GetTripDestinationStationFlowUseCase(locRepo)
                 val getOriginStationFlow = GetTripOriginStationFlowUseCase(locRepo)
                 val getUserOrigin = GetUserOriginFlowUseCase(FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0))))
+                val isNetworkRequestInFlightUseCase =
+                    IsNetworkRequestInFlightUseCase(
+                        appStateRepository = appStateRepo,
+                    )
 
                 GetTripFlowUseCase(
                     getUserOriginFlowUseCase = getUserOrigin,
@@ -314,12 +326,6 @@ class DestinationListViewModelTest {
                     DestinationListViewModel(
                         getCurrentMobilityNetworkIdUseCase = getCurrentMobilityNetworkId,
                         getStationStatusByIdFlowUseCase = getStationStatus,
-                        refreshMobilityNetworkStatusUseCase =
-                            RefreshMobilityNetworkStatusUseCase(
-                                mobilityRepo,
-                                FakeEmptyAppStateRepository(),
-                                scope = TestScope(dispatcher),
-                            ),
                         setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locRepo),
                         get20BestTripListUseCaseFlow = bestTripFlowUseCase,
                         getTripDestinationUseCase = getDestFlow,
@@ -327,6 +333,7 @@ class DestinationListViewModelTest {
                         getTripDestinationStationUseCase = getDestStationFlow,
                         getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy()),
                         getFavoriteByIdFlowUseCase = GetFavoriteByIdFlowUseCase(favRepo),
+                        isNetworkRequestInFlightUseCase = isNetworkRequestInFlightUseCase,
                     )
 
                 advanceUntilIdle()
@@ -362,6 +369,7 @@ class DestinationListViewModelTest {
                 val getStationStatus = GetStationStatusByIdFlowUseCase(mobilityRepo)
 
                 val locRepo = FakeEmptyLocationRepository()
+                val appStateRepo = FakeEmptyAppStateRepository()
 
                 val destination =
                     TripStep.Destination.DestinationPlace(
@@ -382,6 +390,10 @@ class DestinationListViewModelTest {
                 val getDestFlow = GetTripDestinationFlowUseCase(locRepo)
                 val getDestStationFlow = GetTripDestinationStationFlowUseCase(locRepo)
                 val getOriginStationFlow = GetTripOriginStationFlowUseCase(locRepo)
+                val isNetworkRequestInFlightUseCase =
+                    IsNetworkRequestInFlightUseCase(
+                        appStateRepository = appStateRepo,
+                    )
 
                 val getUserOrigin = GetUserOriginFlowUseCase(FakeSuccessLocationRepository(Result.success(Coordinates(0.0, 0.0))))
 
@@ -407,12 +419,6 @@ class DestinationListViewModelTest {
                     DestinationListViewModel(
                         getCurrentMobilityNetworkIdUseCase = getCurrentMobilityNetworkId,
                         getStationStatusByIdFlowUseCase = getStationStatus,
-                        refreshMobilityNetworkStatusUseCase =
-                            RefreshMobilityNetworkStatusUseCase(
-                                mobilityRepo,
-                                FakeEmptyAppStateRepository(),
-                                scope = TestScope(dispatcher),
-                            ),
                         setTripDestinationStationUseCase = SetTripDestinationStationUseCase(locRepo),
                         get20BestTripListUseCaseFlow = bestTripFlowUseCase,
                         getTripDestinationUseCase = getDestFlow,
@@ -420,6 +426,7 @@ class DestinationListViewModelTest {
                         getTripDestinationStationUseCase = getDestStationFlow,
                         getRowStylingUseCase = GetRowStylingUseCase(FakeRowStylingStrategy()),
                         getFavoriteByIdFlowUseCase = getFavoriteById,
+                        isNetworkRequestInFlightUseCase = isNetworkRequestInFlightUseCase,
                     )
 
                 // Initially false and header shows destination name

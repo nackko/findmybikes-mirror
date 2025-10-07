@@ -20,7 +20,7 @@
             targetLang = langParam;
         } else {
             // Detect browser language
-            const browserLang = navigator.language || navigator.userLanguage;
+            const browserLang = navigator.language;
             const langCode = browserLang.split('-')[0].toLowerCase();
 
             // Use browser language if supported, otherwise default

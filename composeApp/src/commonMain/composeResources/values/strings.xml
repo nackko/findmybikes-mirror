@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <resources>
+  <string name="about_item_collapse_button_content_description">Collapse</string>
+  <string name="about_item_expand_button_content_description">Expand</string>
+  <string name="about_notices">notices</string>
   <string name="add_favorite_button_content_description">Add to favorites</string>
   <string name="app_name">#findmybikes</string>
   <string name="cancel_favorite_list_edition_button_content_description">Cancel favorite list edition changes</string>
@@ -31,6 +34,7 @@
   <string name="no_favorite">No Favorites</string>
   <!-- Displayed when the search query string does not yield any results -->
   <string name="no_search_result">No results</string>
+  <string name="ok">ok</string>
   <!-- Label on the open settings button for location permission -->
   <string name="open_settings">Open settings</string>
   <!-- attribution for nominatim -->

@@ -28,7 +28,6 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue.Expanded
 import androidx.compose.material3.SheetValue.Hidden
 import androidx.compose.material3.SheetValue.PartiallyExpanded
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberStandardBottomSheetState
@@ -44,7 +43,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment.Companion.Center
-import androidx.compose.ui.Alignment.Companion.TopCenter
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
@@ -63,6 +61,7 @@ import city.ludos.findmybikes.core.design.layout.Padding.Small
 import city.ludos.findmybikes.core.design.layout.Size
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
+import city.ludos.findmybikes.feature.aboutsheet.ui.AboutSheetView
 import city.ludos.findmybikes.feature.destinationsheet.ui.DestinationSheetView
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.SearchResultId
@@ -227,7 +226,7 @@ internal fun FindView(modifier: Modifier = Modifier) {
         onFavoriteClick = viewModel::onFavoriteClick,
         onAppBarInfoButtonClick = viewModel::onAppBarInfoButtonClick,
         bottomSheetScaffoldState = bottomSheetState,
-        isInfoSheetVisible = uiState.isInfoSheetVisible,
+        isAboutSheetVisible = uiState.isInfoSheetVisible,
         infoSheetScaffoldState = infoSheetState,
         hideBottomSheet = {
             focusManager.clearFocus()
@@ -285,7 +284,7 @@ internal fun FindUi(
     hideInfoSheet: () -> Unit,
     bottomSheetScaffoldState: BottomSheetScaffoldState,
     infoSheetScaffoldState: SheetState,
-    isInfoSheetVisible: Boolean,
+    isAboutSheetVisible: Boolean,
     onTabSelected: (TabSelection) -> Unit,
     onSearchResultClick: (SearchResultId) -> Unit,
     onSearchFieldFocusChange: (Boolean) -> Unit,
@@ -464,26 +463,20 @@ internal fun FindUi(
                         }
                     }
                 }
-                if (isInfoSheetVisible) {
-                    ModalBottomSheet(
-                        onDismissRequest = hideInfoSheet,
-                        containerColor = MaterialTheme.colorScheme.inverseSurface,
-                        content = {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize(),
-                                contentAlignment = TopCenter,
-                            ) {
-                                Text(
-                                    text = "Coming soon",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                )
-                            }
-                        },
-                        sheetState = infoSheetScaffoldState,
-                    )
-                }
+            }
+        }
+
+        if (isAboutSheetVisible) {
+            ModalBottomSheet(
+                onDismissRequest = hideInfoSheet,
+                containerColor = MaterialTheme.colorScheme.inverseSurface,
+                sheetState = infoSheetScaffoldState,
+            ) {
+                AboutSheetView(
+                    modifier =
+                        Modifier
+                            .fillMaxSize(),
+                )
             }
         }
     }

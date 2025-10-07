@@ -10,6 +10,7 @@ package city.ludos.findmybikes.core.appstate.di
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.data.repository.AppStateRepository
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetDependencyListUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
@@ -31,6 +32,7 @@ fun appStateModule() =
         single<AppStateRepositoryInterface> {
             AppStateRepository(
                 appStateDataSource = get(),
+                dependencyDataSource = get(),
                 cityBikEsRequestCounter = get(),
                 scope = get(),
             )
@@ -68,4 +70,5 @@ fun appStateModule() =
                 setTripOriginStationUseCase = get(),
             )
         }
+        single { GetDependencyListUseCase(appStateRepository = get()) }
     }

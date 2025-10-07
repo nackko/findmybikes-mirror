@@ -11,7 +11,9 @@ import city.ludos.findmybikes.core.annotation.KoverExclude
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.heart_in_circle
 import findmybikes.composeapp.generated.resources.icon_arrow_loop
+import findmybikes.composeapp.generated.resources.icon_arrow_pointing_down
 import findmybikes.composeapp.generated.resources.icon_arrow_pointing_right
+import findmybikes.composeapp.generated.resources.icon_arrow_pointing_up
 import findmybikes.composeapp.generated.resources.icon_arrow_pointing_up_and_down
 import findmybikes.composeapp.generated.resources.icon_bike
 import findmybikes.composeapp.generated.resources.icon_bike_dashed
@@ -49,6 +51,10 @@ object Icons {
         val clear = Res.drawable.icon_cross
 
         val refresh = Res.drawable.icon_arrow_loop
+
+        val expand = Res.drawable.icon_arrow_pointing_down
+
+        val collapse = Res.drawable.icon_arrow_pointing_up
 
         object Favorite {
             val add = Res.drawable.icon_heart_outline

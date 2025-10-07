@@ -21,6 +21,7 @@ import javax.crypto.spec.SecretKeySpec
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.about.libraries)
     alias(libs.plugins.android.application)
     alias(libs.plugins.buildKonfig)
     alias(libs.plugins.compose.multiplatform)
@@ -144,10 +145,11 @@ kotlin {
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)
-            implementation(compose.material3)
             implementation(compose.ui)
             implementation(compose.components.resources)
             implementation(compose.components.uiToolingPreview)
+            implementation(libs.compose.material3)
+            implementation(libs.about.libraries.core)
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.calf.permissions)
@@ -206,6 +208,13 @@ sqldelight {
             dialect(libs.sqldelight.dialect)
             srcDirs("src/commonMain/sqldelight")
         }
+    }
+}
+
+aboutLibraries {
+    export {
+        outputFile = file("src/commonMain/composeResources/files/aboutlibraries.json")
+        variant = "release"
     }
 }
 

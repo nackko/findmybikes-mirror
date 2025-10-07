@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <resources>
+  <string name="about_item_collapse_button_content_description">Réduire</string>
+  <string name="about_item_expand_button_content_description">Agrandir</string>
+  <string name="about_notices">notices</string>
   <string name="add_favorite_button_content_description">Ajouter aux favoris</string>
   <string name="app_name">#vélocalise</string>
   <string name="cancel_favorite_list_edition_button_content_description">Annuler les changements à la liste de favoris</string>
@@ -31,6 +34,7 @@
   <string name="no_favorite">Aucun Favoris</string>
   <!-- Displayed when the search query string does not yield any results -->
   <string name="no_search_result">Pas de résultats</string>
+  <string name="ok">ok</string>
   <!-- Label on the open settings button for location permission -->
   <string name="open_settings">Aller aux paramètres</string>
   <!-- attribution for nominatim -->

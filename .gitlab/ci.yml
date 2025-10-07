@@ -217,6 +217,7 @@ build-android-aab:
   script:
     - echo "🛠️ Building version $VERSION_NAME with code $VERSION_CODE"
     - chmod +x ./gradlew
+    - ./gradlew exportLibraryDefinitions
     - ./gradlew bundleRelease
   after_script:
     - |
@@ -281,6 +282,7 @@ build-ios-ipa:
       echo "🛠️ Archiving version $VERSION_NAME with code $VERSION_CODE"
       set -euo pipefail
       chmod +x ./gradlew
+      ./gradlew exportLibraryDefinitions
       ./gradlew decryptIosSigningAssets --no-configuration-cache
 
       security delete-keychain "$KEYCHAIN_NAME" 2>/dev/null || true

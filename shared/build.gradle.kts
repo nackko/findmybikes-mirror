@@ -16,7 +16,7 @@ plugins {
 kotlin {
     androidLibrary {
         namespace = "city.ludos.findmybikes.shared"
-        compileSdk = 35
+        compileSdk = 36
         minSdk = 24
 
         withHostTestBuilder {}.configure {}

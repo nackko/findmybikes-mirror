@@ -7,6 +7,7 @@
 
 package city.ludos.findmybikes.fake.core.appstate.data.repository
 
+import city.ludos.findmybikes.core.domain.appstate.entity.Dependency
 import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility
 import city.ludos.findmybikes.core.domain.appstate.entity.DestinationSheetVisibility.HIDDEN
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
@@ -64,6 +65,8 @@ internal class FakeEmptyAppStateRepository(
     override suspend fun discardPendingFavoriteChanges() {
         _pendingFavoriteChanges.value = null
     }
+
+    override suspend fun getDependencyList(): List<Dependency> = emptyList()
 
     override fun hasPendingFavoriteChanges(): Flow<Boolean> = _pendingFavoriteChanges.map { it != null }
 

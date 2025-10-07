@@ -12,6 +12,7 @@ import org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask
 plugins {
     // this is necessary to avoid the plugins to be loaded multiple times
     // in each subproject's classloader
+    alias(libs.plugins.about.libraries) apply false
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.multiplatform.library) apply false
     alias(libs.plugins.buildKonfig) apply false
@@ -77,6 +78,7 @@ sonar {
 
                 "**/city/ludos/findmybikes/core/design/theme/Theme.kt" + "," +
                 "**/navigation/**" + "," +
+                "**/aboutsheet/**" + "," +
                 "**/city/ludos/findmybikes/feature/find/view/FindNavigation.kt" + "," +
                 "**/city/ludos/findmybikes/MainActivity.kt" + "," +
                 "**/city/ludos/findmybikes/MainViewController.kt" + "," +

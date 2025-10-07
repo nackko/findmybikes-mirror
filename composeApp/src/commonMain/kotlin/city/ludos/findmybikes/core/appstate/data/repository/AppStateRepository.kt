@@ -8,6 +8,8 @@
 package city.ludos.findmybikes.core.appstate.data.repository
 
 import city.ludos.findmybikes.core.appstate.data.datasource.AppStateDataSource
+import city.ludos.findmybikes.core.appstate.data.datasource.DependencyDataSource
+import city.ludos.findmybikes.core.domain.appstate.entity.Dependency
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection.DESTINATION
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
@@ -28,6 +30,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalTime::class)
 class AppStateRepository(
     private val appStateDataSource: AppStateDataSource,
+    private val dependencyDataSource: DependencyDataSource,
     cityBikEsRequestCounter: ActiveNetworkRequestCounter,
     scope: CoroutineScope,
 ) : AppStateRepositoryInterface {
@@ -60,6 +63,8 @@ class AppStateRepository(
     override suspend fun discardPendingFavoriteChanges() {
         _pendingFavoriteChanges.value = null
     }
+
+    override suspend fun getDependencyList(): List<Dependency> = dependencyDataSource.fetchDependencies()
 
     override fun hasPendingFavoriteChanges(): Flow<Boolean> = _pendingFavoriteChanges.map { it != null }
 

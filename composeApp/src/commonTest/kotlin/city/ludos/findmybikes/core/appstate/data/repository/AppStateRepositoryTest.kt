@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.appstate.data.repository
 
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.fake.core.appstate.data.datasource.FakeInMemoryAppStateDataSource
+import city.ludos.findmybikes.fake.core.appstate.data.datasource.FakeInMemoryDependencyDataSource
 import city.ludos.findmybikes.framework.network.ActiveNetworkRequestCounter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -27,10 +28,12 @@ import kotlin.time.Instant
 class AppStateRepositoryTest {
     private fun newRepo(
         ds: FakeInMemoryAppStateDataSource = FakeInMemoryAppStateDataSource(),
+        deps: FakeInMemoryDependencyDataSource = FakeInMemoryDependencyDataSource(),
         counter: ActiveNetworkRequestCounter = ActiveNetworkRequestCounter(),
         scope: CoroutineScope,
     ) = AppStateRepository(
         appStateDataSource = ds,
+        dependencyDataSource = deps,
         cityBikEsRequestCounter = counter,
         scope = scope,
     )

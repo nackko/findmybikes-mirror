@@ -7,6 +7,7 @@
 
 package city.ludos.findmybikes.core.domain.appstate.repository
 
+import city.ludos.findmybikes.core.domain.appstate.entity.Dependency
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.FavoriteId
@@ -32,6 +33,8 @@ interface AppStateRepositoryInterface {
     suspend fun setPendingFavoriteChanges(favoriteList: List<Favorite>)
 
     suspend fun discardPendingFavoriteChanges()
+
+    suspend fun getDependencyList(): List<Dependency>
 
     fun hasPendingFavoriteChanges(): Flow<Boolean>
 

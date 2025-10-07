@@ -475,7 +475,7 @@ internal fun FindUi(
                 AboutSheetView(
                     modifier =
                         Modifier
-                            .fillMaxSize(),
+                            .fillMaxWidth(),
                 )
             }
         }

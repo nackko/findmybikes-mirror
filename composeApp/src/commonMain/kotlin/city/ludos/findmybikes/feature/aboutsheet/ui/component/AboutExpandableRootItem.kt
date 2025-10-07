@@ -8,9 +8,13 @@
 package city.ludos.findmybikes.feature.aboutsheet.ui.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.times
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.design.layout.Padding
+import city.ludos.findmybikes.feature.aboutsheet.ui.AboutExpandableItemUiModel
 import city.ludos.findmybikes.feature.aboutsheet.ui.AboutExpandableItemUiModel.AboutDependencyRootItemUiModel
 import city.ludos.findmybikes.feature.aboutsheet.ui.AboutExpandableItemUiModel.AboutRootExpandableItemUiModel
 import city.ludos.findmybikes.feature.aboutsheet.ui.LicenseName
@@ -24,7 +28,7 @@ internal fun AboutExpandableRootItem(
     model: AboutRootExpandableItemUiModel,
     level: Int,
     expandedIds: Set<String>,
-    onToggle: (String) -> Unit,
+    onClick: (String) -> Unit,
     onLicenseClick: (LicenseName, LicenseText) -> Unit,
 ) {
     AboutExpandableItem(
@@ -32,28 +36,39 @@ internal fun AboutExpandableRootItem(
         model = model,
         level = level,
         expandedIds = expandedIds,
-        onClick = onToggle,
+        onClick = onClick,
         childrenContent = {
             Column {
                 model.childrenList.forEach { child ->
-                    if (child is AboutDependencyRootItemUiModel) {
-                        AboutDependencyRootItem(
-                            model = child,
-                            level = 1,
-                            onLicenseClick = onLicenseClick,
-                        )
+                    when (child) {
+                        is AboutDependencyRootItemUiModel -> {
+                            AboutDependencyRootItem(
+                                model = child,
+                                level = 1,
+                                onLicenseClick = onLicenseClick,
+                            )
+                        }
+                        is AboutExpandableItemUiModel.AboutThanksItemUiModel -> {
+                            AboutThanksItem(
+                                modifier =
+                                    Modifier
+                                        .padding(horizontal = 2 * INDENT_SIZE)
+                                        .padding(vertical = Padding.Small.M),
+                                model = child,
+                            )
+                        }
+                        is AboutRootExpandableItemUiModel,
+                        is AboutExpandableItemUiModel.AboutDependencyLeafItemUiModel,
+                        -> {
+                            throw IllegalArgumentException("Unsupported about root item child type: ${child::class.simpleName}")
+                        }
                     }
                 }
             }
         },
     ) {
         AboutExpandableRootItemContent(
-            title =
-                if (model.nameResource != null) {
-                    stringResource(resource = model.nameResource)
-                } else {
-                    ""
-                },
+            title = stringResource(resource = model.nameResource),
         )
     }
 }

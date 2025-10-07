@@ -9,6 +9,7 @@ package city.ludos.findmybikes.core.design.graphic
 
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import findmybikes.composeapp.generated.resources.Res
+import findmybikes.composeapp.generated.resources.app_logo
 import findmybikes.composeapp.generated.resources.heart_in_circle
 import findmybikes.composeapp.generated.resources.icon_arrow_loop
 import findmybikes.composeapp.generated.resources.icon_arrow_pointing_down
@@ -37,11 +38,13 @@ import findmybikes.composeapp.generated.resources.icon_pin_down
 import findmybikes.composeapp.generated.resources.icon_pin_favorite
 import findmybikes.composeapp.generated.resources.icon_pin_search
 import findmybikes.composeapp.generated.resources.icon_pin_up
+import findmybikes.composeapp.generated.resources.icon_triangle_pointing_right
 import findmybikes.composeapp.generated.resources.icon_two_horizontal_lines
 import findmybikes.composeapp.generated.resources.icon_walk
 
 @KoverExclude
 object Icons {
+    val appLogo = Res.drawable.app_logo
     val favoriteBackground = Res.drawable.heart_in_circle
 
     object Action {
@@ -55,6 +58,8 @@ object Icons {
         val expand = Res.drawable.icon_arrow_pointing_down
 
         val collapse = Res.drawable.icon_arrow_pointing_up
+
+        val openLink = Res.drawable.icon_arrow_pointing_right
 
         object Favorite {
             val add = Res.drawable.icon_heart_outline
@@ -71,7 +76,7 @@ object Icons {
 
     object Roulette {
         val scroll = Res.drawable.icon_arrow_pointing_up_and_down
-        val startRowHighlighter = Res.drawable.icon_arrow_pointing_right
+        val startRowHighlighter = Res.drawable.icon_triangle_pointing_right
         val zoomIn = Res.drawable.icon_magnifying_plus
         val zoomOut = Res.drawable.icon_magnifying_minus
     }

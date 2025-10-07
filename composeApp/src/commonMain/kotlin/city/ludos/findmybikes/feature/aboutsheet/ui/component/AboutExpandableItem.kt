@@ -39,7 +39,7 @@ internal fun AboutExpandableItem(
     content: @Composable RowScope.() -> Unit,
 ) {
     val isExpanded = expandedIds.contains(model.id)
-    val indentation = level * Padding.Small.S
+    val indentation = level * INDENT_SIZE
 
     Row(
         modifier =
@@ -54,12 +54,10 @@ internal fun AboutExpandableItem(
         verticalAlignment = CenterVertically,
     ) {
         content()
-
-        if (model.hasChildren) {
-            AboutExpandableItemIcon(
-                isExpanded = isExpanded,
-            )
-        }
+        AboutExpandableItemIcon(
+            isExpandable = model.hasChildren,
+            isExpanded = isExpanded,
+        )
     }
 
     AnimatedVisibility(
@@ -72,3 +70,5 @@ internal fun AboutExpandableItem(
 
     HorizontalDivider()
 }
+
+internal val INDENT_SIZE = Padding.Small.S

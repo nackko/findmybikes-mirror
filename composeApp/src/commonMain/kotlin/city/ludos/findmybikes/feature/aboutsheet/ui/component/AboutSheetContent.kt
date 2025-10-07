@@ -7,6 +7,8 @@
 
 package city.ludos.findmybikes.feature.aboutsheet.ui.component
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import city.ludos.findmybikes.core.annotation.KoverExclude
@@ -21,8 +23,13 @@ internal fun AboutSheetContent(
     dependencyList: List<AboutExpandableItemUiModel>,
     onLicenseClick: (LicenseName, LicenseText) -> Unit,
 ) {
+    AboutSheetAppDetails(
+        modifier =
+            modifier
+                .fillMaxWidth(),
+    )
     AboutSheetExpandableList(
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         dependencyList = dependencyList,
         onLicenseClick = onLicenseClick,
     )

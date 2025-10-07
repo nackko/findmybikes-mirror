@@ -1,8 +1,23 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <resources>
+  <string name="about_cities">Villes</string>
+  <string name="about_feedback">Rétroaction</string>
+  <string name="about_feedback_email_subject">J'ai des questions, commentaires ou menaces au sujet de la version</string>
   <string name="about_item_collapse_button_content_description">Réduire</string>
   <string name="about_item_expand_button_content_description">Agrandir</string>
-  <string name="about_notices">notices</string>
+  <string name="about_item_open_link_button_content_description">Ouvrir le lien</string>
+  <string name="about_notices">Notices</string>
+  <string name="about_privacy">Vie Privée</string>
+  <string name="about_review">Évaluer</string>
+  <string name="about_source">Code Source</string>
+  <string name="about_thks">Remerciements</string>
+  <string name="about_thks_eskerda_reason">Pour l'api super géniale et l'idée originale d'une application de vélopartage avec plus qu'une carte.</string>
+  <string name="about_thks_issa_reason">Pour les longs appels, le soutien et les encouragements.</string>
+  <string name="about_thks_julien_reason">Pour les partages super géniaux et les tests Européens.</string>
+  <string name="about_thks_manue_reason">Pour le relai de messages vocaux et le soutien inconditionnel à travers les années.</string>
+  <string name="about_thks_testers_name">Tous mes testeurs</string>
+  <string name="about_thks_testers_reason">Pour les cycles CPU et les rapports de bug.</string>
+  <string name="about_thks_tim_reason">Pour les marches, les rires, les nombreuses sessions TestFlight, les tests jetset et les excellents conseils ui/ux.</string>
   <string name="add_favorite_button_content_description">Ajouter aux favoris</string>
   <string name="app_name">#vélocalise</string>
   <string name="cancel_favorite_list_edition_button_content_description">Annuler les changements à la liste de favoris</string>

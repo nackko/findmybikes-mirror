@@ -164,7 +164,7 @@ tasks.register<Exec>("archiveIos") {
         "-configuration", "Release",
         "clean", "archive",
         "-archivePath", "$projectDir/composeApp/build/outputs/archive-final/release/iosApp.xcarchive",
-        "MARKETING_VERSION=${System.getenv("VERSION_NAME") ?: "local_build"}",
+        "MARKETING_VERSION=${System.getenv("VERSION_NAME") ?: "0.0.0"}",
         "CURRENT_PROJECT_VERSION=${System.getenv("VERSION_CODE") ?: "1"}"
     )
 }

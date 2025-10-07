@@ -1,8 +1,23 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <resources>
+  <string name="about_cities">Cities</string>
+  <string name="about_feedback">Feedback</string>
+  <string name="about_feedback_email_subject">I have questions, comments, or threats about version</string>
   <string name="about_item_collapse_button_content_description">Collapse</string>
   <string name="about_item_expand_button_content_description">Expand</string>
-  <string name="about_notices">notices</string>
+  <string name="about_item_open_link_button_content_description">Open link</string>
+  <string name="about_notices">Notices</string>
+  <string name="about_privacy">Privacy</string>
+  <string name="about_review">Review</string>
+  <string name="about_source">Source Code</string>
+  <string name="about_thks">Thanks</string>
+  <string name="about_thks_eskerda_reason">For the awesome api and original idea of a bike share app with more than a map.</string>
+  <string name="about_thks_issa_reason">For the long calls, the support and the cheers.</string>
+  <string name="about_thks_julien_reason">For the super awesome sharing and early European testing.</string>
+  <string name="about_thks_manue_reason">For the voice messages relay and unwavering support throughout the years.</string>
+  <string name="about_thks_testers_name">All my testers</string>
+  <string name="about_thks_testers_reason">For the CPU cycles and crash reports.</string>
+  <string name="about_thks_tim_reason">For the walks, the laughs, the numerous TestFlight sessions, jet set testing and great ux/ui advice.</string>
   <string name="add_favorite_button_content_description">Add to favorites</string>
   <string name="app_name">#findmybikes</string>
   <string name="cancel_favorite_list_edition_button_content_description">Cancel favorite list edition changes</string>

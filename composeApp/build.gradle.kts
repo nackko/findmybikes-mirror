@@ -271,7 +271,7 @@ loadEnvironment()
 buildkonfig {
 
     println("💡 BuildKonfig setup...")
-    val versionName = getEnvVar("VERSION_NAME") ?: "local_build"
+    val versionName = getEnvVar("VERSION_NAME") ?: "0.0.0"
     val citybikEsBaseUrl = getEnvVar(key = "CITYBIK_ES_BASE_URL")
     val nominatimBaseUrl = getEnvVar(key = "NOMINATIM_BASE_URL")
     val hereBaseUrl = getEnvVar(key = "HERE_BASE_URL")
@@ -512,7 +512,7 @@ android {
             libs.versions.android.targetSdk
                 .get()
                 .toInt()
-        versionName = getEnvVar("VERSION_NAME") ?: "local_build"
+        versionName = getEnvVar("VERSION_NAME") ?: "0.0.0"
         versionCode = getEnvVar("VERSION_CODE")?.toIntOrNull() ?: 1
     }
     packaging {

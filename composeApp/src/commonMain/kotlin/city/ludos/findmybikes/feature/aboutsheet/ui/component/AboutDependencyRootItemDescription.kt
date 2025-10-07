@@ -11,7 +11,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import city.ludos.findmybikes.core.annotation.KoverExclude
+import city.ludos.findmybikes.core.design.theme.Alpha.SIXTY_PERCENT
 
 @KoverExclude
 @Composable
@@ -20,7 +22,9 @@ internal fun AboutDependencyLeafItemDescription(
     description: String,
 ) {
     Text(
-        modifier = modifier,
+        modifier =
+            modifier
+                .alpha(SIXTY_PERCENT),
         text = description,
         style = MaterialTheme.typography.bodyMedium,
     )

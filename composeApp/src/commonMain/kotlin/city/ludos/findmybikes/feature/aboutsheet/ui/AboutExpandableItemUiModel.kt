@@ -46,7 +46,7 @@ sealed class AboutExpandableItemUiModel(
         override val id: String,
         open val name: String,
         open val reasonResource: StringResource,
-        open val webUrl: String? = null,
+        open val websiteUrl: String? = null,
     ) : AboutExpandableItemUiModel(id = id, childrenList = emptyList()) {
         @KoverExclude
         data class Tim(
@@ -81,7 +81,7 @@ sealed class AboutExpandableItemUiModel(
             override val id: String = THANKS_ESKERDA,
             override val name: String = THANKS_ESKERDA,
             override val reasonResource: StringResource = Res.string.about_thks_eskerda_reason,
-            override val webUrl: String? = "https://eskerda.com/",
+            override val websiteUrl: String? = "https://eskerda.com/",
         ) : AboutThanksItemUiModel(id = id, name = name, reasonResource = reasonResource)
 
         @KoverExclude

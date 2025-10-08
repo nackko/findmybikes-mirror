@@ -1,26 +1,208 @@
-This is a Kotlin Multiplatform project targeting Android, iOS, Web, Desktop, Server.
+It's been said that a long time ago, *there was an app called [#findmybikes](https://github.com/nackko/findmybikes "null").*
 
-* `/composeApp` is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - `commonMain` is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    `iosMain` would be the right folder for such calls.
+~~The passing of time~~ Forgetting to reply to an email led to the closing of the associated developer account and vanishing of [store presence](https://web.archive.org/web/20170228022425/https://play.google.com/store/apps/details?id=com.ludoscity.findmybikes).
 
-* `/iosApp` contains iOS applications. Even if you’re sharing your UI with Compose Multiplatform, 
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+**But the question remained: why do we have to use more than a single tap to find our bikes?**
 
-* `/server` is for the Ktor server application.
+In the never ending quest for an answer to this question, the Universe 🧟 brought it back from the dead 🧟 so...
 
-* `/shared` is for the code that will be shared between all targets in the project.
-  The most important subfolder is `commonMain`. If preferred, you can add code to the platform-specific folders here too.
+# ...Welcome to #findmybikes, bikeshare made simple: from A to B in a single tap.
+
+[![](get_it_on_google_play.svg){width=25%}](https://play.google.com/store/apps/details?id=city.ludos.findmybikes) [![](download_on_the_app_store.svg){width=22%}](https://apps.apple.com/app/findmybikes/id6738152090)
 
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html),
-[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform/#compose-multiplatform),
-[Kotlin/Wasm](https://kotl.in/wasm/)…
 
-We would appreciate your feedback on Compose/Web and Kotlin/Wasm in the public Slack channel [#compose-web](https://slack-chats.kotlinlang.org/c/compose-web).
-If you face any issues, please report them on [YouTrack](https://youtrack.jetbrains.com/newIssue?project=CMP).
+## Powered by the awesome [citybik.es](https://citybik.es/#about "null") project
 
-You can open the web application by running the `:composeApp:wasmJsBrowserDevelopmentRun` Gradle task.
+
+
+## Objectives 🎯
+
+#findmybikes objectives are twofold
+
+1. **as a useful app**, enhancing the bike share user experience by automating the work of figuring out the best option, especially in times when service availability is constrained.
+2. **as a portfolio app**, demonstrating my know how in terms of software development
+
+
+
+
+## Functionalities 📱
+
+* automatic selection of the nearest shared mobility network
+* search feature with autosuggest
+* trip recommendation calculation based on minimizing total trip duration
+* original ui and ux aiming at presenting the best trip at a glance
+* save a destination to your favorites
+  * that's where the single tap feature really comes in
+
+## Technical aspect 🔨
+
+### A note on AI 🤖
+
+An assortment of AI technologies were used to develop this app. They proved most useful around testing, algorithm design as well as gradle ocnfiguration.
+
+### General architecture 📐
+
+This is a [Kotlin ](https://www.jetbrains.com/compose-multiplatform/)**[Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/) app**. It presently targets mobile platform (iOS & Android) with the *next in line is the web assembly one*.
+
+It heavily leverages the multiplatform aspect of the technology by **extensively sharing code between platforms.**
+
+It aims at following current **best practices in software development**.
+
+As such, it integrates the **[clean architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html) principles**. 🧼
+
+
+
+### Backend
+
+Right now it relies solely on the awesome [citybik.es api](https://api.citybik.es/v2/ "null").
+
+One objective of the project it so builds a ktor based server for enhancing the api and integrate with the [Mobility database](https://mobilitydatabase.org/)
+
+
+
+### Technologies used 🛠️
+
+#### App libraries 📚
+
+* [kotlin flows](https://rockthejvm.com/articles/kotlin-101-flows): this is a **fully reactive** application
+* [ktor ](https://klibs.io/project/ktorio/ktor)for the **network** layer
+* [koin ](https://klibs.io/project/InsertKoinIO/koin)for **dependency injection**
+* [SQLDelight ](https://klibs.io/project/sqldelight/sqldelight)for local **data persisting**
+* [MapLibre ](https://maplibre.org/)for **map** display of [OpenStreetMap ](https://www.openstreetmap.org)data
+  * that one was the biggest technical challenge, a bit more on that later
+* [Compass ](https://klibs.io/project/jordond/compass)for **location** retrieval
+* [Calf ](https://klibs.io/project/MohamedRejeb/Calf)for run time **permission**
+* [Kermit ](https://klibs.io/project/touchlab/Kermit)for **logging**
+* [BuildKonfig ](https://github.com/yshrsmz/BuildKonfig)for **build configuration**
+* [AboutLibraries ](https://klibs.io/project/mikepenz/AboutLibraries)for **dependencies** information and license retrieval
+
+
+
+
+#### git
+
+The code repository is on a **self-hosted GitLab** instance: <https://gitlab.ludos.city>
+
+
+
+#### Testing
+
+In this multiplatform context, **tests are run with the Desktop target**.
+
+For the exercise, they are written without using any mocking framework. There will soon be a complete rework to integrate [mockk](https://klibs.io/project/mockk/mockk).
+
+
+
+#### CI/CD 📦
+
+*Pipeline structure*
+
+* **lint**
+  * verifies code formatting
+* **test**
+  * run tests with [kover](https://kotlin.github.io/kotlinx-kover/gradle-plugin/ "null") producing JaCoCo compliant xml report
+* **analyze**
+  * SonarQube ingest the report as well as run static code analysis
+    * result can be seen here: <https://sonarqube.ludos.city/dashboard?id=nackko_findmybikes_b73c424a-9108-4f91-a605-51d001e15abb>
+* **release**
+  * [semantic release](https://github.com/semantic-release/semantic-release) is used to automate the process
+    * configuration file:
+  * build android aab
+  * build ios ipa
+* **publish**
+  * Play Store
+  * TestFlight
+  * App Store
+
+Complete configuration: <https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/.gitlab/ci.yml>
+
+
+
+#### Localization 🌐
+
+[Tolgee ](https://tolgee.io/)is used as the localisation platform with the Tolgee cli to pull the resources into the project
+
+
+
+## Highlights
+
+
+
+### expect/actual
+
+The project leverages this[ kotlin mechanism](https://www.jetbrains.com/help/kotlin-multiplatform-dev/multiplatform-expect-actual.html) to provide platform specific bits where required.
+
+
+
+### Secrets 🤫
+
+The various secrets required for building and deploying the application are **securely stored in the git repository** by doing the following
+
+* generate a secret key and an initial vector
+* encrypt the original file
+* commit the encrypted file
+* use the key and vector as variables during the build process to decrypt via a gradle task
+  * <https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/build.gradle.kts#L395>
+
+**More detailed information** including the key generation and encryption is visible here: <https://youtrack.ludos.city/issue/FMB-30>
+
+
+
+### Store publishing
+
+Play Store: via the [gradle-play-publisher](https://github.com/Triple-T/gradle-play-publisher) gradle plugin
+
+* configuration: <https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/build.gradle.kts#L579>
+
+TestFlight / Apple Store: using [fastlane](https://fastlane.tools/)
+
+* configuration: <https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/iosApp/fastlane/Fastfile>
+
+
+
+
+### Reactive ui
+
+SQLDelight flow integration: <https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/framework/database/favorite/data/datasource/SqlDelightFavoriteDataSource.kt#L36>
+
+Compass user location flow: <https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/framework/device/location/datasource/CompassUserLocationDataSource.kt#L27>
+
+
+
+### MapLibre integration 🗺️
+
+*Because the multiplatform version of MapLibre does not support the webAssembly target, it is integrated at the platform level*. Configuraiton is pretty simple for the Android part however the iOS counterpart required a bit more work.
+
+* a [dedicated module](https://gitlab.ludos.city/nackko/findmybikes/-/tree/main/maplibreInterop) to generate the kotlin bindings for the underlying Objective-C code
+* gradle [advanced configuration](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/build.gradle.kts#L141)
+  * export the integration as a framework
+  * copy it to the correct location during iOS export and archiving
+  * binding of both the auto generated multiplatform framework and the MapLibre one
+  * unsign the result
+  * resign it
+
+### Project management 💼
+
+[YouTrack](https://youtrack.ludos.city/issues?q=project:%20%7Bfindmybikes%20rewrite%7D) for defining user stories and associated task (loosely agile based)
+
+
+
+## Special thanks 💖💖
+
+Here are the people without which this project would not exist
+
+* **[eskerda](https://eskerda.com/)**
+  * *For the awesome api and original idea of a bike share app with more than a map.*
+* **Manue**
+  * *For the voice messages relay and unwavering support throughout the year.*
+* **Tim**
+  * *For the walks, the laughs, the numerous TestFlight sessions, jetset testing and great ux/ui advices.*
+* **Issa**
+  * *For the long calls, the support and the cheers.*
+* **Julien**
+  * *For the super awesome sharing and early European testing.*
+* **All my testers**
+  * *For the CPU cycles and crash reports.*
+
+#findmybikes is made with \<3 from Montréal

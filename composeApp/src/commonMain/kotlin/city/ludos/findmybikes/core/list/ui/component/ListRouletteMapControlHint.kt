@@ -9,19 +9,18 @@ package city.ludos.findmybikes.core.list.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import city.ludos.findmybikes.core.design.graphic.Icons
-import city.ludos.findmybikes.core.design.layout.Spacing
+import city.ludos.findmybikes.core.design.theme.Alpha
 import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.map_control_scroll
 import org.jetbrains.compose.resources.painterResource
@@ -43,21 +42,30 @@ internal fun ListRouletteMapControlHint(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.Center,
     ) {
         ListRouletteMapControlHintIcon(
+            painter = painterResource(resource = Icons.Roulette.scroll),
+        )
+
+        ListRouletteMapControlHintIcon(
+            modifier =
+                Modifier
+                    .alpha(Alpha.FIFTY_PERCENT),
             painter = painterResource(resource = Icons.Roulette.zoomIn),
         )
         Text(
+            modifier =
+                Modifier
+                    .alpha(Alpha.FIFTY_PERCENT),
             text = "/",
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
         ListRouletteMapControlHintIcon(
-            painter = painterResource(resource = Icons.Roulette.zoomOut),
-        )
-        Spacer(
             modifier =
                 Modifier
-                    .width(Spacing.Small.S),
+                    .alpha(Alpha.FIFTY_PERCENT),
+            painter = painterResource(resource = Icons.Roulette.zoomOut),
         )
+
         ListRouletteMapControlHintIcon(
             painter = painterResource(resource = Icons.Roulette.scroll),
         )

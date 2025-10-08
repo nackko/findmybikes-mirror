@@ -8,3 +8,5 @@
 package city.ludos.findmybikes.feature.aboutsheet.view
 
 actual fun getReviewUrl(): String = "https://apps.apple.com/app/findmybikes/id6749550866"
+
+actual fun getMapLibreNoticesDescription(): String = "MapLibre Native iOS"

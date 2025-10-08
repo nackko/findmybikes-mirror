@@ -10,3 +10,7 @@ package city.ludos.findmybikes.feature.aboutsheet.view
 actual fun getReviewUrl(): String {
     TODO("Not yet implemented")
 }
+
+actual fun getMapLibreNoticesDescription(): String {
+    TODO("Not yet implemented")
+}

@@ -36,6 +36,10 @@ interface AppStateRepositoryInterface {
 
     suspend fun getDependencyList(): List<Dependency>
 
+    suspend fun getOdblLicense(): String
+
+    suspend fun getApache2License(): String
+
     fun hasPendingFavoriteChanges(): Flow<Boolean>
 
     val tabSelection: Flow<TabSelection>

@@ -30,6 +30,16 @@ class AboutLibrariesDependencyDataSource(
                 .libraries
                 .map { library -> library.toDomain() }
         }
+
+    override suspend fun fetchOdblLicense(): String =
+        withContext(scope.coroutineContext) {
+            Res.readBytes(path = ODBL_LICENSE_PATH).decodeToString()
+        }
+
+    override suspend fun fetchApache2License(): String =
+        withContext(scope.coroutineContext) {
+            Res.readBytes(path = APACHE2_LICENSE_PATH).decodeToString()
+        }
 }
 
 private fun Library.toDomain(): Dependency =
@@ -59,3 +69,5 @@ private fun License.toDomain(): SoftwareLicense =
     )
 
 const val DEPENDENCY_DATA_JSON_PATH = "files/aboutlibraries.json"
+private const val ODBL_LICENSE_PATH = "files/odbl_1.0.txt"
+private const val APACHE2_LICENSE_PATH = "files/apache_2.0.txt"

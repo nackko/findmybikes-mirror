@@ -8,3 +8,5 @@
 package city.ludos.findmybikes.feature.aboutsheet.view
 
 actual fun getReviewUrl() = "https://play.google.com/store/apps/details?id=city.ludos.findmybikes"
+
+actual fun getMapLibreNoticesDescription(): String = "MapLibre Android"

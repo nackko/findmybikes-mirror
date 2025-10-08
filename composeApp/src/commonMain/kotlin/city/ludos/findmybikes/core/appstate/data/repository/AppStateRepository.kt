@@ -66,6 +66,10 @@ class AppStateRepository(
 
     override suspend fun getDependencyList(): List<Dependency> = dependencyDataSource.fetchDependencies()
 
+    override suspend fun getOdblLicense(): String = dependencyDataSource.fetchOdblLicense()
+
+    override suspend fun getApache2License(): String = dependencyDataSource.fetchApache2License()
+
     override fun hasPendingFavoriteChanges(): Flow<Boolean> = _pendingFavoriteChanges.map { it != null }
 
     private val _tabSelection: MutableStateFlow<TabSelection> = MutableStateFlow(DESTINATION)

@@ -14,4 +14,8 @@ internal class FakeInMemoryDependencyDataSource(
     val initialValue: List<Dependency> = emptyList(),
 ) : DependencyDataSource {
     override suspend fun fetchDependencies(): List<Dependency> = initialValue
+
+    override suspend fun fetchOdblLicense(): String = ""
+
+    override suspend fun fetchApache2License(): String = ""
 }

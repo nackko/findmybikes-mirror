@@ -68,6 +68,10 @@ internal class FakeEmptyAppStateRepository(
 
     override suspend fun getDependencyList(): List<Dependency> = emptyList()
 
+    override suspend fun getOdblLicense(): String = ""
+
+    override suspend fun getApache2License(): String = ""
+
     override fun hasPendingFavoriteChanges(): Flow<Boolean> = _pendingFavoriteChanges.map { it != null }
 
     // ---- Tab selection --------------------------------------------------------------------------

@@ -10,10 +10,12 @@ package city.ludos.findmybikes.core.appstate.di
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.data.repository.AppStateRepository
 import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetApache2LicenseUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetDependencyListUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetOdblLicenseUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
@@ -71,4 +73,6 @@ fun appStateModule() =
             )
         }
         single { GetDependencyListUseCase(appStateRepository = get()) }
+        single { GetOdblLicenseUseCase(appStateRepository = get()) }
+        single { GetApache2LicenseUseCase(appStateRepository = get()) }
     }

@@ -26,6 +26,8 @@ internal fun AboutSheetView(modifier: Modifier = Modifier) {
         viewModel {
             AboutSheetViewModel(
                 getDependencyListUseCase = getKoin().get(),
+                getOdblLicenseUseCase = getKoin().get(),
+                getApache2LicenseUseCase = getKoin().get(),
             )
         }
 

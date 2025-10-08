@@ -9,7 +9,11 @@ package city.ludos.findmybikes.feature.aboutsheet.view
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetApache2LicenseUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetDependencyListUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetOdblLicenseUseCase
+import city.ludos.findmybikes.feature.aboutsheet.ui.AboutExpandableItemUiModel.AboutDependencyLeafItemUiModel
+import city.ludos.findmybikes.feature.aboutsheet.ui.AboutExpandableItemUiModel.AboutDependencyRootItemUiModel
 import city.ludos.findmybikes.feature.aboutsheet.ui.AboutExpandableItemUiModel.AboutRootExpandableItemUiModel
 import city.ludos.findmybikes.feature.aboutsheet.ui.AboutExpandableItemUiModel.AboutThanksItemUiModel.Eskerda
 import city.ludos.findmybikes.feature.aboutsheet.ui.AboutExpandableItemUiModel.AboutThanksItemUiModel.Issa
@@ -34,6 +38,8 @@ import kotlinx.coroutines.launch
 
 internal class AboutSheetViewModel(
     private val getDependencyListUseCase: GetDependencyListUseCase,
+    private val getOdblLicenseUseCase: GetOdblLicenseUseCase,
+    private val getApache2LicenseUseCase: GetApache2LicenseUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(value = AboutSheetUiState())
     val uiState: StateFlow<AboutSheetUiState> = _uiState.asStateFlow()
@@ -60,7 +66,10 @@ internal class AboutSheetViewModel(
     private fun loadDependencies() {
         viewModelScope.launch {
             try {
-                val dependencyUiModelList = getDependencyListUseCase().toExpandableUiModelList()
+                val noticesUiModelList =
+                    getMapLibreNoticesList() +
+                        getPictogrammersLicenseList() +
+                        getDependencyListUseCase().toExpandableUiModelList()
                 _uiState.update { currentState ->
                     currentState.copy(
                         aboutExpandableItemList =
@@ -86,7 +95,7 @@ internal class AboutSheetViewModel(
                                 AboutRootExpandableItemUiModel(
                                     nameResource = Res.string.about_notices,
                                     id = NOTICES_ITEM_ID,
-                                    childrenList = dependencyUiModelList,
+                                    childrenList = noticesUiModelList,
                                     websiteUrl = "",
                                 ),
                                 AboutRootExpandableItemUiModel(
@@ -115,6 +124,70 @@ internal class AboutSheetViewModel(
             }
         }
     }
+
+    private suspend fun getMapLibreNoticesList() =
+        listOf(
+            AboutDependencyRootItemUiModel(
+                id = MAPLIBRE_NOTICES_ID,
+                dependencyName = MAPLIBRE_NOTICES_NAME,
+                description = getMapLibreNoticesDescription(),
+                childrenList =
+                    listOf(
+                        AboutDependencyLeafItemUiModel(
+                            id = MAPLIBRE_NOTICES_MAPTILER_ID,
+                            artifactName = "MapTiler",
+                            artifactVersion = "",
+                            websiteUrl = MAPLIBRE_NOTICES_MAPTILER_URL,
+                            copyright = MAPLIBRE_NOTICES_MAPTILER_COPYRIGHT,
+                            licenseMap = emptyMap(),
+                        ),
+                        AboutDependencyLeafItemUiModel(
+                            id = MAPLIBRE_NOTICES_OPENSTREETMAP_ID,
+                            artifactName = "OpenStreetMap",
+                            artifactVersion = "",
+                            websiteUrl = MAPLIBRE_NOTICES_OPENSTREETMAP_URL,
+                            copyright = MAPLIBRE_NOTICES_OPENSTREETMAP_COPYRIGHT,
+                            licenseMap = mapOf(OBDL_LICENSE_NAME to getOdblLicenseUseCase()),
+                        ),
+                    ),
+            ),
+        )
+
+    private suspend fun getPictogrammersLicenseList() =
+        listOf(
+            AboutDependencyRootItemUiModel(
+                id = MATERIAL_DESIGN_ICON_NOTICE_ID,
+                dependencyName = MATERIAL_DESIGN_ICON_NOTICE_NAME,
+                description = MATERIAL_DESIGN_ICON_NOTICE_DESCRIPTION,
+                childrenList =
+                    listOf(
+                        AboutDependencyLeafItemUiModel(
+                            id = MATERIAL_DESIGN_ICON_NOTICE_BICYCLE_ID,
+                            artifactName = "Bicycle",
+                            artifactVersion = "",
+                            websiteUrl = MATERIAL_DESIGN_ICON_NOTICE_BICYCLE_URL,
+                            copyright = MATERIAL_DESIGN_ICON_NOTICE_BICYCLE_COPYRIGHT,
+                            licenseMap = mapOf(APACHE2_LICENSE_NAME to getApache2LicenseUseCase()),
+                        ),
+                        AboutDependencyLeafItemUiModel(
+                            id = MATERIAL_DESIGN_ICON_NOTICE_ARROW_DOWN_ID,
+                            artifactName = "Arrow Down",
+                            artifactVersion = "",
+                            websiteUrl = MATERIAL_DESIGN_ICON_NOTICE_ARROW_DOWN_URL,
+                            copyright = MATERIAL_DESIGN_ICON_NOTICE_ARROW_DOWN_COPYRIGHT,
+                            licenseMap = mapOf(APACHE2_LICENSE_NAME to getApache2LicenseUseCase()),
+                        ),
+                        AboutDependencyLeafItemUiModel(
+                            id = MATERIAL_DESIGN_ICON_NOTICE_ARROW_UP_DOWN_ID,
+                            artifactName = "Arrow Up Down",
+                            artifactVersion = "",
+                            websiteUrl = MATERIAL_DESIGN_ICON_NOTICE_ARROW_UP_DOWN_URL,
+                            copyright = MATERIAL_DESIGN_ICON_NOTICE_ARROW_UP_DOWN_COPYRIGHT,
+                            licenseMap = mapOf(APACHE2_LICENSE_NAME to getApache2LicenseUseCase()),
+                        ),
+                    ),
+            ),
+        )
 }
 
 private const val THANKS_ITEM_ID = "thanks"
@@ -129,6 +202,32 @@ private const val FEEDBACK_ITEM_ID = "feedback"
 private const val FEEDBACK_ITEM_URL = "mailto:feedback@findmybikes.ludos.city"
 private const val NOTICES_ITEM_ID = "notices"
 
+private const val MAPLIBRE_NOTICES_ID = "MapLibreNotices"
+private const val MAPLIBRE_NOTICES_MAPTILER_ID = "MapTiler"
+private const val MAPLIBRE_NOTICES_MAPTILER_URL = "https://maptiler.com/copyright"
+private const val MAPLIBRE_NOTICES_MAPTILER_COPYRIGHT = "© MapTiler"
+private const val MAPLIBRE_NOTICES_OPENSTREETMAP_ID = "OpenStreetMap Contributors"
+private const val MAPLIBRE_NOTICES_OPENSTREETMAP_URL = "https://openstreetmap.org/copyright"
+private const val MAPLIBRE_NOTICES_OPENSTREETMAP_COPYRIGHT = "© OpenStreetMap Contributors"
+private const val MAPLIBRE_NOTICES_NAME = "MapLibre"
+private const val OBDL_LICENSE_NAME = "ODbL 1.0"
+private const val APACHE2_LICENSE_NAME = "Apache 2.0"
+
+private const val MATERIAL_DESIGN_ICON_NOTICE_ID = "MaterialDesignIcon"
+private const val MATERIAL_DESIGN_ICON_NOTICE_NAME = "Material Design Icons"
+private const val MATERIAL_DESIGN_ICON_NOTICE_DESCRIPTION = "Material Design Icons from Pictogrammers"
+private const val MATERIAL_DESIGN_ICON_NOTICE_BICYCLE_ID = "MaterialDesignIconBicycle"
+private const val MATERIAL_DESIGN_ICON_NOTICE_BICYCLE_URL = "https://pictogrammers.com/library/mdi/icon/bicycle/"
+private const val MATERIAL_DESIGN_ICON_NOTICE_BICYCLE_COPYRIGHT = "© François Risoud"
+
+private const val MATERIAL_DESIGN_ICON_NOTICE_ARROW_DOWN_ID = "MaterialDesignIconArrowDown"
+private const val MATERIAL_DESIGN_ICON_NOTICE_ARROW_DOWN_URL = "https://pictogrammers.com/library/mdi/icon/arrow-down-bold/"
+private const val MATERIAL_DESIGN_ICON_NOTICE_ARROW_DOWN_COPYRIGHT = "© Austin Andrews"
+
+private const val MATERIAL_DESIGN_ICON_NOTICE_ARROW_UP_DOWN_ID = "MaterialDesignIconArrowUpDown"
+private const val MATERIAL_DESIGN_ICON_NOTICE_ARROW_UP_DOWN_URL = "https://pictogrammers.com/library/mdi/icon/arrow-up-down-bold/"
+private const val MATERIAL_DESIGN_ICON_NOTICE_ARROW_UP_DOWN_COPYRIGHT = "© Austin Andrews"
+
 private val THANKS_LIST =
     listOf(
         Eskerda(),
@@ -140,3 +239,5 @@ private val THANKS_LIST =
     )
 
 expect fun getReviewUrl(): String
+
+expect fun getMapLibreNoticesDescription(): String

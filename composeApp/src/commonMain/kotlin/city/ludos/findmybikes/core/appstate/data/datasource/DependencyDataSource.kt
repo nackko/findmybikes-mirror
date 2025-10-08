@@ -9,6 +9,10 @@ package city.ludos.findmybikes.core.appstate.data.datasource
 
 import city.ludos.findmybikes.core.domain.appstate.entity.Dependency
 
-fun interface DependencyDataSource {
+interface DependencyDataSource {
     suspend fun fetchDependencies(): List<Dependency>
+
+    suspend fun fetchOdblLicense(): String
+
+    suspend fun fetchApache2License(): String
 }

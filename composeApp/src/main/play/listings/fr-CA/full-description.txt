@@ -1,6 +1,6 @@
 Tu te souviens de #vélocalise? Non? T'es pas le seul!
 En voilà une refonte complète qui te permettra de trouver un vélo et une station en un seul clic. 
 #vélocalise est une application centrée sur l'utilisation de systèmes de mobilité. Grâce à sa fonction de favoris, trouver un véhicule et un stationnement n'a jamais été aussi facile. 
-#vélocalise ne contient pas de publicité et n'enregistre aucune donnée.
+#vélocalise ne contient pas de publicité et ne collecte aucune donnée.
 
 #findmyikes est une application à code source ouvert --> https://gitlab.ludos.city/nackko/findmybikes

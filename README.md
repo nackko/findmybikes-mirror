@@ -39,7 +39,7 @@ In the never ending quest for an answer to this question, the Universe 🧟 brou
 
 ### A note on AI 🤖
 
-An assortment of AI technologies was used to develop this app. They proved most useful around **testing**, **algorithm design** as well as **gradle ocnfiguration**. AI was **NOT** used to redact this document as it would have been insufferable.
+An assortment of AI technologies was used to develop this app. They proved most useful around **testing**, **algorithm design** as well as **gradle configuration**. AI was **NOT** used to redact this document as it would have been insufferable.
 
 ### General architecture 📐
 
@@ -57,7 +57,7 @@ As such, it integrates the **[clean architecture](https://blog.cleancoder.com/un
 
 Right now it relies solely on the awesome [citybik.es api](https://api.citybik.es/v2/ "null").
 
-One objective of the project it so builds a ktor based server for enhancing the api and integrate with the [Mobility Database](https://mobilitydatabase.org/)
+One objective of the project it to builds a ktor based server for enhancing the api and integrate with the [Mobility Database](https://mobilitydatabase.org/)
 
 
 
@@ -173,8 +173,8 @@ Compass user location flow: <https://gitlab.ludos.city/nackko/findmybikes/-/blob
 * gradle [advanced configuration](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/build.gradle.kts#L141)
   * export the integration as a framework
   * copy it to the correct location during iOS export and archiving
-  * unsign the default kmp framework
-  * bundling both the auto generated multiplatform framework and the MapLibre one
+  * unsign the auto generated multiplatform framework
+  * bundle both the multiplatform framework and the MapLibre one
   * sign the result
 
 ### Project management 💼
@@ -201,7 +201,7 @@ Compass user location flow: <https://gitlab.ludos.city/nackko/findmybikes/-/blob
 
 
 
-Self hosted via [Docker Compose](https://docs.docker.com/compose/), the full stack is visible here: <https://gitlab.ludos.city/nackko/docker-stack>
+Self-hosted via [Docker Compose](https://docs.docker.com/compose/), the full stack is visible here: <https://gitlab.ludos.city/nackko/docker-stack>
 Note that the README is outdated.
 
 

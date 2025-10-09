@@ -103,7 +103,7 @@ fun HttpClientConfig<*>.configureCitybikEs(activeNetworkRequestCounter: ActiveNe
     install(plugin = DefaultRequest) {
         header(HttpHeaders.ContentType, Json)
         header(HttpHeaders.Accept, Json)
-        userAgent("#findmybikes/${BuildKonfig.VERSION_NAME} (contact@ludos.city)")
+        userAgent("#findmybikes/${BuildKonfig.VERSION_NAME} (contact@findmybikes.ludos.city)")
         url {
             takeFrom(urlString = CityBikEsUrlHolder.baseUrl)
         }

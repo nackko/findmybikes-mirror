@@ -30,13 +30,24 @@ module.exports = {
                 # Convert to plain text
                 remark -u strip-markdown release-notes.md > internal.txt
                 
+                # Remove warning emoji and clean up
+                sed -i 's/⚠//g' internal.txt
+                
                 # Notes de version
+                # Android
                 mkdir -p composeApp/src/main/play/release-notes/fr-CA/
                 cp internal.txt composeApp/src/main/play/release-notes/fr-CA/internal.txt
+                #iOS
+                mkdir -p iosApp/fastlane/metadata/fr-CA/
+                cp internal.txt iosApp/fastlane/metadata/fr-CA/release_notes.txt
                 
                 # release notes
+                # Android
                 mkdir -p composeApp/src/main/play/release-notes/en-CA/
                 cp internal.txt composeApp/src/main/play/release-notes/en-CA/internal.txt
+                #iOS
+                mkdir -p iosApp/fastlane/metadata/en-CA/
+                cp internal.txt iosApp/fastlane/metadata/en-CA/release_notes.txt
                 `.trim()
         }],
 

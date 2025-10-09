@@ -190,10 +190,14 @@ semantic-release:
       echo "🔔 Chown artifacts for shell user..."
       chown -R $MAC_UID:$MAC_GID composeApp/src/main/play/release-notes/fr-CA/internal.txt
       chown -R $MAC_UID:$MAC_GID composeApp/src/main/play/release-notes/en-CA/internal.txt
+      chown -R $MAC_UID:$MAC_GID iosApp/fastlane/metadata/fr-CA/release_notes.txt
+      chown -R $MAC_UID:$MAC_GID iosApp/fastlane/metadata/en-CA/release_notes.txt
   artifacts:
     paths:
       - composeApp/src/main/play/release-notes/fr-CA/internal.txt
       - composeApp/src/main/play/release-notes/en-CA/internal.txt
+      - iosApp/fastlane/metadata/fr-CA/release_notes.txt
+      - iosApp/fastlane/metadata/en-CA/release_notes.txt
     reports:
       dotenv: version.env
     expire_in: 24 hour
@@ -333,7 +337,7 @@ build-ios-ipa:
     paths:
       - composeApp/build/outputs/ipa-final
 
-publish-testflight:
+publish-app-store--testflight:
   stage: publish
   tags:
     - macos
@@ -350,14 +354,14 @@ publish-testflight:
       artifacts: true
 
   before_script:
-    - export RELEASE_NOTES_PATH_EN_CA="$(pwd)/composeApp/src/main/play/release-notes/en-CA/internal.txt"
+    - export RELEASE_NOTES_PATH_EN_CA="$(pwd)/iosApp/fastlane/metadata/en-CA/release_notes.txt"
 
   script:
     - |
       chmod +x ./gradlew
       ./gradlew decryptFastlaneAppStoreConnectApiKey --no-configuration-cache
       cd iosApp/
-      fastlane beta
+      fastlane deploy
 
   after_script:
     - |

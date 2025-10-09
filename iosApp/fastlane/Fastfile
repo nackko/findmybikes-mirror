@@ -11,29 +11,47 @@
 #
 
 # Uncomment the line if you want fastlane to automatically update itself
-# update_fastlane
+update_fastlane
 
 default_platform(:ios)
 
 platform :ios do
-  desc "Upload pre-built .ipa to TestFlight with changelog and auto-notify"
-  lane :beta do
+  desc "Upload once to App Store Connect, then distribute that same build to TestFlight"
+  lane :deploy do
     app_store_connect_api_key(
-            key_id:     "64K25ACAV7",
-            issuer_id:  "79f5b5dc-21ce-4972-a3cd-686e5bbd9804",
-            key_filepath:    "fastlane/AuthKey_64K25ACAV7.p8",
-            duration:   1200
-          )
-
-    release_notes_path = ENV['RELEASE_NOTES_PATH_EN_CA']
-    release_notes = File.read(release_notes_path).strip
-
-    pilot(
-      ipa: "../composeApp/build/outputs/ipa-final/findmybikes.ipa",
-      changelog: release_notes,
-      notify_external_testers: true,
-      distribute_external: true,
-      groups: ["Trailblazers"]
+      key_id:       "64K25ACAV7",
+      issuer_id:    "79f5b5dc-21ce-4972-a3cd-686e5bbd9804",
+      key_filepath: "fastlane/AuthKey_64K25ACAV7.p8",
+      duration:     1200
     )
+
+  release_notes_path = ENV['RELEASE_NOTES_PATH_EN_CA']
+  release_notes = release_notes_path && File.exist?(release_notes_path) ? File.read(release_notes_path).strip : ""
+
+  # 1) Upload to App Store Connect
+  upload_to_app_store(
+    ipa: "../composeApp/build/outputs/ipa-final/findmybikes.ipa",
+    submit_for_review: false,
+    automatic_release: true,
+    precheck_include_in_app_purchases: false,
+    force: true,  # Skip HTML verification
+
+    app_review_information: {
+      first_name:   ENV['APP_STORE_REVIEW_FIRST_NAME'],
+      last_name:    ENV['APP_STORE_REVIEW_LAST_NAME'],
+      phone_number: ENV['APP_STORE_REVIEW_PHONE_NUMBER'],
+    }
+  )
+
+  # 2) Distribute to TestFlight
+  pilot(
+    app_platform: "ios",
+    distribute_only: true,
+    skip_waiting_for_build_processing: false,
+    changelog: release_notes,
+    notify_external_testers: true,
+    distribute_external: true,
+    groups: ["Trailblazers"],
+  )
   end
 end

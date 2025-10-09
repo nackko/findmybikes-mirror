@@ -1,0 +1,6 @@
+Remember #findmybikes? Nobody does!
+Here is a complete redo that will allow you to find a bike and a station in a single tap.
+#findmybikes is an application centered on the use of shared mobility services. Thanks to its favorites feature, finding a vehicle and a station has never been so easy.
+#findmybikes does not contain ads and does not collect any data.
+
+#findmyikes is an open source application --> https://findmybikes.ludos.city

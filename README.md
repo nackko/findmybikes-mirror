@@ -8,7 +8,7 @@ In the never ending quest for an answer to this question, the Universe 🧟 brou
 
 # ...Welcome to #findmybikes, bikeshare made simple: from A to B in a single tap.
 
-[![](get_it_on_google_play.svg){width=25%}](https://play.google.com/store/apps/details?id=city.ludos.findmybikes) [![](download_on_the_app_store.svg){width=22%}](https://apps.apple.com/app/findmybikes/id6738152090)
+[![](get_it_on_google_play.svg){height=50px}](https://play.google.com/store/apps/details?id=city.ludos.findmybikes) [![](download_on_the_app_store.svg){height=50px}](https://apps.apple.com/app/findmybikes/id6738152090)
 
 
 
@@ -28,24 +28,24 @@ In the never ending quest for an answer to this question, the Universe 🧟 brou
 
 ## Functionalities 📱
 
-* automatic selection of the nearest shared mobility network
-* search feature with autosuggest
-* trip recommendation calculation based on minimizing total trip duration
-* original ui and ux aiming at presenting the best trip at a glance
-* save a destination to your favorites
-  * that's where the single tap feature really comes in
+* automatic **selection of the nearest shared mobility network**
+* **search** feature with autosuggest
+* trip recommendation calculation to **minimize total trip duration**
+* original ui and ux  to present the **best trip at a glance**
+* save a destination to your **favorites**
+  * ***that's where the single tap feature really comes in***
 
 ## Technical aspect 🔨
 
 ### A note on AI 🤖
 
-An assortment of AI technologies were used to develop this app. They proved most useful around testing, algorithm design as well as gradle ocnfiguration.
+An assortment of AI technologies was used to develop this app. They proved most useful around **testing**, **algorithm design** as well as **gradle ocnfiguration**. AI was **NOT** used to redact this document as it would have been insufferable.
 
 ### General architecture 📐
 
-This is a [Kotlin ](https://www.jetbrains.com/compose-multiplatform/)**[Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/) app**. It presently targets mobile platform (iOS & Android) with the *next in line is the web assembly one*.
+This is a [Kotlin ](https://www.jetbrains.com/compose-multiplatform/)**[Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/) app**. It presently targets mobile platform (iOS & Android), *next in line is the web assembly one*.
 
-It heavily leverages the multiplatform aspect of the technology by **extensively sharing code between platforms.**
+It heavily leverages the multiplatform aspect of the technology by **sharing almost all the code between platforms, including UI code.**
 
 It aims at following current **best practices in software development**.
 
@@ -57,7 +57,7 @@ As such, it integrates the **[clean architecture](https://blog.cleancoder.com/un
 
 Right now it relies solely on the awesome [citybik.es api](https://api.citybik.es/v2/ "null").
 
-One objective of the project it so builds a ktor based server for enhancing the api and integrate with the [Mobility database](https://mobilitydatabase.org/)
+One objective of the project it so builds a ktor based server for enhancing the api and integrate with the [Mobility Database](https://mobilitydatabase.org/)
 
 
 
@@ -80,17 +80,11 @@ One objective of the project it so builds a ktor based server for enhancing the 
 
 
 
-#### git
-
-The code repository is on a **self-hosted GitLab** instance: <https://gitlab.ludos.city>
-
-
-
 #### Testing
 
 In this multiplatform context, **tests are run with the Desktop target**.
 
-For the exercise, they are written without using any mocking framework. There will soon be a complete rework to integrate [mockk](https://klibs.io/project/mockk/mockk).
+For the exercise, they are written without using any mocking framework. There will be a complete rework to integrate [mockk](https://klibs.io/project/mockk/mockk).
 
 
 
@@ -107,7 +101,8 @@ For the exercise, they are written without using any mocking framework. There wi
     * result can be seen here: <https://sonarqube.ludos.city/dashboard?id=nackko_findmybikes_b73c424a-9108-4f91-a605-51d001e15abb>
 * **release**
   * [semantic release](https://github.com/semantic-release/semantic-release) is used to automate the process
-    * configuration file:
+    * configuration file: <https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/release.config.js>
+    * releases: <https://gitlab.ludos.city/nackko/findmybikes/-/releases>
   * build android aab
   * build ios ipa
 * **publish**
@@ -121,7 +116,7 @@ Complete configuration: <https://gitlab.ludos.city/nackko/findmybikes/-/blob/mai
 
 #### Localization 🌐
 
-[Tolgee ](https://tolgee.io/)is used as the localisation platform with the Tolgee cli to pull the resources into the project
+[Tolgee ](https://tolgee.io/)is used as the localisation platform with the [Tolgee cli](https://docs.tolgee.io/tolgee-cli) to pull the resources into the project.
 
 
 
@@ -145,7 +140,7 @@ The various secrets required for building and deploying the application are **se
 * use the key and vector as variables during the build process to decrypt via a gradle task
   * <https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/build.gradle.kts#L395>
 
-**More detailed information** including the key generation and encryption is visible here: <https://youtrack.ludos.city/issue/FMB-30>
+**More detailed information** including the key generation and encryption gradle tasks is visible here: <https://youtrack.ludos.city/issue/FMB-30>
 
 
 
@@ -162,7 +157,7 @@ TestFlight / Apple Store: using [fastlane](https://fastlane.tools/)
 
 
 
-### Reactive ui
+### Reactive ui examples
 
 SQLDelight flow integration: <https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/framework/database/favorite/data/datasource/SqlDelightFavoriteDataSource.kt#L36>
 
@@ -178,13 +173,36 @@ Compass user location flow: <https://gitlab.ludos.city/nackko/findmybikes/-/blob
 * gradle [advanced configuration](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/build.gradle.kts#L141)
   * export the integration as a framework
   * copy it to the correct location during iOS export and archiving
-  * binding of both the auto generated multiplatform framework and the MapLibre one
-  * unsign the result
-  * resign it
+  * unsign the default kmp framework
+  * bundling both the auto generated multiplatform framework and the MapLibre one
+  * sign the result
 
 ### Project management 💼
 
 [YouTrack](https://youtrack.ludos.city/issues?q=project:%20%7Bfindmybikes%20rewrite%7D) for defining user stories and associated task (loosely agile based)
+
+
+
+## Infrastructure
+
+
+
+* [GitLab](https://about.gitlab.com/): <https://findmybikes.ludos.city>
+* [SonarQube](https://www.sonarsource.com/products/sonarqube/): <https://sonarqube.ludos.city>
+* [Tolgee](https://tolgee.io/): <https://tolgee.ludos.city>
+* [YouTrack](https://www.jetbrains.com/youtrack/): <https://youtrack.ludos.city>
+
+
+
+
+* [Nginx proxy manager](https://nginxproxymanager.com/)
+* [Grafana](https://grafana.com/)
+
+
+
+
+Self hosted via [Docker Compose](https://docs.docker.com/compose/), the full stack is visible here: <https://gitlab.ludos.city/nackko/docker-stack>
+Note that the README is outdated.
 
 
 
@@ -205,4 +223,4 @@ Here are the people without which this project would not exist
 * **All my testers**
   * *For the CPU cycles and crash reports.*
 
-#findmybikes is made with \<3 from Montréal
+#### #findmybikes is made with \<3 from Montréal

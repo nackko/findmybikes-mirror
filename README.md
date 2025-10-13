@@ -8,7 +8,7 @@ In the never ending quest for an answer to this question, the Universe 🧟 brou
 
 # ...Welcome to #findmybikes, bikeshare made simple: from A to B in a single tap.
 
-[![](get_it_on_google_play.svg){height=50px}](https://play.google.com/store/apps/details?id=city.ludos.findmybikes) [![](download_on_the_app_store.svg){height=50px}](https://apps.apple.com/app/findmybikes/id6738152090)
+[![](get_it_on_google_play.svg){height=50px}](https://play.google.com/store/apps/details?id=city.ludos.findmybikes) [![](download_on_the_app_store.svg){height=50px}](https://apps.apple.com/app/findmybikes/id6749550866)
 
 
 
@@ -49,9 +49,13 @@ It heavily leverages the multiplatform aspect of the technology by **sharing alm
 
 It aims at following current **best practices in software development**.
 
-As such, it integrates the **[clean architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html) principles**. 🧼
+As such,
 
-
+* it integrates the **[clean architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html) principles**. 🧼
+* it implements the Model View ViewModel pattern ([MVVM](https://dilipp817.medium.com/understanding-mvvm-architecture-a-beginners-guide-to-model-view-viewmodel-8fb05c285710))
+  * datasource --\> repository --\> usecase --\> viewmodel --\> view
+  * follows best practices as outlined in Google's [guide to app architecture](https://developer.android.com/topic/architecture)
+  * domain layer is fully implemented via use cases so they are reusable
 
 ### Backend
 
@@ -124,6 +128,58 @@ Complete configuration: <https://gitlab.ludos.city/nackko/findmybikes/-/blob/mai
 
 
 
+### Reactive ui examples
+
+#### SQLDelight flow integration:
+
+* [datasource](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/framework/database/favorite/data/datasource/SqlDelightFavoriteDataSource.kt#L36)
+  * a flow provided by SQLDelight that emits on table changes
+* [repository](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/core/favorite/data/repository/FavoriteRepository.kt#L82)
+* [usecase](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/core/favorite/domain/usecase/IsFavoriteDestinationFlowUseCase.kt)
+* usage
+  * **Map - to change marker visuals**
+    * MapViewModel
+      * [combine](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/map/view/MapViewModel.kt#L84)
+      * `flatMapLatest` flow operator is used to get a new flow when the selected destination changes
+      * trip marker list [side effect](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/map/view/MapViewModel.kt#L132)
+        * [ui state emission](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/map/view/MapViewModel.kt#L178)
+    * MapUi
+      * [observing code](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/map/view/ui/MapUi.kt#L76)
+  * **Trip recap - to change visual**
+    * TripRecapViewModel
+      * [combine](https://gitlab.ludos.city/nackko/findmybikes/-/blame/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/triprecap/view/TripRecapViewModel.kt#L93)
+      * [ui state emission](https://gitlab.ludos.city/nackko/findmybikes/-/blame/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/triprecap/view/TripRecapViewModel.kt#L100)
+    * [TripRecapUi](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/triprecap/ui/TripRecapUi.kt#L39)
+    * [TripRecapCard](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/triprecap/ui/component/TripRecapCard.kt#L58)
+
+#### Compass user location flow
+
+* [datasource](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/framework/device/location/datasource/CompassUserLocationDataSource.kt#L27)
+  * a flow provided by Compass which emit new user locations made distinct via the `.distinctUntilChanged()` flow operator
+  * Compass specific type is mapped to a [domain entity](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/core/domain/location/entity/Coordinates.kt#L13)
+* [repository](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/core/location/data/repository/LocationRepository.kt#L173)
+  * to avoid similar locations to flow downstream, the flow is filtered via a custom `.distinctUntilFar(thresholdMeters: Double)` flow operator.
+  * the data is mapped to a higher level [domain entity](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/core/location/domain/entity/TripStep.kt#L20)
+* [usecase](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/core/mobility/domain/usecase/GetLocationUpdateFlow.kt#L14)
+* usage
+  * **Main interface (find) - to display a loading spinner (waiting on location fix)**
+    * FindViewModel
+      * [ui state emission](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/find/view/FindViewModel.kt#L602)
+    * FindUI
+      * [destructuring](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/find/ui/FindUi.kt#L201)
+      * [observing](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/find/ui/FindUi.kt#L427)
+  * **Origin List - to sort items**
+    * OriginListViewModel
+      * [sorting](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/originlist/view/OriginListViewModel.kt#L356)
+      * [ui state emission](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/originlist/view/OriginListViewModel.kt#L361)
+    * OriginListUi
+      * [destructuring](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/feature/originlist/ui/OriginListUi.kt#L76)
+      * [observing](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/core/list/ui/component/ListRouletteItem.kt#L35)
+  * **Other use cases**
+    * [AutoSelectTripOriginStationUseCase ](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/core/location/domain/usecase/AutoSelectTripOriginStationUseCase.kt#L30)
+    * [Get20BestTripListUseCase](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/core/location/domain/usecase/Get20BestTripListUseCase.kt)
+    * [GetTripFlowUseCase](https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/core/location/domain/usecase/GetTripFlowUseCase.kt#L28)
+
 ### expect/actual
 
 The project leverages this[ kotlin mechanism](https://www.jetbrains.com/help/kotlin-multiplatform-dev/multiplatform-expect-actual.html) to provide platform specific bits where required.
@@ -153,16 +209,6 @@ Play Store: via the [gradle-play-publisher](https://github.com/Triple-T/gradle-p
 TestFlight / Apple Store: using [fastlane](https://fastlane.tools/)
 
 * configuration: <https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/iosApp/fastlane/Fastfile>
-
-
-
-
-### Reactive ui examples
-
-SQLDelight flow integration: <https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/framework/database/favorite/data/datasource/SqlDelightFavoriteDataSource.kt#L36>
-
-Compass user location flow: <https://gitlab.ludos.city/nackko/findmybikes/-/blob/main/composeApp/src/commonMain/kotlin/city/ludos/findmybikes/framework/device/location/datasource/CompassUserLocationDataSource.kt#L27>
-
 
 
 ### MapLibre integration 🗺️

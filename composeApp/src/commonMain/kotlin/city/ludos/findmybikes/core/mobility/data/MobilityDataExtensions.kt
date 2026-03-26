@@ -66,16 +66,14 @@ fun StationDto.toDomain(): Station =
                 availableEbikeCount = extra.ebikeCount ?: 0,
             ),
         lastUpdatedRemote =
-            Instant.fromEpochMilliseconds(
-                epochMilliseconds =
-                    extra.lastUpdated ?: Instant
-                        .parse(
-                            input =
-                                timestamp.orEmpty().replace(
-                                    regex = Regex(pattern = DOUBLE_ZULU_REMOVE_REGEX),
-                                    replacement = "$1",
-                                ),
-                        ).toEpochMilliseconds(),
+            extra.lastUpdated?.let { dateString ->
+                Instant.parse("${dateString}Z")
+            } ?: Instant.parse(
+                input =
+                    timestamp.orEmpty().replace(
+                        regex = Regex(pattern = DOUBLE_ZULU_REMOVE_REGEX),
+                        replacement = "$1",
+                    ),
             ),
     )
 

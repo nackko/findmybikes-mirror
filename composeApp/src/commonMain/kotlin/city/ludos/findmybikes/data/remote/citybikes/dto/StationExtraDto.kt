@@ -19,7 +19,7 @@ data class StationExtraDto(
     val renting: Int? = null,
     @Serializable(with = IntOrBooleanAsIntSerializer::class)
     val returning: Int? = null,
-    @SerialName("last_updated") val lastUpdated: Long? = null,
+    @SerialName("last_updated") val lastUpdated: String? = null,
     @SerialName("has_ebikes") val hasEbikes: Boolean? = null,
     @SerialName("ebikes") val ebikeCount: Int? = null,
     @SerialName("payment") val paymentMethodList: List<String>? = null,

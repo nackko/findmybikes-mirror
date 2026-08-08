@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +34,10 @@ import androidx.compose.ui.zIndex
 import city.ludos.findmybikes.core.design.layout.Padding
 import city.ludos.findmybikes.core.design.layout.Padding.Medium
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
+import city.ludos.findmybikes.core.gesture.ui.component.MapZoomAsRouletteScroll
+import city.ludos.findmybikes.core.list.ui.component.rouletteDetentSize
 import city.ludos.findmybikes.feature.find.ui.component.FindTabResources.DESTINATION
+import city.ludos.findmybikes.feature.find.ui.component.FindTabResources.ORIGIN
 import city.ludos.findmybikes.feature.map.view.ui.FindMapView
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -82,6 +86,13 @@ internal fun FindContent(
                     initialPage = DESTINATION.ordinal,
                     pageCount = { FindTabResources.entries.size },
                 )
+            val originListState = rememberLazyListState()
+            val destinationListState = rememberLazyListState()
+            val activeListState =
+                when (FindTabResources.entries[pagerState.currentPage]) {
+                    ORIGIN -> originListState
+                    DESTINATION -> destinationListState
+                }
 
             Box(
                 modifier =
@@ -89,7 +100,14 @@ internal fun FindContent(
                         .fillMaxWidth()
                         .weight(0.60f),
             ) {
-                FindMapView(Modifier.matchParentSize())
+                MapZoomAsRouletteScroll(
+                    listState = activeListState,
+                    detentSize = rouletteDetentSize,
+                    enabled = !isTripOriginRecapVisible,
+                    modifier = Modifier.matchParentSize(),
+                ) {
+                    FindMapView(Modifier.matchParentSize())
+                }
 
                 // Trip recap overlay
                 @Suppress("RemoveRedundantQualifierName")
@@ -157,6 +175,8 @@ internal fun FindContent(
                 onPageSelected = onTabSelected,
                 currentTabSelection = currentTabSelection,
                 pagerState = pagerState,
+                originListState = originListState,
+                destinationListState = destinationListState,
             )
         }
     }

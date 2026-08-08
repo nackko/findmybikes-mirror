@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import city.ludos.findmybikes.core.design.layout.Padding
 import city.ludos.findmybikes.core.design.layout.Size
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
@@ -61,14 +63,13 @@ internal fun ListRoulette(
     onRouletteScrollReady: () -> Unit,
     uiEventFlow: Flow<ListUiEvent>,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val hapticFeedback = LocalHapticFeedback.current
 
-    val listState = rememberLazyListState()
-
     val highlighterSizePx =
         with(LocalDensity.current) {
-            (highlighterSize + Padding.Small.Xxxs).toPx()
+            rouletteDetentSize.toPx()
         }
 
     var autoScrollInProgress by remember { mutableStateOf(false) }
@@ -164,3 +165,4 @@ internal fun ListRoulette(
 
 internal val highlighterSize = Size.Large.Xs
 internal val rouletteRowMinHeight = Size.Large.Xs
+internal val rouletteDetentSize: Dp = highlighterSize + Padding.Small.Xxxs

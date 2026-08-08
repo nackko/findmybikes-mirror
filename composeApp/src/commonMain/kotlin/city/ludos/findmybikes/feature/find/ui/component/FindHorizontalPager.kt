@@ -9,6 +9,8 @@ package city.ludos.findmybikes.feature.find.ui.component
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,6 +39,8 @@ internal fun FindHorizontalPager(
     onPageSelected: (TabSelection) -> Unit,
     currentTabSelection: TabSelection,
     pagerState: PagerState,
+    originListState: LazyListState = rememberLazyListState(),
+    destinationListState: LazyListState = rememberLazyListState(),
 ) {
     LaunchedEffect(pagerState) {
         snapshotFlow {
@@ -74,6 +78,7 @@ internal fun FindHorizontalPager(
                             Modifier
                                 .testTag(tag = ORIGIN_TAB_TAG),
                         onListNameHeaderClick = onListNameHeaderClick,
+                        listState = originListState,
                     )
                 }
                 DESTINATION -> {
@@ -82,6 +87,7 @@ internal fun FindHorizontalPager(
                             Modifier
                                 .testTag(tag = DESTINATION_TAB_TAG),
                         onListNameHeaderClick = onListNameHeaderClick,
+                        listState = destinationListState,
                     )
                 }
             }

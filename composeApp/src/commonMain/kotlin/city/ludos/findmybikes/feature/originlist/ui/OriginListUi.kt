@@ -8,6 +8,8 @@
 package city.ludos.findmybikes.feature.originlist.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -45,6 +47,7 @@ import org.koin.mp.KoinPlatform.getKoin
 internal fun OriginListView(
     modifier: Modifier = Modifier,
     onListNameHeaderClick: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val viewModel: OriginListViewModel =
         viewModel {
@@ -82,6 +85,7 @@ internal fun OriginListView(
             onRouletteScrollReady = viewModel::onRouletteScrollReady,
             onNameHeaderClick = onListNameHeaderClick,
             uiEventFlow = viewModel.uiEventChannel,
+            listState = listState,
         )
     }
 }
@@ -106,6 +110,7 @@ internal fun OriginListUi(
     onRouletteScrollReady: () -> Unit,
     onNameHeaderClick: () -> Unit,
     uiEventFlow: Flow<ListUiEvent>,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     OriginListContent(
         modifier =
@@ -120,6 +125,7 @@ internal fun OriginListUi(
         onRouletteScrollReady = onRouletteScrollReady,
         onNameHeaderClick = onNameHeaderClick,
         uiEventFlow = uiEventFlow,
+        listState = listState,
     )
 }
 

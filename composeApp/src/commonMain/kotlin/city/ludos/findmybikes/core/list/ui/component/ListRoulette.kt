@@ -82,6 +82,11 @@ internal fun ListRoulette(
         uiEventFlow.collect { event ->
             when (event) {
                 is ListUiEvent.ScrollRoulette -> {
+                    // A user-driven scroll (direct swipe or map pinch) may trigger a
+                    // selection update that re-emits ScrollRoulette while the user is
+                    // still scrolling; honoring it would slam the list back mid-gesture.
+                    if (listState.isScrollInProgress) return@collect
+
                     autoScrollInProgress = true
                     listState.scrollToItem(index = 0)
                     val scrollPx = (event.targetIndex) * (highlighterSizePx)

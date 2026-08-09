@@ -82,6 +82,14 @@ internal class FakeEmptyAppStateRepository(
         _tabSelection.value = tabSelection
     }
 
+    // ---- Origin station filter activity ---------------------------------------------------------
+    private val _isOriginStationFilterActive = MutableStateFlow(false)
+    override val isOriginStationFilterActive: Flow<Boolean> = _isOriginStationFilterActive.asStateFlow()
+
+    override fun setOriginStationFilterActive(isActive: Boolean) {
+        _isOriginStationFilterActive.value = isActive
+    }
+
     // ---- "Last updated" instants ----------------------------------------------------------------
     private val _mobilityNetworkStationListLastUpdated = MutableStateFlow<Instant?>(null)
     override val mobilityNetworkStationListLastUpdated: StateFlow<Instant?> =

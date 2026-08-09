@@ -46,6 +46,10 @@ interface AppStateRepositoryInterface {
 
     fun setTabSelection(tabSelection: TabSelection)
 
+    val isOriginStationFilterActive: Flow<Boolean>
+
+    fun setOriginStationFilterActive(isActive: Boolean)
+
     val mobilityNetworkStationListLastUpdated: StateFlow<Instant?>
 
     suspend fun setMobilityNetworkStationListLastUpdatedAsNow()

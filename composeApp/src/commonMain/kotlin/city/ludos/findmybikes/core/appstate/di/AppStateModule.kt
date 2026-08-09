@@ -16,12 +16,14 @@ import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdU
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetOdblLicenseUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetOriginStationFilterActiveFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsNetworkRequestInFlightUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetIsFavoriteListInEditModeUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.SetOriginStationFilterActiveUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetTabSelectionUseCase
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import org.koin.dsl.module
@@ -65,6 +67,8 @@ fun appStateModule() =
             )
         }
         single { SetTabSelectionUseCase(repository = get()) }
+        single { GetOriginStationFilterActiveFlowUseCase(repository = get()) }
+        single { SetOriginStationFilterActiveUseCase(repository = get()) }
         single {
             ClearTripUseCase(
                 setTripDestinationUseCase = get(),

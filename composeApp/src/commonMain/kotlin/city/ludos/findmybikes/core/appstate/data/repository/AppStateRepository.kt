@@ -80,6 +80,14 @@ class AppStateRepository(
         _tabSelection.value = tabSelection
     }
 
+    private val _isOriginStationFilterActive: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+    override val isOriginStationFilterActive: Flow<Boolean> = _isOriginStationFilterActive
+
+    override fun setOriginStationFilterActive(isActive: Boolean) {
+        _isOriginStationFilterActive.value = isActive
+    }
+
     override val mobilityNetworkStationListLastUpdated: StateFlow<Instant?> =
         appStateDataSource
             .getMobilityNetworkStationListLastUpdated()

@@ -8,6 +8,9 @@
 package city.ludos.findmybikes.feature.find.ui.component
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.EaseInOutCubic
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -28,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,6 +54,7 @@ internal fun FindContent(
     onTabSelected: (TabSelection) -> Unit,
     currentTabSelection: TabSelection,
     isTripOriginRecapVisible: Boolean,
+    isMapCollapsed: Boolean,
     isClearFloatingActionButtonVisible: Boolean,
     onClearButtonClick: () -> Unit,
     isRefreshFabEnable: Boolean,
@@ -106,11 +111,20 @@ internal fun FindContent(
                     DESTINATION -> destinationListState
                 }
 
+            val mapWeight by animateFloatAsState(
+                targetValue = if (isMapCollapsed) MIN_MAP_WEIGHT else MAP_WEIGHT,
+                animationSpec =
+                    tween(
+                        durationMillis = MAP_COLLAPSE_DURATION_MILLIS,
+                        easing = EaseInOutCubic,
+                    ),
+            )
+
             Box(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .weight(0.60f),
+                        .weight(mapWeight),
             ) {
                 MapZoomAsRouletteScroll(
                     listState = activeListState,
@@ -193,3 +207,11 @@ internal fun FindContent(
         }
     }
 }
+
+private const val MAP_WEIGHT = 0.60f
+
+// Compose requires a strictly positive weight; the floor keeps the native map view
+// composed while visually collapsed (recreating it on re-inflate would reload it).
+private const val MIN_MAP_WEIGHT = 0.0001f
+
+private const val MAP_COLLAPSE_DURATION_MILLIS = 250

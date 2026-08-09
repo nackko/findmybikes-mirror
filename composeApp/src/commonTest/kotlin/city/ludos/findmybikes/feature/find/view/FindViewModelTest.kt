@@ -13,6 +13,7 @@ import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetOriginStationFilterActiveFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
@@ -183,6 +184,7 @@ class FindViewModelTest {
             createLoadNearestUseCase(locationRepo, mobilityRepo, appStateRepo, scope = scope)
         val setTabSelectionUseCase = SetTabSelectionUseCase(appStateRepo)
         val getTabSelectionFlowUseCase = GetTabSelectionFlowUseCase(appStateRepo)
+        val getOriginStationFilterActiveFlowUseCase = GetOriginStationFilterActiveFlowUseCase(appStateRepo)
         val getTripDestinationFlowUseCase = GetTripDestinationFlowUseCase(locationRepo)
         val getSearchResultFlowUseCase = GetSearchStateFlowUseCase(locationRepo)
         val addFavoriteUseCase = AddFavoriteUseCase(favoriteRepo)
@@ -265,6 +267,7 @@ class FindViewModelTest {
             loadNearestMobilityNetworkStatusUseCase = loadNearestMobilityNetworkStatusUseCase,
             setTabSelectionUseCase = setTabSelectionUseCase,
             getTabSelectionFlowUseCase = getTabSelectionFlowUseCase,
+            getOriginStationFilterActiveFlowUseCase = getOriginStationFilterActiveFlowUseCase,
             getTripDestinationUseCase = getTripDestinationFlowUseCase,
             autoSelectTripOriginStationUseCase = autoSelectTripOriginStationUseCase,
             setTripDestinationUseCase = SetTripDestinationUseCase(locationRepo),
@@ -356,6 +359,34 @@ class FindViewModelTest {
                 val state = vm.uiState.first { it.topBarTitleMobilityNetworkName != null }
 
                 assertEquals("Vélo MTL", state.topBarTitleMobilityNetworkName)
+            } finally {
+                vm.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun `origin filter activity flag toggles isMapCollapsed`() =
+        runTest {
+            val locationRepo = FakeSuccessLocationRepository(Result.success(Coordinates(10.0, 10.0)))
+            val mobilityRepo =
+                FakeSuccessMobilityRepository(stationList = dummyMobilityNetworkMultipleStations().stationList)
+            val appStateRepo = FakeEmptyAppStateRepository()
+            val favoriteRepo = makeFavoriteRepo()
+
+            val vm = makeViewModel(locationRepo, mobilityRepo, appStateRepo, favoriteRepo, this)
+            try {
+                vm.stopPeriodicUpdates()
+                advanceUntilIdle()
+
+                assertFalse(vm.uiState.value.isMapCollapsed)
+
+                appStateRepo.setOriginStationFilterActive(true)
+                advanceUntilIdle()
+                assertTrue(vm.uiState.value.isMapCollapsed)
+
+                appStateRepo.setOriginStationFilterActive(false)
+                advanceUntilIdle()
+                assertFalse(vm.uiState.value.isMapCollapsed)
             } finally {
                 vm.viewModelScope.cancel()
             }

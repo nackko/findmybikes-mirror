@@ -15,6 +15,7 @@ import city.ludos.findmybikes.core.appstate.domain.usecase.ClearTripUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListAgeDurationUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetMobilityNetworkStationListLastUpdatedInstantUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.GetOriginStationFilterActiveFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsMobilityNetworkStatusOutdatedUseCase
@@ -84,6 +85,7 @@ import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
@@ -106,6 +108,7 @@ internal class FindViewModel(
     private val loadNearestMobilityNetworkStatusUseCase: LoadNearestMobilityNetworkStatusUseCase,
     private val setTabSelectionUseCase: SetTabSelectionUseCase,
     private val getTabSelectionFlowUseCase: GetTabSelectionFlowUseCase,
+    private val getOriginStationFilterActiveFlowUseCase: GetOriginStationFilterActiveFlowUseCase,
     private val getTripDestinationUseCase: GetTripDestinationFlowUseCase,
     private val autoSelectTripOriginStationUseCase: AutoSelectTripOriginStationUseCase,
     private val setTripDestinationUseCase: SetTripDestinationUseCase,
@@ -212,6 +215,21 @@ internal class FindViewModel(
         startPeriodicStatusBarUpdates()
         observeOptimalTrip()
         observeUserOrigin()
+        observeOriginStationFilterActivity()
+    }
+
+    // The origin filter owns this flag (single writer in OriginListViewModel); an
+    // active filter collapses the map so the keyboard never covers the list.
+    private fun observeOriginStationFilterActivity() {
+        getOriginStationFilterActiveFlowUseCase()
+            .distinctUntilChanged()
+            .onEach { isActive ->
+                _uiState.update { previousUiState ->
+                    previousUiState.copy(
+                        isMapCollapsed = isActive,
+                    )
+                }
+            }.launchIn(viewModelScope)
     }
 
     fun onLocationPermissionNotGranted() {
@@ -782,6 +800,7 @@ internal data class FindUiState(
     val isRefreshFabEnabled: Boolean = true,
     val isRefreshFabAnimationCircular: Boolean = false,
     val isTripOriginRecapVisible: Boolean = true,
+    val isMapCollapsed: Boolean = false,
     val isInfoSheetVisible: Boolean = false,
     val tripRecap: TripUiModel? = null,
     val isNaughtyButtonVisible: Boolean = false,

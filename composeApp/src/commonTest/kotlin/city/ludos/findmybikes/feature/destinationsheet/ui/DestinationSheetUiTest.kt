@@ -7,6 +7,7 @@
 
 package city.ludos.findmybikes.feature.destinationsheet.ui
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import city.ludos.findmybikes.core.design.component.SEARCH_FIELD_TAG
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.DESTINATION_SEARCH_RESULT_ITEM_ADD_FAVORITE_BUTTON_TAG
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.DESTINATION_SHEET_CONTENT_TAG
 import city.ludos.findmybikes.feature.destinationsheet.ui.component.SEARCH_RESULT_ITEM_TAG
@@ -30,10 +32,12 @@ class DestinationSheetUiTest {
     @Test
     fun `renders destination sheet content root`() =
         runComposeUiTest {
+            val searchFieldState = TextFieldState()
+
             setContent {
                 DestinationSheetUi(
                     // state
-                    searchFieldText = "",
+                    searchFieldState = searchFieldState,
                     isSearchProgressIndicatorVisible = false,
                     isSearchFieldClearButtonVisible = false,
                     favoriteList = emptyList(),
@@ -42,7 +46,6 @@ class DestinationSheetUiTest {
                     searchResultList = emptyList(),
                     // callbacks
                     onSearchFieldClearButtonClick = {},
-                    onSearchFieldValueChange = {},
                     onSearchFieldFocusChange = {},
                     onSearchResultClick = {},
                     onAddSearchResultToFavoriteClick = {},
@@ -68,10 +71,11 @@ class DestinationSheetUiTest {
     fun `keyboard visibility callback is invoked (false in test env)`() =
         runComposeUiTest {
             val calls = mutableListOf<Boolean>()
+            val searchFieldState = TextFieldState()
 
             setContent {
                 DestinationSheetUi(
-                    searchFieldText = "",
+                    searchFieldState = searchFieldState,
                     isSearchProgressIndicatorVisible = false,
                     isSearchFieldClearButtonVisible = false,
                     favoriteList = emptyList(),
@@ -79,7 +83,6 @@ class DestinationSheetUiTest {
                     isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
                     onSearchFieldClearButtonClick = {},
-                    onSearchFieldValueChange = {},
                     onSearchFieldFocusChange = {},
                     onSearchResultClick = {},
                     onAddSearchResultToFavoriteClick = {},
@@ -90,7 +93,7 @@ class DestinationSheetUiTest {
                     onFavoriteConfirmClick = {},
                     onFavoriteNameChange = { _, _ -> },
                     onReorderFavoriteList = { _, _ -> },
-                    onKeyboardVisibilityChanged = { calls.add(it) },
+                    onKeyboardVisibilityChanged = { isVisible -> calls.add(isVisible) },
                     uiEventFlow = emptyFlow(),
                     sheetVisibleUsableHeightDp = 300.dp,
                 )
@@ -103,13 +106,13 @@ class DestinationSheetUiTest {
         }
 
     @Test
-    fun `search field typing triggers onSearchFieldValueChange`() =
+    fun `search field typing updates searchFieldState`() =
         runComposeUiTest {
-            var lastText: String? = null
+            val searchFieldState = TextFieldState()
 
             setContent {
                 DestinationSheetUi(
-                    searchFieldText = "",
+                    searchFieldState = searchFieldState,
                     isSearchProgressIndicatorVisible = false,
                     isSearchFieldClearButtonVisible = true,
                     favoriteList = emptyList(),
@@ -117,7 +120,6 @@ class DestinationSheetUiTest {
                     isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
                     onSearchFieldClearButtonClick = {},
-                    onSearchFieldValueChange = { lastText = it },
                     onSearchFieldFocusChange = {},
                     onSearchResultClick = {},
                     onAddSearchResultToFavoriteClick = {},
@@ -136,17 +138,18 @@ class DestinationSheetUiTest {
 
             onNodeWithTag(SEARCH_FIELD_TAG).performTextInput("velo")
             waitForIdle()
-            assertEquals("velo", lastText, "Expected onSearchFieldValueChange to receive typed value")
+            assertEquals("velo", searchFieldState.text.toString(), "Expected typed value to reach searchFieldState")
         }
 
     @Test
     fun `search field clicks report focus changes`() =
         runComposeUiTest {
             val focusEvents = mutableListOf<Boolean>()
+            val searchFieldState = TextFieldState()
 
             setContent {
                 DestinationSheetUi(
-                    searchFieldText = "",
+                    searchFieldState = searchFieldState,
                     isSearchProgressIndicatorVisible = false,
                     isSearchFieldClearButtonVisible = true,
                     favoriteList = emptyList(),
@@ -154,8 +157,7 @@ class DestinationSheetUiTest {
                     isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
                     onSearchFieldClearButtonClick = {},
-                    onSearchFieldValueChange = {},
-                    onSearchFieldFocusChange = { focusEvents.add(it) },
+                    onSearchFieldFocusChange = { isFocused -> focusEvents.add(isFocused) },
                     onSearchResultClick = {},
                     onAddSearchResultToFavoriteClick = {},
                     onFavoriteClick = {},
@@ -176,17 +178,18 @@ class DestinationSheetUiTest {
             waitForIdle()
             assertTrue(focusEvents.isNotEmpty(), "Expected onSearchFieldFocusChange to be called")
             // We can't guarantee exact sequence in test env, but ensure a 'true' focus event happened.
-            assertTrue(focusEvents.any { it }, "Expected at least one focus=true event")
+            assertTrue(focusEvents.any { isFocused -> isFocused }, "Expected at least one focus=true event")
         }
 
     @Test
     fun `uiEventFlow ClearFocus is collected without crash`() =
         runComposeUiTest {
             val flow = MutableSharedFlow<DestinationSheetUiEvent>(extraBufferCapacity = 1)
+            val searchFieldState = TextFieldState()
 
             setContent {
                 DestinationSheetUi(
-                    searchFieldText = "",
+                    searchFieldState = searchFieldState,
                     isSearchProgressIndicatorVisible = false,
                     isSearchFieldClearButtonVisible = false,
                     favoriteList = emptyList(),
@@ -194,7 +197,6 @@ class DestinationSheetUiTest {
                     isFavoriteListInEditMode = false,
                     searchResultList = emptyList(),
                     onSearchFieldClearButtonClick = {},
-                    onSearchFieldValueChange = {},
                     onSearchFieldFocusChange = {},
                     onSearchResultClick = {},
                     onAddSearchResultToFavoriteClick = {},
@@ -223,6 +225,7 @@ class DestinationSheetUiTest {
     @Test
     fun `search results list renders items with expected tags`() =
         runComposeUiTest {
+            val searchFieldState = TextFieldState()
             val results =
                 listOf(
                     SearchResultUiModel.Result(
@@ -242,7 +245,7 @@ class DestinationSheetUiTest {
             setContent {
                 DestinationSheetUi(
                     // state
-                    searchFieldText = "",
+                    searchFieldState = searchFieldState,
                     isSearchProgressIndicatorVisible = false,
                     isSearchFieldClearButtonVisible = false,
                     favoriteList = emptyList(),
@@ -251,7 +254,6 @@ class DestinationSheetUiTest {
                     searchResultList = results,
                     // callbacks
                     onSearchFieldClearButtonClick = {},
-                    onSearchFieldValueChange = {},
                     onSearchFieldFocusChange = {},
                     onSearchResultClick = {},
                     onAddSearchResultToFavoriteClick = {},
@@ -278,6 +280,7 @@ class DestinationSheetUiTest {
     fun `clicking a search result item triggers onSearchResultClick with correct id`() =
         runComposeUiTest {
             var lastClicked: String? = null
+            val searchFieldState = TextFieldState()
             val result =
                 SearchResultUiModel.Result(
                     id = "sr-click",
@@ -288,7 +291,7 @@ class DestinationSheetUiTest {
 
             setContent {
                 DestinationSheetUi(
-                    searchFieldText = "",
+                    searchFieldState = searchFieldState,
                     isSearchProgressIndicatorVisible = false,
                     isSearchFieldClearButtonVisible = false,
                     favoriteList = emptyList(),
@@ -296,9 +299,8 @@ class DestinationSheetUiTest {
                     isFavoriteListInEditMode = false,
                     searchResultList = listOf(result),
                     onSearchFieldClearButtonClick = {},
-                    onSearchFieldValueChange = {},
                     onSearchFieldFocusChange = {},
-                    onSearchResultClick = { lastClicked = it },
+                    onSearchResultClick = { searchResultId -> lastClicked = searchResultId },
                     onAddSearchResultToFavoriteClick = {},
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
@@ -322,6 +324,7 @@ class DestinationSheetUiTest {
     fun `add-to-favorite button is shown when visible flag is true and invokes callback`() =
         runComposeUiTest {
             var addClicked: String? = null
+            val searchFieldState = TextFieldState()
             val result =
                 SearchResultUiModel.Result(
                     id = "sr-add",
@@ -332,7 +335,7 @@ class DestinationSheetUiTest {
 
             setContent {
                 DestinationSheetUi(
-                    searchFieldText = "",
+                    searchFieldState = searchFieldState,
                     isSearchProgressIndicatorVisible = false,
                     isSearchFieldClearButtonVisible = false,
                     favoriteList = emptyList(),
@@ -340,10 +343,9 @@ class DestinationSheetUiTest {
                     isFavoriteListInEditMode = false,
                     searchResultList = listOf(result),
                     onSearchFieldClearButtonClick = {},
-                    onSearchFieldValueChange = {},
                     onSearchFieldFocusChange = {},
                     onSearchResultClick = {},
-                    onAddSearchResultToFavoriteClick = { addClicked = it },
+                    onAddSearchResultToFavoriteClick = { searchResultId -> addClicked = searchResultId },
                     onFavoriteClick = {},
                     onFavoriteDeleteClick = {},
                     onFavoriteEditClick = {},
@@ -367,6 +369,7 @@ class DestinationSheetUiTest {
     @Test
     fun `add-to-favorite button is not composed when visible flag is false`() =
         runComposeUiTest {
+            val searchFieldState = TextFieldState()
             val result =
                 SearchResultUiModel.Result(
                     id = "sr-noadd",
@@ -377,7 +380,7 @@ class DestinationSheetUiTest {
 
             setContent {
                 DestinationSheetUi(
-                    searchFieldText = "",
+                    searchFieldState = searchFieldState,
                     isSearchProgressIndicatorVisible = false,
                     isSearchFieldClearButtonVisible = false,
                     favoriteList = emptyList(),
@@ -385,7 +388,6 @@ class DestinationSheetUiTest {
                     isFavoriteListInEditMode = false,
                     searchResultList = listOf(result),
                     onSearchFieldClearButtonClick = {},
-                    onSearchFieldValueChange = {},
                     onSearchFieldFocusChange = {},
                     onSearchResultClick = {},
                     onAddSearchResultToFavoriteClick = {},

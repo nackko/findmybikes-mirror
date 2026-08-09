@@ -2,46 +2,41 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city Inc.
  *
- * Created on July 27, 2025 by nackko.
+ * Created on August 08, 2026 by nackko.
  */
 
-package city.ludos.findmybikes.feature.destinationsheet.ui.component
+package city.ludos.findmybikes.core.design.component
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment.Companion.CenterEnd
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.design.layout.Size.Medium
 import city.ludos.findmybikes.core.design.layout.Size.Small
-import city.ludos.findmybikes.feature.destinationsheet.ui.SEARCH_FIELD_TAG
-import findmybikes.composeapp.generated.resources.Res
-import findmybikes.composeapp.generated.resources.here_power
-import findmybikes.composeapp.generated.resources.search_field_label
-import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @Composable
-internal fun DestinationSheetSearchField(
-    searchFieldText: String,
-    attributionTextAlpha: Float,
+internal fun SearchField(
+    state: TextFieldState,
+    label: String,
     isProgressIndicatorVisible: Boolean,
     isClearButtonVisible: Boolean,
     onClearButtonClick: () -> Unit,
-    onValueChange: (String) -> Unit,
-    onFocusChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onFocusChange: ((Boolean) -> Unit)? = null,
+    supportingContent: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = modifier,
@@ -51,13 +46,12 @@ internal fun DestinationSheetSearchField(
                 Modifier
                     .testTag(tag = SEARCH_FIELD_TAG)
                     .onFocusChanged { focusState ->
-                        onFocusChange(focusState.hasFocus)
+                        onFocusChange?.invoke(focusState.hasFocus)
                     }.fillMaxWidth(),
-            value = searchFieldText,
-            onValueChange = onValueChange,
+            state = state,
             label = {
                 Text(
-                    text = stringResource(Res.string.search_field_label),
+                    text = label,
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },
@@ -70,18 +64,18 @@ internal fun DestinationSheetSearchField(
                             strokeWidth = Small.XXs,
                             modifier =
                                 Modifier
-                                    .testTag(PROGRESS_INDICATOR_TAG)
+                                    .testTag(tag = SEARCH_FIELD_PROGRESS_INDICATOR_TAG)
                                     .size(Medium.S),
                         )
                     }
 
-                    DestinationSheetSearchFieldClearButton(
+                    SearchFieldClearButton(
                         isVisible = isClearButtonVisible,
                         onClick = onClearButtonClick,
                     )
                 }
             },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             colors =
                 OutlinedTextFieldDefaults.colors(
                     focusedLabelColor = MaterialTheme.colorScheme.onSurface,
@@ -91,19 +85,21 @@ internal fun DestinationSheetSearchField(
                 ),
         )
 
-        Box(
-            contentAlignment = CenterEnd,
-            modifier =
-                Modifier
-                    .alpha(attributionTextAlpha)
-                    .fillMaxWidth(),
-        ) {
-            Text(
-                text = stringResource(Res.string.here_power),
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
+        supportingContent?.invoke()
     }
 }
 
-internal const val PROGRESS_INDICATOR_TAG = "DestinationSheetSearchField:ProgressIndicator"
+@Preview
+@Composable
+private fun SearchFieldPreview() {
+    SearchField(
+        state = TextFieldState(initialText = "Berri"),
+        label = "Search",
+        isProgressIndicatorVisible = true,
+        isClearButtonVisible = true,
+        onClearButtonClick = {},
+    )
+}
+
+internal const val SEARCH_FIELD_TAG = "SearchField:TextField"
+internal const val SEARCH_FIELD_PROGRESS_INDICATOR_TAG = "SearchField:ProgressIndicator"

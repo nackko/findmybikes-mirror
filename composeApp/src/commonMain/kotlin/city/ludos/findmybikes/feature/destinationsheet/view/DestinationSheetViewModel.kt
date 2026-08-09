@@ -7,6 +7,9 @@
 
 package city.ludos.findmybikes.feature.destinationsheet.view
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
@@ -83,6 +86,8 @@ internal class DestinationSheetViewModel(
     private val addToFavoriteUseCase: AddFavoriteUseCase,
     val getSearchStateFlowUseCase: GetSearchStateFlowUseCase,
 ) : ViewModel() {
+    val searchFieldState = TextFieldState()
+
     private val _uiState = MutableStateFlow(value = DestinationSheetUiState())
     val uiState: StateFlow<DestinationSheetUiState> = _uiState.asStateFlow()
 
@@ -133,6 +138,13 @@ internal class DestinationSheetViewModel(
 
     init {
         viewModelScope.launch {
+            snapshotFlow { searchFieldState.text.toString().trim() }
+                .collect { query ->
+                    latestQuery.value = query
+                }
+        }
+
+        viewModelScope.launch {
             latestQuery.collectLatest { query ->
                 if (query.isBlank()) {
                     clearResults()
@@ -171,23 +183,8 @@ internal class DestinationSheetViewModel(
         }
     }
 
-    internal fun onSearchFieldValueChange(text: String) {
-        _uiState.update { previousUiState ->
-            previousUiState.copy(
-                searchFieldText = text,
-            )
-        }
-        latestQuery.value = text.trim()
-    }
-
     internal fun onSearchFieldClearButtonClick() {
-        latestQuery.value = ""
-
-        _uiState.update { currentState ->
-            currentState.copy(
-                searchFieldText = "",
-            )
-        }
+        searchFieldState.clearText()
 
         viewModelScope.launch {
             _uiEventChannel.send(ClearFocus)
@@ -201,11 +198,7 @@ internal class DestinationSheetViewModel(
     }
 
     internal fun onSearchResultClick() {
-        _uiState.update { previousUiState ->
-            previousUiState.copy(
-                searchFieldText = "",
-            )
-        }
+        searchFieldState.clearText()
         clearResults()
     }
 
@@ -587,7 +580,6 @@ internal class DestinationSheetViewModel(
 
 @KoverExclude
 internal data class DestinationSheetUiState(
-    val searchFieldText: String = "",
     val isSearchProgressIndicatorVisible: Boolean = false,
     val isSearchFieldClearButtonVisible: Boolean = false,
     val searchResultList: List<SearchResultUiModel> = emptyList(),

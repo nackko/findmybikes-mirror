@@ -9,6 +9,7 @@ package city.ludos.findmybikes.feature.destinationsheet.ui
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,12 +65,11 @@ internal fun DestinationSheetView(
     }
 
     DestinationSheetUi(
-        onSearchFieldValueChange = viewModel::onSearchFieldValueChange,
         onSearchFieldFocusChange = { isFocused ->
             viewModel.onSearchFieldFocusChange(isFocused)
             onSearchFieldFocusChange(isFocused)
         },
-        searchFieldText = uiState.searchFieldText,
+        searchFieldState = viewModel.searchFieldState,
         isSearchProgressIndicatorVisible = uiState.isSearchProgressIndicatorVisible,
         isSearchFieldClearButtonVisible = uiState.isSearchFieldClearButtonVisible,
         searchResultList = uiState.searchResultList,
@@ -99,7 +99,7 @@ internal fun DestinationSheetView(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DestinationSheetUi(
-    searchFieldText: String,
+    searchFieldState: TextFieldState,
     isSearchProgressIndicatorVisible: Boolean,
     isSearchFieldClearButtonVisible: Boolean,
     uiEventFlow: Flow<DestinationSheetUiEvent>,
@@ -108,7 +108,6 @@ internal fun DestinationSheetUi(
     isFavoriteListInEditMode: Boolean,
     searchResultList: List<SearchResultUiModel>,
     onSearchFieldClearButtonClick: () -> Unit,
-    onSearchFieldValueChange: (String) -> Unit,
     onSearchFieldFocusChange: (Boolean) -> Unit,
     onSearchResultClick: (SearchResultId) -> Unit,
     onAddSearchResultToFavoriteClick: (SearchResultId) -> Unit,
@@ -140,12 +139,11 @@ internal fun DestinationSheetUi(
     }
 
     DestinationSheetContent(
-        searchFieldText = searchFieldText,
+        searchFieldState = searchFieldState,
         isFavoriteListVisible = isFavoriteListVisible,
         isSearchProgressIndicatorVisible = isSearchProgressIndicatorVisible,
         isSearchFieldClearButtonVisible = isSearchFieldClearButtonVisible,
         searchResultList = searchResultList,
-        onSearchFieldValueChange = onSearchFieldValueChange,
         onSearchFieldFocusChange = onSearchFieldFocusChange,
         onSearchFieldClearButtonClick = onSearchFieldClearButtonClick,
         onSearchResultClick = onSearchResultClick,
@@ -163,5 +161,3 @@ internal fun DestinationSheetUi(
         modifier = modifier,
     )
 }
-
-internal const val SEARCH_FIELD_TAG = "DestinationSheetUi:SearchField"

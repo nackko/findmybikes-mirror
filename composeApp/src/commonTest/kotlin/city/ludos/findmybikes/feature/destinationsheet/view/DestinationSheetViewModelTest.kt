@@ -7,6 +7,8 @@
 
 package city.ludos.findmybikes.feature.destinationsheet.view
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetEditingFavoriteIdUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
@@ -84,6 +86,13 @@ class DestinationSheetViewModelTest {
         Dispatchers.setMain(dispatcher)
     }
 
+    // TextFieldState edits happen outside composition in VM tests; snapshotFlow only
+    // emits once the snapshot is applied (R4).
+    private fun DestinationSheetViewModel.setSearchText(text: String) {
+        searchFieldState.setTextAndPlaceCursorAtEnd(text)
+        Snapshot.sendApplyNotifications()
+    }
+
     @AfterTest fun tearDown() {
         Dispatchers.resetMain()
     }
@@ -112,7 +121,7 @@ class DestinationSheetViewModelTest {
         runTest {
             val vm = newVm()
             val state = vm.uiState.value
-            assertEquals("", state.searchFieldText)
+            assertEquals("", vm.searchFieldState.text.toString())
             assertFalse(state.isSearchProgressIndicatorVisible)
             assertTrue(state.searchResultList.isEmpty())
             assertTrue(state.favoritesList.isEmpty())
@@ -121,16 +130,20 @@ class DestinationSheetViewModelTest {
         }
 
     @Test
-    fun `onSearchFieldValueChange updates searchFieldText`() =
+    fun `onSearchFieldClearButtonClick clears search field text`() =
         runTest {
             val vm = newVm()
-            vm.onSearchFieldValueChange("test query")
-            assertEquals("test query", vm.uiState.value.searchFieldText)
+            vm.setSearchText("test query")
+            assertEquals("test query", vm.searchFieldState.text.toString())
+
+            vm.onSearchFieldClearButtonClick()
+
+            assertEquals("", vm.searchFieldState.text.toString())
             vm.viewModelScope.cancel()
         }
 
     @Test
-    fun `onSearchFieldValueChange trims whitespace for latestQuery (repo sees trimmed)`() =
+    fun `search field input trims whitespace for latestQuery (repo sees trimmed)`() =
         runTest {
             val seen = mutableListOf<String>()
             val repo =
@@ -141,7 +154,7 @@ class DestinationSheetViewModelTest {
                 )
             val vm = newVm(repo = repo)
 
-            vm.onSearchFieldValueChange("  test query  ")
+            vm.setSearchText("  test query  ")
             advanceUntilIdle()
 
             assertEquals(listOf("test query"), seen)
@@ -171,15 +184,15 @@ class DestinationSheetViewModelTest {
             )
 
             // show a result
-            vm.onSearchFieldValueChange("test")
+            vm.setSearchText("test")
             advanceUntilIdle()
             assertEquals(1, vm.uiState.value.searchResultList.size)
 
             // then clear via blank input
-            vm.onSearchFieldValueChange("")
+            vm.setSearchText("")
             advanceUntilIdle()
 
-            assertEquals("", vm.uiState.value.searchFieldText)
+            assertEquals("", vm.searchFieldState.text.toString())
             assertTrue(
                 vm.uiState.value.searchResultList
                     .isEmpty(),
@@ -190,7 +203,7 @@ class DestinationSheetViewModelTest {
         }
 
     @Test
-    fun `onSearchResultClick clears searchFieldText, results, and hides spinner`() =
+    fun `onSearchResultClick clears search field text, results, and hides spinner`() =
         runTest {
             val place =
                 SearchResult.Place(
@@ -213,7 +226,7 @@ class DestinationSheetViewModelTest {
             val vm = newVm(repo)
 
             // Trigger a search so the queued Success is emitted and rendered
-            vm.onSearchFieldValueChange("test")
+            vm.setSearchText("test")
             advanceUntilIdle()
             assertTrue(
                 vm.uiState.value.searchResultList
@@ -224,7 +237,7 @@ class DestinationSheetViewModelTest {
             vm.onSearchResultClick()
             advanceUntilIdle()
 
-            assertEquals("", vm.uiState.value.searchFieldText)
+            assertEquals("", vm.searchFieldState.text.toString())
             assertTrue(
                 vm.uiState.value.searchResultList
                     .isEmpty(),
@@ -245,8 +258,8 @@ class DestinationSheetViewModelTest {
                 )
             val vm = newVm(repo)
 
-            vm.onSearchFieldValueChange("")
-            vm.onSearchFieldValueChange("   ")
+            vm.setSearchText("")
+            vm.setSearchText("   ")
             advanceUntilIdle()
 
             assertTrue(submitted.isEmpty())
@@ -264,7 +277,7 @@ class DestinationSheetViewModelTest {
                 )
             val vm = newVm(repo)
 
-            vm.onSearchFieldValueChange("test query")
+            vm.setSearchText("test query")
             advanceUntilIdle()
 
             assertEquals(1, count)
@@ -292,7 +305,7 @@ class DestinationSheetViewModelTest {
                 ),
             )
 
-            vm.onSearchFieldValueChange("test")
+            vm.setSearchText("test")
             advanceUntilIdle()
 
             val uiList = vm.uiState.value.searchResultList
@@ -324,7 +337,7 @@ class DestinationSheetViewModelTest {
                 ),
             )
 
-            vm.onSearchFieldValueChange("test")
+            vm.setSearchText("test")
             advanceUntilIdle()
 
             val uiModel =
@@ -356,7 +369,7 @@ class DestinationSheetViewModelTest {
                 ),
             )
 
-            vm.onSearchFieldValueChange("sta")
+            vm.setSearchText("sta")
             advanceUntilIdle()
 
             val uiModel =
@@ -397,7 +410,7 @@ class DestinationSheetViewModelTest {
                 ),
             )
 
-            vm.onSearchFieldValueChange("test")
+            vm.setSearchText("test")
             advanceUntilIdle()
 
             val uiList = vm.uiState.value.searchResultList
@@ -415,7 +428,7 @@ class DestinationSheetViewModelTest {
             val vm = newVm(repo)
 
             // For a short query (len < 3), use case returns Idle → spinner false, results untouched.
-            vm.onSearchFieldValueChange("ab") // trimmed length 2
+            vm.setSearchText("ab") // trimmed length 2
             advanceUntilIdle()
             assertFalse(vm.uiState.value.isSearchProgressIndicatorVisible)
             assertTrue(
@@ -430,7 +443,7 @@ class DestinationSheetViewModelTest {
                     .Success(emptyList(), isLoadingMore = false),
             )
 
-            vm.onSearchFieldValueChange("longer")
+            vm.setSearchText("longer")
             advanceUntilIdle()
 
             // After final Success(empty, final) → spinner false, list empty
@@ -455,7 +468,7 @@ class DestinationSheetViewModelTest {
                 ),
             )
 
-            vm.onSearchFieldValueChange("test")
+            vm.setSearchText("test")
             advanceUntilIdle()
 
             val list = vm.uiState.value.searchResultList
@@ -882,7 +895,7 @@ class DestinationSheetViewModelTest {
                 ),
             )
 
-            vm.onSearchFieldValueChange("nice")
+            vm.setSearchText("nice")
             advanceUntilIdle()
 
             val ui =
@@ -917,7 +930,7 @@ class DestinationSheetViewModelTest {
             )
 
             // Trigger search to show result
-            vm.onSearchFieldValueChange("fav")
+            vm.setSearchText("fav")
             advanceUntilIdle()
 
             // Click add-to-favorite on that result

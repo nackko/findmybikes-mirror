@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,19 +33,22 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
+import city.ludos.findmybikes.core.design.component.SearchField
 import city.ludos.findmybikes.core.design.layout.Padding.Medium
 import city.ludos.findmybikes.core.design.theme.Alpha.OPAQUE
 import city.ludos.findmybikes.feature.destinationsheet.ui.FavoriteUiModel
 import city.ludos.findmybikes.feature.destinationsheet.ui.SearchResultUiModel
+import findmybikes.composeapp.generated.resources.Res
+import findmybikes.composeapp.generated.resources.search_field_label
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun DestinationSheetContent(
-    searchFieldText: String,
+    searchFieldState: TextFieldState,
     isSearchProgressIndicatorVisible: Boolean,
     isFavoriteListVisible: Boolean,
     favoriteList: List<FavoriteUiModel>,
     searchResultList: List<SearchResultUiModel>,
-    onSearchFieldValueChange: (String) -> Unit,
     onSearchFieldFocusChange: (Boolean) -> Unit,
     onSearchFieldClearButtonClick: () -> Unit,
     isSearchFieldClearButtonVisible: Boolean,
@@ -125,14 +129,18 @@ internal fun DestinationSheetContent(
                 ) + fadeOut(animationSpec = tween(durationMillis = SEARCH_FIELD_FADE_DURATION_MILLIS, easing = EaseInOutCubic)),
         ) {
             Column {
-                DestinationSheetSearchField(
-                    searchFieldText = searchFieldText,
+                SearchField(
+                    state = searchFieldState,
+                    label = stringResource(Res.string.search_field_label),
                     isProgressIndicatorVisible = isSearchProgressIndicatorVisible,
                     isClearButtonVisible = isSearchFieldClearButtonVisible,
                     onClearButtonClick = onSearchFieldClearButtonClick,
-                    onValueChange = onSearchFieldValueChange,
                     onFocusChange = onSearchFieldFocusChange,
-                    attributionTextAlpha = OPAQUE,
+                    supportingContent = {
+                        DestinationSheetSearchFieldAttribution(
+                            attributionTextAlpha = OPAQUE,
+                        )
+                    },
                     modifier =
                         Modifier
                             .fillMaxWidth()

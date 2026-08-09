@@ -2,10 +2,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (c) 2025 ludos.city Inc.
  *
- * Created on September 22, 2025 by nackko.
+ * Created on August 08, 2026 by nackko.
  */
 
-package city.ludos.findmybikes.feature.destinationsheet.ui.component
+package city.ludos.findmybikes.core.design.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring.DampingRatioMediumBouncy
@@ -27,12 +27,13 @@ import findmybikes.composeapp.generated.resources.Res
 import findmybikes.composeapp.generated.resources.search_field_clear_button_content_description
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.ui.tooling.preview.Preview
 
 @Composable
-internal fun DestinationSheetSearchFieldClearButton(
-    modifier: Modifier = Modifier,
+internal fun SearchFieldClearButton(
     isVisible: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     AnimatedVisibility(
         visible = isVisible,
@@ -49,7 +50,7 @@ internal fun DestinationSheetSearchFieldClearButton(
         IconButton(
             modifier =
                 modifier
-                    .testTag(tag = DESTINATION_FAVORITE_ITEM_EDIT_CONTROL_BUTTON_TAG),
+                    .testTag(tag = SEARCH_FIELD_CLEAR_BUTTON_TAG),
             colors =
                 iconButtonColors(
                     containerColor = MaterialTheme.colorScheme.secondary,
@@ -59,7 +60,7 @@ internal fun DestinationSheetSearchFieldClearButton(
             Icon(
                 modifier =
                     Modifier
-                        .testTag(tag = DESTINATION_FAVORITE_ITEM_EDIT_CONTROL_BUTTON_ICON_TAG),
+                        .testTag(tag = SEARCH_FIELD_CLEAR_BUTTON_ICON_TAG),
                 painter = painterResource(resource = Icons.Action.clear),
                 contentDescription = stringResource(resource = Res.string.search_field_clear_button_content_description),
                 tint = MaterialTheme.colorScheme.onSecondary,
@@ -67,3 +68,15 @@ internal fun DestinationSheetSearchFieldClearButton(
         }
     }
 }
+
+@Preview
+@Composable
+private fun SearchFieldClearButtonPreview() {
+    SearchFieldClearButton(
+        isVisible = true,
+        onClick = {},
+    )
+}
+
+internal const val SEARCH_FIELD_CLEAR_BUTTON_TAG = "SearchFieldClearButton:Button"
+internal const val SEARCH_FIELD_CLEAR_BUTTON_ICON_TAG = "SearchFieldClearButton:Icon"

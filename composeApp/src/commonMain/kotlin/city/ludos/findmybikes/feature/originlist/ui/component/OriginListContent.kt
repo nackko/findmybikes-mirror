@@ -9,16 +9,22 @@ package city.ludos.findmybikes.feature.originlist.ui.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import city.ludos.findmybikes.core.design.graphic.Icons
 import city.ludos.findmybikes.core.design.layout.Padding
+import city.ludos.findmybikes.core.design.layout.Spacing
 import city.ludos.findmybikes.core.design.theme.Alpha
 import city.ludos.findmybikes.core.design.theme.Colors
 import city.ludos.findmybikes.core.design.theme.FindMyBikesTheme
@@ -67,8 +73,15 @@ internal fun OriginListContent(
     onRouletteScrollReady: () -> Unit,
     onNameHeaderClick: () -> Unit,
     uiEventFlow: Flow<ListUiEvent>,
+    filterFieldState: TextFieldState,
+    isFilterFieldVisible: Boolean,
+    isNoResultVisible: Boolean,
+    onFilterClearClick: () -> Unit,
+    onFilterFieldFocusChange: (Boolean) -> Unit,
     listState: LazyListState = rememberLazyListState(),
 ) {
+    val focusManager = LocalFocusManager.current
+
     Column(
         modifier = modifier,
     ) {
@@ -93,6 +106,37 @@ internal fun OriginListContent(
             nameText = nameHeaderText,
             onNameClick = onNameHeaderClick,
         )
+
+        if (isFilterFieldVisible) {
+            OriginListFilterField(
+                state = filterFieldState,
+                onClearClick = {
+                    // The croix clears AND closes the keyboard in one gesture; dropping
+                    // focus here re-inflates the map (decision 12).
+                    focusManager.clearFocus(force = true)
+                    onFilterClearClick()
+                },
+                onFocusChange = onFilterFieldFocusChange,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Padding.Medium.M),
+            )
+
+            Spacer(
+                modifier =
+                    Modifier
+                        .height(Spacing.Small.S),
+            )
+        }
+
+        if (isNoResultVisible) {
+            OriginListNoResult(
+                modifier =
+                    Modifier
+                        .fillMaxWidth(),
+            )
+        }
 
         ListRoulette(
             stationList = stationList,
@@ -142,6 +186,11 @@ private fun StationListPreview() {
             onRouletteScrollReady = { },
             uiEventFlow = emptyFlow(),
             onNameHeaderClick = { },
+            filterFieldState = TextFieldState(),
+            isFilterFieldVisible = true,
+            isNoResultVisible = false,
+            onFilterClearClick = { },
+            onFilterFieldFocusChange = { },
         )
     }
 }

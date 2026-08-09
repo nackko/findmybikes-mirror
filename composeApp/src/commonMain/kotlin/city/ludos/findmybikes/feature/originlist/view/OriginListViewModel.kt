@@ -7,6 +7,10 @@
 
 package city.ludos.findmybikes.feature.originlist.view
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.Transparent
 import androidx.lifecycle.ViewModel
@@ -14,6 +18,7 @@ import androidx.lifecycle.viewModelScope
 import city.ludos.findmybikes.core.annotation.KoverExclude
 import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsNetworkRequestInFlightUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.SetOriginStationFilterActiveUseCase
 import city.ludos.findmybikes.core.domain.appstate.entity.TabSelection
 import city.ludos.findmybikes.core.domain.list.entity.AvailabilityLevel
 import city.ludos.findmybikes.core.domain.list.usecase.GetRowStylingUseCase
@@ -37,11 +42,14 @@ import city.ludos.findmybikes.core.mobility.domain.usecase.GetCurrentMobilityNet
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetStationStatusByIdFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.GetUserOriginFlowUseCase
 import city.ludos.findmybikes.core.mobility.domain.usecase.RefreshMobilityNetworkStatusUseCase
+import city.ludos.findmybikes.core.text.matchesStationNameFilter
+import city.ludos.findmybikes.core.text.normalizeStationNameFilter
 import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.FAVORITE
 import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.SEARCH
 import city.ludos.findmybikes.feature.originlist.view.ListHeaderIcon.WALK
 import city.ludos.findmybikes.feature.triprecap.ui.toOriginStationUiModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.Channel.Factory.BUFFERED
 import kotlinx.coroutines.flow.Flow
@@ -82,7 +90,10 @@ internal class OriginListViewModel(
     private val getFavoriteByIdFlowUseCase: GetFavoriteByIdFlowUseCase,
     private val getTabSelectionFlowUseCase: GetTabSelectionFlowUseCase,
     private val isNetworkRequestInFlightUseCase: IsNetworkRequestInFlightUseCase,
+    private val setOriginStationFilterActiveUseCase: SetOriginStationFilterActiveUseCase,
 ) : ViewModel() {
+    val filterFieldState = TextFieldState()
+
     private val _uiState = MutableStateFlow(value = OriginListUiState())
     val uiState: StateFlow<OriginListUiState> = _uiState.asStateFlow()
 
@@ -92,6 +103,24 @@ internal class OriginListViewModel(
     private val isRouletteScrollReady = MutableStateFlow(false)
 
     private val autoScrollSignal = MutableStateFlow(true)
+
+    private val isFilterFieldFocused = MutableStateFlow(false)
+
+    // Selection re-alignment must fire only on an actual filter change, never on a
+    // list re-emission caused by a location tick (R5).
+    private var lastAppliedNormalizedFilter = ""
+
+    // Tracks the in-flight selection write (user tap or filter-driven) so the
+    // latest intent always wins over a late station-status emission.
+    private var selectStationJob: Job? = null
+
+    private val tabSelection: StateFlow<TabSelection> =
+        getTabSelectionFlowUseCase()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Eagerly,
+                initialValue = TabSelection.DESTINATION,
+            )
 
     private val tripOriginStation: StateFlow<TripStep.OriginStationStep?> =
         getTripOriginStationFlowUseCase()
@@ -149,6 +178,9 @@ internal class OriginListViewModel(
         observeTripDestination()
         observeTabSelection()
         observeNetworkActivity()
+        pushFilterActivityToRepository()
+        observeDestinationForFilterReset()
+        observeTabSelectionForFilterReset()
     }
 
     internal fun getRowStyling(
@@ -167,24 +199,39 @@ internal class OriginListViewModel(
         inverseOnSurface = inverseOnSurface,
     )
 
-    internal fun onRowHighlight(stationId: String) =
-        viewModelScope.launch {
-            val station =
-                getStationStatusByIdFlowUseCase(
-                    stationId = stationId,
-                ).filterNotNull()
-                    .first()
+    internal fun onRowHighlight(stationId: String) {
+        selectStationJob?.cancel()
+        selectStationJob =
+            viewModelScope.launch {
+                selectStation(stationId = stationId)
+                autoScrollSignal.value = false
+            }
+    }
 
-            setTripOriginStationUseCase(
-                originStationStep =
-                    TripStep.OriginStationStep(
-                        id = stationId,
-                        coordinates = station.coordinates,
-                        name = station.name,
-                    ),
-            )
-            autoScrollSignal.value = false
-        }
+    internal fun onFilterClearClick() {
+        clearFilterText()
+    }
+
+    internal fun onFilterFieldFocusChange(isFocused: Boolean) {
+        isFilterFieldFocused.value = isFocused
+    }
+
+    private suspend fun selectStation(stationId: String) {
+        val station =
+            getStationStatusByIdFlowUseCase(
+                stationId = stationId,
+            ).filterNotNull()
+                .first()
+
+        setTripOriginStationUseCase(
+            originStationStep =
+                TripStep.OriginStationStep(
+                    id = stationId,
+                    coordinates = station.coordinates,
+                    name = station.name,
+                ),
+        )
+    }
 
     internal fun onPullToRefresh() = refresh()
 
@@ -216,7 +263,10 @@ internal class OriginListViewModel(
                             .indexOfFirst { model ->
                                 model.id == _uiState.value.selectedTripOriginId
                             }
-                    _uiEventChannel.send(ScrollRoulette(targetIndex = destinationIndex))
+                    // A cleared selection (no-result filter state) yields -1; nothing to scroll to.
+                    if (destinationIndex >= 0) {
+                        _uiEventChannel.send(ScrollRoulette(targetIndex = destinationIndex, isAnimated = true))
+                    }
 
                     autoScrollSignal.value = false
                 }
@@ -238,7 +288,7 @@ internal class OriginListViewModel(
                             .indexOfFirst { model ->
                                 model.id == originStation.id
                             }
-                    _uiEventChannel.send(ScrollRoulette(targetIndex = destinationIndex))
+                    _uiEventChannel.send(ScrollRoulette(targetIndex = destinationIndex, isAnimated = true))
 
                     autoScrollSignal.value = false
                 }
@@ -348,17 +398,136 @@ internal class OriginListViewModel(
                 .mapNotNull { it.getOrNull() }
                 .filterOn(destinationIsNull)
 
+        val normalizedFilterFlow =
+            snapshotFlow { filterFieldState.text.toString() }
+                .map { filterText -> filterText.normalizeStationNameFilter() }
+                .distinctUntilChanged()
+
         getCurrentMobilityNetworkStationListFlowUseCase()
             .filterOn(destinationIsNull)
             .combine(locationFlow) { stationList, userOrigin ->
                 stationList
                     .sortedBy { it.coordinates.distanceTo(destination = userOrigin.coordinates).meters }
                     .map { station -> station.toOriginStationUiModel(origin = userOrigin) }
-            }.onEach { list ->
+            }.combine(normalizedFilterFlow) { sortedStationList, normalizedFilter ->
+                sortedStationList.filter { station ->
+                    station.name.matchesStationNameFilter(filter = normalizedFilter)
+                } to normalizedFilter
+            }
+            // The filter-reset emission that follows a destination selection must not
+            // clobber the trip list produced by observeBestTripList. On destination
+            // clear, both gates replay the pre-destination pair once before fresh
+            // list/location emissions arrive — benign, the filter is "" by then.
+            .filterOn(destinationIsNull)
+            .onEach { (filteredStationList, normalizedFilter) ->
+                val isFilterChange = normalizedFilter != lastAppliedNormalizedFilter
+                lastAppliedNormalizedFilter = normalizedFilter
+
                 _uiState.update { prev ->
                     prev.copy(
                         isRefreshing = false,
-                        mobilityNetworkStationList = list,
+                        mobilityNetworkStationList = filteredStationList,
+                        isNoResultVisible = filteredStationList.isEmpty() && normalizedFilter.isNotEmpty(),
+                    )
+                }
+
+                if (isFilterChange) {
+                    applyFilterSelection(filteredStationList = filteredStationList)
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    // Survival decision and index computation happen on the freshly filtered list from
+    // the producing transformation, never on a possibly stale _uiState read.
+    private suspend fun applyFilterSelection(filteredStationList: List<ListItemUiModel>) {
+        // A destination selected between the emission and its processing must not get
+        // a trip origin written back while the filter UI is already gone.
+        if (!_uiState.value.isFilterFieldVisible) return
+
+        // Whatever branch applies, this filter change supersedes any in-flight
+        // selection lookup — a late resume must not overwrite the new outcome.
+        selectStationJob?.cancel()
+
+        val selectedIndex =
+            filteredStationList.indexOfFirst { station ->
+                station.id == tripOriginStation.value?.id
+            }
+
+        when {
+            selectedIndex >= 0 -> sendFilterSelectionScroll(targetIndex = selectedIndex)
+            filteredStationList.isNotEmpty() -> {
+                val firstStationId = filteredStationList.first().id
+                // Detached so a station-status lookup that never emits cannot stall the
+                // filter pipeline collector (later keystrokes would go unprocessed).
+                selectStationJob =
+                    viewModelScope.launch {
+                        selectStation(stationId = firstStationId)
+                    }
+                sendFilterSelectionScroll(targetIndex = 0)
+            }
+            else -> setTripOriginStationUseCase(originStationStep = null)
+        }
+    }
+
+    // Off the origin tab (tab-switch filter reset), the roulette may still display
+    // the pre-reset list — a direct snap would land on the wrong row and the hit-test
+    // would commit that wrong station as the selection. Arm the one-shot re-align
+    // instead: observeTabSelection replays against the fresh list on tab return.
+    private suspend fun sendFilterSelectionScroll(targetIndex: Int) {
+        if (tabSelection.value == TabSelection.ORIGIN) {
+            _uiEventChannel.send(ScrollRoulette(targetIndex = targetIndex, isAnimated = false))
+        } else {
+            autoScrollSignal.value = true
+        }
+    }
+
+    // Single writer of the shared activity flag (R11): reset paths reset the SOURCES
+    // (focus, text), never the flag itself.
+    private fun pushFilterActivityToRepository() {
+        viewModelScope.launch {
+            isFilterFieldFocused
+                .combine(snapshotFlow { filterFieldState.text.isNotEmpty() }) { isFocused, hasText ->
+                    isFocused || hasText
+                }.distinctUntilChanged()
+                .collect { isActive ->
+                    setOriginStationFilterActiveUseCase(isActive = isActive)
+                }
+        }
+    }
+
+    // An explicit snapshot applies (and notifies) immediately: the activity flag and
+    // the filtered list react without waiting for the next composition frame.
+    private fun clearFilterText() {
+        Snapshot.withMutableSnapshot {
+            filterFieldState.clearText()
+        }
+    }
+
+    private fun observeTabSelectionForFilterReset() {
+        getTabSelectionFlowUseCase()
+            .distinctUntilChanged()
+            .onEach { selection ->
+                if (selection != TabSelection.ORIGIN) {
+                    clearFilterText()
+                    isFilterFieldFocused.value = false
+                }
+            }.launchIn(viewModelScope)
+    }
+
+    private fun observeDestinationForFilterReset() {
+        getTripDestinationUseCase()
+            .map { destination -> destination != null }
+            .distinctUntilChanged()
+            .onEach { hasDestination ->
+                if (hasDestination) {
+                    clearFilterText()
+                    isFilterFieldFocused.value = false
+                    lastAppliedNormalizedFilter = ""
+                }
+                _uiState.update { prev ->
+                    prev.copy(
+                        isFilterFieldVisible = !hasDestination,
+                        isNoResultVisible = if (hasDestination) false else prev.isNoResultVisible,
                     )
                 }
             }.launchIn(viewModelScope)
@@ -391,4 +560,6 @@ internal data class OriginListUiState(
     val mobilityNetworkStationList: List<ListItemUiModel> = emptyList(),
     val listHeaderIcon: ListHeaderIcon = WALK,
     val nameHeaderText: String = "",
+    val isFilterFieldVisible: Boolean = false,
+    val isNoResultVisible: Boolean = false,
 )

@@ -183,7 +183,7 @@ internal class DestinationListViewModel(
                                 .indexOfFirst { model ->
                                     model.id == destinationStation.id
                                 }
-                        _uiEventChannel.send(ScrollRoulette(targetIndex = destinationIndex))
+                        _uiEventChannel.send(ScrollRoulette(targetIndex = destinationIndex, isAnimated = true))
 
                         autoScrollSignal.value = false
                     }

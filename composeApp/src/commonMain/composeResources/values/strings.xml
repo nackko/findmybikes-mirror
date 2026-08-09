@@ -60,6 +60,7 @@
   <string name="search_field_clear_button_content_description">Close search</string>
   <!-- Displayed in the search field as a hint -->
   <string name="search_field_label">Search a place, station, or address</string>
+  <string name="station_filter_label">Filter stations</string>
   <!-- Template to build the status bar content -->
   <string name="status_string_template">%1$s%2$s ago from citybik.es</string>
   <!-- Corresponds to tab B in the tabbed view. For screen readers -->

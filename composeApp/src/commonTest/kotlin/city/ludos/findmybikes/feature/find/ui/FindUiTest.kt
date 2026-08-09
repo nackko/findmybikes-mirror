@@ -26,6 +26,7 @@ import city.ludos.findmybikes.core.appstate.domain.usecase.GetTabSelectionFlowUs
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsFavoriteListInEditModeUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.IsNetworkRequestInFlightUseCase
 import city.ludos.findmybikes.core.appstate.domain.usecase.SetEditingFavoriteIdUseCase
+import city.ludos.findmybikes.core.appstate.domain.usecase.SetOriginStationFilterActiveUseCase
 import city.ludos.findmybikes.core.domain.appstate.repository.AppStateRepositoryInterface
 import city.ludos.findmybikes.core.domain.favorite.entity.Favorite
 import city.ludos.findmybikes.core.domain.favorite.repository.FavoriteRepositoryInterface
@@ -194,6 +195,7 @@ class FindUiTest : KoinTest {
                         )
                     }
                     single { IsNetworkRequestInFlightUseCase(appStateRepository = get()) }
+                    single { SetOriginStationFilterActiveUseCase(repository = get()) }
 
                     single {
                         OriginListViewModel(
@@ -211,6 +213,7 @@ class FindUiTest : KoinTest {
                             getFavoriteByIdFlowUseCase = get(),
                             getTabSelectionFlowUseCase = get(),
                             isNetworkRequestInFlightUseCase = get(),
+                            setOriginStationFilterActiveUseCase = get(),
                         )
                     }
 

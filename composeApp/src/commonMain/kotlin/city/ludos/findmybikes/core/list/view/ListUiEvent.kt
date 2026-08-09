@@ -14,5 +14,6 @@ internal sealed class ListUiEvent {
     @KoverExclude
     data class ScrollRoulette(
         val targetIndex: Int,
+        val isAnimated: Boolean,
     ) : ListUiEvent()
 }

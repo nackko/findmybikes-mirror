@@ -87,10 +87,13 @@ class DestinationSheetViewModelTest {
     }
 
     // TextFieldState edits happen outside composition in VM tests; snapshotFlow only
-    // emits once the snapshot is applied (R4).
+    // emits once a snapshot is applied (R4). An explicit mutable snapshot notifies
+    // apply observers synchronously, unlike sendApplyNotifications which races with
+    // concurrent global-snapshot advances from previously-run UI tests.
     private fun DestinationSheetViewModel.setSearchText(text: String) {
-        searchFieldState.setTextAndPlaceCursorAtEnd(text)
-        Snapshot.sendApplyNotifications()
+        Snapshot.withMutableSnapshot {
+            searchFieldState.setTextAndPlaceCursorAtEnd(text)
+        }
     }
 
     @AfterTest fun tearDown() {

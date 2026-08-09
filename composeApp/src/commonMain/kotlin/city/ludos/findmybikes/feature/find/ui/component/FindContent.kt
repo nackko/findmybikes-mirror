@@ -27,9 +27,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.zIndex
 import city.ludos.findmybikes.core.design.layout.Padding
 import city.ludos.findmybikes.core.design.layout.Padding.Medium
@@ -57,6 +59,16 @@ internal fun FindContent(
     onListNameHeaderClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val focusManager = LocalFocusManager.current
+
+    // Leaving the origin tab closes the keyboard of its filter field (the ViewModel
+    // clears the filter text on its side).
+    LaunchedEffect(currentTabSelection) {
+        if (currentTabSelection != TabSelection.ORIGIN) {
+            focusManager.clearFocus(force = true)
+        }
+    }
+
     Scaffold(
         modifier = modifier,
         floatingActionButton = {

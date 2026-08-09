@@ -89,9 +89,15 @@ internal fun ListRoulette(
                     if (listState.isScrollInProgress) return@collect
 
                     autoScrollInProgress = true
-                    listState.scrollToItem(index = 0)
-                    val scrollPx = (event.targetIndex) * (highlighterSizePx)
-                    listState.animateScrollBy(scrollPx)
+                    if (event.isAnimated) {
+                        listState.scrollToItem(index = 0)
+                        val scrollPx = (event.targetIndex) * (highlighterSizePx)
+                        listState.animateScrollBy(scrollPx)
+                    } else {
+                        // Filter-driven re-alignments position directly; animating on every
+                        // keystroke would slam the list to the top before each re-scroll.
+                        listState.scrollToItem(index = event.targetIndex)
+                    }
                     autoScrollInProgress = false
                 }
             }

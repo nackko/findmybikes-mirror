@@ -10,6 +10,7 @@ package city.ludos.findmybikes.feature.originlist.ui
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -66,6 +67,7 @@ internal fun OriginListView(
                 getFavoriteByIdFlowUseCase = getKoin().get(),
                 getTabSelectionFlowUseCase = getKoin().get(),
                 isNetworkRequestInFlightUseCase = getKoin().get(),
+                setOriginStationFilterActiveUseCase = getKoin().get(),
             )
         }
 
@@ -85,6 +87,11 @@ internal fun OriginListView(
             onRouletteScrollReady = viewModel::onRouletteScrollReady,
             onNameHeaderClick = onListNameHeaderClick,
             uiEventFlow = viewModel.uiEventChannel,
+            filterFieldState = viewModel.filterFieldState,
+            isFilterFieldVisible = isFilterFieldVisible,
+            isNoResultVisible = isNoResultVisible,
+            onFilterClearClick = viewModel::onFilterClearClick,
+            onFilterFieldFocusChange = viewModel::onFilterFieldFocusChange,
             listState = listState,
         )
     }
@@ -110,6 +117,11 @@ internal fun OriginListUi(
     onRouletteScrollReady: () -> Unit,
     onNameHeaderClick: () -> Unit,
     uiEventFlow: Flow<ListUiEvent>,
+    filterFieldState: TextFieldState,
+    isFilterFieldVisible: Boolean,
+    isNoResultVisible: Boolean,
+    onFilterClearClick: () -> Unit,
+    onFilterFieldFocusChange: (Boolean) -> Unit,
     listState: LazyListState = rememberLazyListState(),
 ) {
     OriginListContent(
@@ -125,6 +137,11 @@ internal fun OriginListUi(
         onRouletteScrollReady = onRouletteScrollReady,
         onNameHeaderClick = onNameHeaderClick,
         uiEventFlow = uiEventFlow,
+        filterFieldState = filterFieldState,
+        isFilterFieldVisible = isFilterFieldVisible,
+        isNoResultVisible = isNoResultVisible,
+        onFilterClearClick = onFilterClearClick,
+        onFilterFieldFocusChange = onFilterFieldFocusChange,
         listState = listState,
     )
 }
@@ -153,6 +170,11 @@ private fun OriginListScreenPreview() {
             onRouletteScrollReady = { },
             uiEventFlow = emptyFlow(),
             onNameHeaderClick = { },
+            filterFieldState = TextFieldState(),
+            isFilterFieldVisible = true,
+            isNoResultVisible = false,
+            onFilterClearClick = { },
+            onFilterFieldFocusChange = { },
         )
     }
 }

@@ -76,7 +76,7 @@ internal fun ListRoulette(
 
     val highlightLineYOffsetPx =
         with(LocalDensity.current) {
-            (rouletteRowMinHeight * 3 - highlighterSize / 2).toPx()
+            (rouletteRowMinHeight - highlighterSize / 2).toPx()
         }
 
     LaunchedEffect(uiEventFlow) {
@@ -100,22 +100,24 @@ internal fun ListRoulette(
 
     LaunchedEffect(listState, stationList, highlightLineYOffsetPx) {
         snapshotFlow {
-            val visibleItemListInfo = listState.layoutInfo.visibleItemsInfo
+            val layoutInfo = listState.layoutInfo
+
+            // Item offsets are content-relative (viewportStartOffset ==
+            // -beforeContentPadding), so the highlight line, expressed in viewport
+            // coordinates, must be converted before comparing.
+            val hitLineContentPx = highlightLineYOffsetPx - layoutInfo.beforeContentPadding
 
             val hit =
-                visibleItemListInfo.firstOrNull { itemInfo ->
+                layoutInfo.visibleItemsInfo.firstOrNull { itemInfo ->
                     val top = itemInfo.offset
                     val bottom = top + itemInfo.size
-                    highlightLineYOffsetPx >= top && highlightLineYOffsetPx < bottom
+                    hitLineContentPx >= top && hitLineContentPx < bottom
                 }
             hit?.index
         }.filterNotNull()
             .drop(1)
             .distinctUntilChanged()
-            .map { itemIndex ->
-                // lazyIndex 0 is the header (MapControlHint). Stations start at index 1.
-                val stationIndex = itemIndex - 1
-
+            .map { stationIndex ->
                 if (stationIndex in stationList.indices) stationList[stationIndex] else null
             }.filterNotNull()
             .collect { item ->
@@ -146,19 +148,22 @@ internal fun ListRoulette(
             getRowStyling = getRowStyling,
         )
 
-        Box(
-            modifier =
-                Modifier
-                    .height(rouletteRowMinHeight * 3)
-                    .fillMaxWidth()
-                    .background(Color.Transparent),
-            contentAlignment = Alignment.BottomStart,
-        ) {
-            ListRouletteRowHighlighter(
+        // No rows, nothing to highlight (e.g. the no-result filter state).
+        if (stationList.isNotEmpty()) {
+            Box(
                 modifier =
                     Modifier
-                        .padding(bottom = Padding.Small.Xxxs),
-            )
+                        .height(rouletteRowMinHeight)
+                        .fillMaxWidth()
+                        .background(Color.Transparent),
+                contentAlignment = Alignment.BottomStart,
+            ) {
+                ListRouletteRowHighlighter(
+                    modifier =
+                        Modifier
+                            .padding(bottom = Padding.Small.Xxxs),
+                )
+            }
         }
     }
 }

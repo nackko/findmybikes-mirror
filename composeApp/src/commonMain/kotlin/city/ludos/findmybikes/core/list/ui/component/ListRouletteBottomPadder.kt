@@ -17,7 +17,7 @@ internal fun ListRouletteBottomPadder(modifier: Modifier = Modifier) {
     Spacer(
         modifier =
             modifier.height(
-                rouletteRowMinHeight * 4 + highlighterSize / 2,
+                rouletteRowMinHeight * 6 + highlighterSize / 2,
             ),
     )
 }

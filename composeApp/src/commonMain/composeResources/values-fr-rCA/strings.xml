@@ -43,7 +43,6 @@
   <string name="location_permission_required">Permission de geolocation requise</string>
   <!-- Used to build the subtitle in the top bar -->
   <string name="location_template">à %1$s, %2$s</string>
-  <string name="map_control_scroll">Pour zoomer ou dézommer, dérouler la liste</string>
   <!-- Used to build the status string -->
   <string name="moments">À l'instant</string>
   <string name="no_favorite">Aucun Favoris</string>

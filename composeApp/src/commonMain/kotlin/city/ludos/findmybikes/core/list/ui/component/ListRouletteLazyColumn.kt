@@ -46,13 +46,6 @@ fun ListRouletteLazyColumn(
                 .testTag(tag = LAZY_COLUMN_TAG),
         state = listState,
     ) {
-        item {
-            ListRouletteMapControlHint(
-                modifier =
-                    Modifier
-                        .fillMaxWidth(),
-            )
-        }
         stationList.forEach { station ->
             item {
                 ListRouletteItem(

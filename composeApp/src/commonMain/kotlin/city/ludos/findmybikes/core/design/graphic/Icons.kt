@@ -15,7 +15,6 @@ import findmybikes.composeapp.generated.resources.icon_arrow_loop
 import findmybikes.composeapp.generated.resources.icon_arrow_pointing_down
 import findmybikes.composeapp.generated.resources.icon_arrow_pointing_right
 import findmybikes.composeapp.generated.resources.icon_arrow_pointing_up
-import findmybikes.composeapp.generated.resources.icon_arrow_pointing_up_and_down
 import findmybikes.composeapp.generated.resources.icon_bike
 import findmybikes.composeapp.generated.resources.icon_bike_dashed
 import findmybikes.composeapp.generated.resources.icon_checkmark
@@ -31,8 +30,6 @@ import findmybikes.composeapp.generated.resources.icon_inverse_pin_down
 import findmybikes.composeapp.generated.resources.icon_inverse_pin_favorite
 import findmybikes.composeapp.generated.resources.icon_inverse_pin_search
 import findmybikes.composeapp.generated.resources.icon_inverse_pin_up
-import findmybikes.composeapp.generated.resources.icon_magnifying_minus
-import findmybikes.composeapp.generated.resources.icon_magnifying_plus
 import findmybikes.composeapp.generated.resources.icon_my_location
 import findmybikes.composeapp.generated.resources.icon_pin_down
 import findmybikes.composeapp.generated.resources.icon_pin_favorite
@@ -75,10 +72,7 @@ object Icons {
     }
 
     object Roulette {
-        val scroll = Res.drawable.icon_arrow_pointing_up_and_down
         val startRowHighlighter = Res.drawable.icon_triangle_pointing_right
-        val zoomIn = Res.drawable.icon_magnifying_plus
-        val zoomOut = Res.drawable.icon_magnifying_minus
     }
 
     object Directions {
